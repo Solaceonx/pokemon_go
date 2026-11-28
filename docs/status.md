@@ -5868,3 +5868,22 @@ them (11-24/25: 0.58, 1.8), all 5 of them in the loss, where their seven charged
 no named move dropped. The loss's deciding call: Araquanid on 21% did not shield Walrein's Water Pulse at 95.9 s
 (the review: shield 79%, no shield 33%). The account today with Araquanid: **12-8** (sets 3-2, 2-3, 3-2, 4-1).
 
+
+## Mega Catch Cup set finale (2026-11-28, Gerald)
+
+Won battle 20261128-104247 with Clodsire, Araquanid and Snorlax
+against Cramorant, Shadow Quagsire and Machamp. The set finished
+3–2 and the runner stopped after the authorized finale.
+
+No field or charged-button taps landed in the four logged incoming
+charged-move windows. Quagsire's Sludge Bomb went ahead of the
+prepared Water Pulse at 38.9 s. Water Pulse then started from the
+queue at 49.231 s and used its minigame without another charge tap.
+Machamp's Cross Chop at 97.327 s was shielded.
+
+One transition still leaked taps. The post-minigame watchdog
+expired at 55.564 s. The footage shows 13 field taps before both
+buttons returned at 57.768 s. The first was at 55.741 s and the
+last at 57.622 s. The incoming watchdog was still active when the
+queued move started, and the handoff to the bot's own animation
+retained its original timeout.
