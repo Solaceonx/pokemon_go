@@ -13,6 +13,15 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## With one left, the others have fainted (2026-12-01)
+
+20261201-093104 (loss): Clodsire fainted at 137 s and the counter fell to 1; the type icons, read up to 3 s before, said Clodsire
+was out, so the faint was put to Snorlax, sent in; the header corrected who was out 0.3 s later and Clodsire stayed at 7 HP. At
+189.9 s, Snorlax on 66 of 192 against Cherrim on 55 of 130 (staying 70 % in play-outs), a switch to Clodsire was tapped 16 times
+in 3 s and Solar Beam came. Since 2026-11-09 a switch was chosen with one left in 11 battles, 10 losses. `Player.only_one_left`:
+with the counter at 1 and the header naming the one out (read since the last change), the rest are at 0; and no switch is tapped
+with one left. 20261201-092617 ended in a network error at 203 s (not counted by the game). 9-5 today.
+
 ## A throw beaten by theirs: tapped twice as the controls come back (2026-12-01)
 
 20261201-091203 (loss): Stone Edge, beaten by Acrobatics at 9.2 s, tapped again at 18.9 s, not taken, waited on with the fast taps

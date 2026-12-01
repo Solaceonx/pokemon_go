@@ -1629,6 +1629,19 @@ class Player:
         self.tracker.my_active_corrected(kind)
         return kind
 
+    def only_one_left(self, t: float) -> None:
+        """The counter says one of ours is left and our header, read since the last change, names the one out: the others
+        have fainted. 2026-12-01, 093104: Clodsire fainted, the type icons read before it told the counter's fall on
+        Snorlax (sent in), the header put Snorlax back out 0.3 s later, and Clodsire stayed at 7 HP: 52 s later, ahead of
+        Cherrim, the bot tapped a switch to it 16 times as Solar Beam was charged. Since 2026-11-09 a switch was chosen
+        with one left in 11 battles, 10 of them losses."""
+        if self.header_says() != self.active or (self.names.my_name_at or -1) <= self.active_changed_at:
+            return
+        for j, mon in enumerate(self.tracker.me.team):
+            if j != self.active and mon.hp > 0:
+                self.log("only_one_left", t, fainted=self.team[j].name, had=mon.hp)
+                mon.hp = 0
+
     def header_now(self, look) -> tuple:
         if look.header and look.my_left and look.foe_left:
             self.history = (self.history + [(look.my_left, look.foe_left, look.my_shields, look.foe_shields)])[-5:]
@@ -1917,6 +1930,8 @@ class Player:
                         self.active = out_now
                         self.switching = self.switch_wanted = None
                         self.energy_read = self._energy_raw = None
+        if self.my_left_seen == 1:
+            self.only_one_left(t)
         if foe_left is not None and foe_left < self.foe_left_seen:
             self.foe_left_seen = foe_left
         out_for = None
@@ -2458,6 +2473,11 @@ class Player:
             # training only (--stay): no switch but the opening one, so the one out throws its practised move
             # (2026-11-09: the engine switched Clodsire out at 2.9 s and Stone Edge was never thrown)
             self.decision, self.switch_wanted = FAST, None
+        if self.my_left_seen == 1 and (self.decision in SWITCH or self.switch_wanted is not None):
+            # none to send in, whoever the tracker has alive (only_one_left)
+            self.log("switch_none_left", t)
+            self.decision = FAST if self.decision in SWITCH else self.decision
+            self.switch_wanted = None
         if self.decision in SWITCH and self.switch_wanted is None and (t < 1.5 or self.switching is not None):
             self.switch_wanted = self.decision - SWITCH[0]
         if self.switch_wanted is not None and self.switching is None and self.decision == FAST and t >= 1.5:
