@@ -7143,3 +7143,26 @@ Limits: both judges are bots, which do not bait as people do (`players_shield` c
 such knock-outs), both teams are known in hindsight, one call is changed at a time, and these prompts are what the
 tracker saw. **The two rules are off since 2026-12-01** (the owner: "remove them for now"; `POGO_SHIELD_RULES=1` turns
 them on). The dry run of 20261128-003412 declines at 58 s, no errors, no taps sent. Not yet played live.
+
+## Where the engine's calls look wrong: the start-of-matchup switch (2026-12-01)
+
+The owner: "i feel like the engine is still so stupid sometimes". Our throws of the 24 newest ranked battles and our 417
+voluntary switches of the ranked battles of 2026-11-24 to 28, played to the end against the other choices with the two
+judges above (40 to 48 play-outs a choice; for switches also blind, their bench and unseen moves imagined as the engine had
+it). Points of win chance, 95% margins. Scripts in `.session_scratch/2026-12-01_shields/` (local). Nothing changed.
+
+- Throws are mostly right: both judges prefer another choice by 10 or more at 8 of 121 engine throws and 9 of 79
+  throws-before-fainting (24 battles).
+- Switches are right on average (staying -2.6 ± 2.5, -2.0 ± 2.5, blind -1.5 ± 2.1, -1.8 ± 2.1), but 19 of 417 are wrong by
+  10 or more with all four judges, e.g. 20261128-090226 at 175 s (won anyway): Clodsire 112 of 213 out of Tinkaton, their
+  last, for Araquanid, 90% to 5%; 20261127-112647 at 130 s: Snorlax out of Kingambit, 98% to 45%.
+- Not search noise: asked again 6 times each with fresh seeds, the engine makes the same switch 5 or 6 times in 382 of
+  417, and in 18 of the 19. In 13 of the 19 the question that asks is the one put once at the start of a matchup
+  ("swap"); asked as if the matchup had been judged already, it stays 6 times in 6. The two disagree on 273 of the 417
+  in this way, where switching is still level on average, so the start-of-matchup question alone is not the fault.
+- **A candidate: before a voluntary switch, play staying and the switch on to the end, and stay if it leads by 10
+  points or more** (blind play-outs, the trained bot). On these logged positions it stops 63 of 417 switches, worth
+  +16.4 ± 7.6 each by the hindsight rulebook, +6.3 ± 3.7 a battle (24 newest +10.4 ± 10.4; the choice of 10 points among
+  5, 10 and 20 does not matter much: +6.9, +6.3, +5.0). Not yet a result: these are our own logged positions, the
+  play-outs stop at one changed call, the judges are bots, and judging everything at the battle's end gained nothing in
+  fresh simulated battles (2026-11-27). Next: fresh battles with `engine_versus.py`, switches only, before any live use.
