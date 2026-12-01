@@ -57,6 +57,15 @@ class UrgentThrowRecovery(unittest.TestCase):
         bot.watch_queued(226.6, None, pa.time.time(), True, controls_back=True)
         bot.touch.assert_called_once_with(pa.controls.CHARGED_BUTTONS[1],
                                           "charged move 2 again (controls back): Earthquake")
+        # not taken (20261201-091203): once more after 1.3 s, and no more; dropped 1.3 s after that
+        bot.watch_queued(227.9, None, pa.time.time(), True, controls_back=True)
+        bot.watch_queued(228.5, None, pa.time.time(), True, controls_back=True)
+        self.assertEqual(bot.touch.call_count, 2)
+        bot.touch.assert_called_with(pa.controls.CHARGED_BUTTONS[1],
+                                     "charged move 2 again (controls back, twice): Earthquake")
+        self.assertIsNotNone(bot.queued)
+        bot.watch_queued(229.3, None, pa.time.time(), True, controls_back=True)
+        self.assertIsNone(bot.queued)
 
     def test_an_old_cue_cannot_block_the_returning_button(self):
         bot = player("umbreon", seen="umbreon")

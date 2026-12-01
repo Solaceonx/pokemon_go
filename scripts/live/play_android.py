@@ -3166,7 +3166,7 @@ class Player:
             self.attack_controls_blocked_at = t
             if self.queued is not None and (not self.queued_retapped or self.queued_after_attack):
                 self.queued_after_attack = True
-                self.queued_retapped = False
+                self.queued_retapped = self.queued_second = False
                 self.queued_controls_at = self.queued_retry_at = None
         # The old buttons may still flash briefly before the incoming attack zoom starts.
         self.attack_controls_not_before = t + minimum
@@ -3210,6 +3210,7 @@ class Player:
         self.cue_found = None
         self.queued_icons = 0
         self.queued_retapped = not retap
+        self.queued_second = False
         self.queued_after_attack = False
         self.queued_controls_at = self.queued_retry_at = None
 
@@ -3450,6 +3451,16 @@ class Player:
             self.queued_retapped = True
             self.queued_controls_at = self.queued_retry_at = t
             self.touch(controls.CHARGED_BUTTONS[k], f"charged move {k + 1} again (controls back): {move.name}")
+            return False
+        if (after_attack and controls_back and self.queued_retry_at is not None and not getattr(self, "queued_second", False)
+                and t - self.queued_retry_at > 1.3 and self.cue_found is None and time.time() - when < 0.15
+                and getattr(self, "queued_matchup", None) == (self.active, self.names.species)
+                and k in self.visibly_paid(rgb)):
+            # That tap was not taken (one taken starts 0.8 to 1.2 s later): once more. 2026-12-01, 091203: Stone Edge,
+            # beaten by Acrobatics, tapped at 18.9 s as the controls came back; dropped at 21.3, thrown at 24.6
+            self.queued_second = True
+            self.queued_controls_at = t - 1.2  # 1.3 s for this one
+            self.touch(controls.CHARGED_BUTTONS[k], f"charged move {k + 1} again (controls back, twice): {move.name}")
             return False
         if (not after_attack and fighting and not self.queued_retapped and self.fight_since is not None
                 and t - max(self.fight_since, made) > 1.0 and (e is None or e >= move.energy)

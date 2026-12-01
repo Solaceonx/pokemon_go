@@ -13,6 +13,14 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## A throw beaten by theirs: tapped twice as the controls come back (2026-12-01)
+
+20261201-091203 (loss): Stone Edge, beaten by Acrobatics at 9.2 s, tapped again at 18.9 s, not taken, waited on with the fast taps
+off to 21.3 s, thrown at 24.6. Of 10 such re-taps since 11-28, 8 started 0.8 to 1.2 s later; one target had fainted; this one
+was lost. Now a second tap 1.3 s after the first while the button reads paid and the matchup is the same. Opening switches
+(Clodsire out in the first 1.5 s): 085704's was bad (stay 62/50/48 %, Snorlax 12/42/35 %), but 49 saved ones and today's five
+average within 8 points of staying, so no rule. Record on this account today after 091203: 9-4 (7-2 since the countdown fix).
+
 ## Taps frozen by false countdowns (2026-12-01)
 
 Third account, Mega Catch Cup, 20261201-081657 (loss): no fast taps from 7.0 to 21.5 s with the fight on screen and both
