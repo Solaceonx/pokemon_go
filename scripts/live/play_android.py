@@ -142,6 +142,10 @@ SHIELD_RULES = _os.environ.get("POGO_SHIELD_RULES") == "1"
 SETTLE_S = 1.0  # the low-health rules wait this long after a change of who is out (settled_out)
 DEBUG_ACTIVE = _os.environ.get("POGO_DEBUG_ACTIVE") == "1"  # log what check_active sees (replays)
 LIVE_ENGINE = "judge=turn,horizon=40,shield_evidence=1,shield_uncertain=1,shield_nonlethal_odds=1"
+# The opening switch is played out against staying, in a thread, while the game takes no switch yet (Player.check_opening):
+# not made when staying wins this much more of the battles; off unless POGO_OPENING_CHECK=0.05. docs/status.md, 2026-12-01
+OPENING_CHECK = float(_os.environ.get("POGO_OPENING_CHECK", "0"))
+OPENING_CHECK_N, OPENING_CHECK_MS, OPENING_UNTIL = 40, 1200, 8.0
 
 # Marco's engine lab (branch lab-best, PR 24): POGO_LAB=<a scripts/engine_versus.py spec> plays that engine instead,
 # at the live player's deadlines; POGO_LAB=P is his best one (docs/status.md, 2026-11-25: no closer to people on the
@@ -2069,6 +2073,59 @@ class Player:
             pre["done"] = True
         threading.Thread(target=run, daemon=True).start()
 
+    def check_opening(self, t: float, view, slot: int) -> None:
+        """Play staying and the opening switch to the end, on a copy of the engine in a thread (Engine._stay_is_better),
+        in the second the game takes no switch. 2026-12-01: of 56 opening switches, where such play-outs, told only what
+        the bot knew, had staying 5 points ahead or more, hindsight had it 14 ± 9 ahead, and elsewhere 7 ± 6 behind;
+        with Clodsire leading Araquanid and Snorlax the opening switch lost 12 to 16 points on average (19 of them)."""
+        if OPENING_CHECK <= 0 or getattr(self, "opening", None) is not None:
+            return
+        try:
+            now = self.fast_forecast(view, 0)
+            copy = self.engine.clone()
+            ev = getattr(copy, "evaluator", None)
+            if ev is not None and hasattr(ev, "model"):
+                copy.evaluator = type(ev)(ev.model)
+            copy.swap_check, copy.swap_check_n, copy.swap_check_ms = OPENING_CHECK, OPENING_CHECK_N, OPENING_CHECK_MS
+            copy._deadline = copy.clock() + OPENING_CHECK_MS / 1000  # timed
+        except Exception as error:  # noqa: BLE001
+            self.log("opening_error", t, error=str(error))
+            return
+        op = self.opening = {"slot": slot, "active": self.active, "foe": view.foe.build.species_id, "seen": self.names.species,
+                             "done": False, "stay": False, "told": False, "ms": None}
+
+        def run():
+            t1 = time.perf_counter()
+            try:
+                op["stay"] = bool(now is not None and copy._stay_is_better(now, SWITCH[0] + slot))
+            except Exception as error:  # noqa: BLE001
+                op["error"] = str(error)
+            op["ms"] = round((time.perf_counter() - t1) * 1000)
+            op["done"] = True
+        threading.Thread(target=run, daemon=True).start()
+
+    def mind_opening(self, t: float) -> None:
+        """The opening switch waits for its check (check_opening) to 2 s, and is not made when staying won it: for the
+        first OPENING_UNTIL seconds, while the two that led are out."""
+        op = getattr(self, "opening", None)
+        if op is None or t > OPENING_UNTIL or self.active != op["active"] \
+                or self.names.species not in (None, op["seen"]):
+            return
+        wanted = self.switch_wanted if self.switch_wanted is not None \
+            else self.decision - SWITCH[0] if self.decision in SWITCH else None
+        if wanted != op["slot"] or self.switching is not None:
+            return
+        if op["done"] and not op["told"]:
+            op["told"] = True
+            self.log("opening_check", t, to=self.team[op["slot"]].name, against=op["foe"], stay=op["stay"], ms=op["ms"],
+                     error=op.get("error"))
+        if op["done"] and op["stay"]:
+            self.switch_wanted = None
+            if self.decision in SWITCH:
+                self.decision = FAST
+        elif not op["done"] and t < 2.0 and self.decision in SWITCH:
+            self.switch_wanted, self.decision = op["slot"], FAST
+
     def fast_forecast(self, view, turns):
         """Project the next legal throw boundary while the current fast move finishes."""
         import random
@@ -2480,7 +2537,11 @@ class Player:
             self.switch_wanted = None
         if self.decision in SWITCH and self.switch_wanted is None and (t < 1.5 or self.switching is not None):
             self.switch_wanted = self.decision - SWITCH[0]
-        if self.switch_wanted is not None and self.switching is None and self.decision == FAST and t >= 1.5:
+            if t < 1.5 and view is not None and self.open_with is None:
+                self.check_opening(t, view, self.switch_wanted)
+        self.mind_opening(t)
+        checking = getattr(self, "opening", None) is not None and not self.opening["done"] and t < 2.0
+        if self.switch_wanted is not None and self.switching is None and self.decision == FAST and t >= 1.5 and not checking:
             self.decision = SWITCH[0] + self.switch_wanted  # still wanted: tap it now
         if getattr(self, "replace_unconfirmed", False) and (self.header_says() == self.active
                                                             or time.time() - self.replace_tapped > 8.0):

@@ -13,6 +13,17 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## Opening switches, checked (2026-12-01; off)
+
+Clodsire leading Araquanid and Snorlax, the engine's opening switch (first 1.5 s) lost 15.6 ± 13.7 (bot, hindsight), 12.2 ± 10.9
+(rulebook, hindsight) and 6.8 ± 3.7 (bot, blind) points against staying over 19 battles (8 won); over all 49 of 11-24 to 11-28
+it was even. Where blind play-outs had staying 5 points ahead or more (26 of 56), hindsight had it 14.4 ± 8.9 ahead; elsewhere
+6.5 ± 6.4 behind. The live engine with `swap_check` 0.05 on 40 play-outs stopped 6.3 of the 19, worth 21.7 each in hindsight
+(7.3 points an opening). `Player.check_opening` runs it in a thread during the second the game takes no switch; in a thread it
+shares the loop's time (no looks 0.2 to 1.5 s, and fewer play-outs: Malamar stopped in 1 of 4 dry runs), so it is off
+(POGO_OPENING_CHECK=0.05 turns it on) until it has a process of its own. 095701 win, 100057 loss (opening switch into Malamar:
+stay 100 and 100 %, switch 38 and 50 %). 11-6 today.
+
 ## Names read upside down (2026-12-01)
 
 20261201-094143 (win): the lead Sudowoodo was not named for 11.6 s: RapidOCR's angle classifier turned it round ("opoomopns"),
