@@ -7141,4 +7141,5 @@ Scripts: `.session_scratch/2026-12-01_shields/` (local). Points of win chance, 9
 
 Limits: both judges are bots, which do not bait as people do (`players_shield` copies the creators, who shield 17 of 19
 such knock-outs), both teams are known in hindsight, one call is changed at a time, and these prompts are what the
-tracker saw. Not decided: turning the two rules off is the owner's call.
+tracker saw. **The two rules are off since 2026-12-01** (the owner: "remove them for now"; `POGO_SHIELD_RULES=1` turns
+them on). The dry run of 20261128-003412 declines at 58 s, no errors, no taps sent. Not yet played live.

@@ -174,3 +174,9 @@ class PlayersShield(unittest.TestCase):
 
     def test_not_when_nothing_paid_for_knocks_out(self):
         self.assertIsNone(pa.players_shield(self.view(hp=200), 90))
+
+
+class AddedShieldsOff(unittest.TestCase):
+    def test_off_unless_asked_for(self):  # the owner, 2026-12-01: "remove them for now"
+        import os
+        self.assertEqual(pa.SHIELD_RULES, os.environ.get("POGO_SHIELD_RULES") == "1")

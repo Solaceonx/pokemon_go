@@ -122,6 +122,11 @@ PREFER: dict[str, str] = {}
 # on its first live day charged taps not taken rose from 0.62 to 1.92 a battle and the seconds without fast taps around
 # them from 1.8 to 5.2 (docs/status.md). POGO_PAID_FLOOR=1 turns it back on.
 PAID_FLOOR = _os.environ.get("POGO_PAID_FLOOR") == "1"
+
+# The shields added over the engine's call (shield_saves_the_matchup, players_shield), off since 2026-12-01 (the owner:
+# "remove them for now"): over 162 ranked battles they fired alone 50 times and gave up 11 points (the trained bot
+# judging) or 7 (the rulebook) each time (docs/status.md). POGO_SHIELD_RULES=1 turns them back on.
+SHIELD_RULES = _os.environ.get("POGO_SHIELD_RULES") == "1"
 SETTLE_S = 1.0  # the low-health rules wait this long after a change of who is out (settled_out)
 DEBUG_ACTIVE = _os.environ.get("POGO_DEBUG_ACTIVE") == "1"  # log what check_active sees (replays)
 LIVE_ENGINE = "judge=turn,horizon=40,shield_evidence=1,shield_uncertain=1,shield_nonlethal_odds=1"
@@ -3516,7 +3521,7 @@ class Player:
             # The engine's own rule: with one Pokémon left there is nothing to save shields for. The tracker can
             # miss that our others have fainted (the header's count lags), so it is applied from our own count.
             shield = True
-        if not shield and view is not None and view.me.shields > 0 and self.tracker.foe is not None:
+        if SHIELD_RULES and not shield and view is not None and view.me.shields > 0 and self.tracker.foe is not None:
             try:
                 saves = shield_saves_the_matchup(view.me.mon, view.foe, self.tracker.foe.hi, view.me.shields, view.foe_shields)
             except Exception as error:  # noqa: BLE001
@@ -3525,7 +3530,7 @@ class Player:
             if saves is not None:
                 shield = True
                 self.log("shield_to_win", t, move=saves.id, hp=view.me.mon.hp, their_hp=view.foe.hp)
-        if not shield and view is not None and self.tracker.foe is not None:
+        if SHIELD_RULES and not shield and view is not None and self.tracker.foe is not None:
             try:
                 share = players_shield(view, self.tracker.foe.hi)
             except Exception as error:  # noqa: BLE001
