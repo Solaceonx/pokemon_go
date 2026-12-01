@@ -9,6 +9,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
+import tests.season  # noqa: F401  (recorded on the season before 2026-12-01)
 from pogo.agents import Planner
 from pogo.battle import Battle, CHARGED, FAST, Mon, change_form
 from pogo.engine import Engine, imagine

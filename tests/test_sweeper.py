@@ -1,6 +1,7 @@
 """The losing-lead setup rule, including its information boundary."""
 import unittest
 
+import tests.season  # noqa: F401  (recorded on the season before 2026-12-01)
 from pogo.agents import Masher, Planner as _Planner, duel, STANDARD_RULES
 
 

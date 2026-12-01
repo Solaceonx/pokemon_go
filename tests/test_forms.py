@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import tests.season  # noqa: F401  (recorded on the season before 2026-12-01)
 import check_pvpoke  # noqa: E402
 from pogo.battle import Mon, change_form, leave_field  # noqa: E402
 from pogo.gamedata import GameData  # noqa: E402

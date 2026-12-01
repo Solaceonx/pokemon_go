@@ -17,6 +17,7 @@ try:
 finally:
     if _stub:
         del sys.modules["cv2"]
+import tests.season  # noqa: F401  (recorded on the season before 2026-12-01)
 from pogo.gamedata import GameData  # noqa: E402
 
 GD = GameData()

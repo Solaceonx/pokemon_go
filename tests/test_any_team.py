@@ -4,6 +4,7 @@ import random
 import unittest
 from unittest.mock import patch
 
+import tests.season  # noqa: F401  (recorded on the season before 2026-12-01)
 import pogo.agents as agents
 import pogo.learner as learner
 from pogo.agents import Planner

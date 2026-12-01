@@ -12,10 +12,13 @@ same hits, the same damage and the same final health and energy.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
+# the reference battles were recorded on the season before 2026-12-01
+os.environ["POGO_DATA"] = str(Path(__file__).resolve().parent.parent / "tests" / "data" / "season_2026_10")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pogo.battle  # noqa: E402
 from pogo.battle import CHARGED, FAST, Battle, Mon  # noqa: E402

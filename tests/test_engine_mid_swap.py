@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import tests.season  # noqa: F401  (recorded on the season before 2026-12-01)
 from pogo.agents import Masher, Planner
 from pogo.battle import FAST, SWITCH, Battle
 from pogo.engine import Engine, imagine

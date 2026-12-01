@@ -15,7 +15,7 @@ from functools import lru_cache
 
 from . import battle as _battle
 from .battle import CHARGED, ENERGY_CAP, FAST, MAX_TURNS, SWITCH, SWITCH_TURNS, Battle, Mon, View, apply_buffs, damage
-from .gamedata import DATA, effectiveness
+from .gamedata import data_folder, effectiveness
 
 
 class Masher:
@@ -127,7 +127,7 @@ _safety: dict = {}
 @lru_cache(maxsize=1)
 def _matchup_table() -> dict:
     """Saved fresh one-on-ones, averaged over 0, 1 and 2 shields by scripts/teams.py."""
-    path = DATA / "matchups.json"
+    path = data_folder() / "matchups.json"
     return json.loads(path.read_text()) if path.exists() else {}
 
 

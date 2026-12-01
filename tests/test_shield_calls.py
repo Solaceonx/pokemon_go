@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import bench
 import engine_versus as versus
 import exam_variants as exam
+import tests.season  # noqa: F401  (recorded on the season before 2026-12-01)
 from pogo.agents import Planner
 from pogo.battle import Battle
 from pogo.engine import Engine

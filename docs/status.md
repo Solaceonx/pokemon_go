@@ -13,6 +13,32 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## Season "Daydream Destinations": the engine's data (2026-12-01)
+
+`data/` is now PvPoke's December preview (its gamemaster of 2026-11-24, the Great and Ultra Mega Edition rankings of 11-29): the 13
+changed attacks and 28 move additions match the season's published list. `data/matchups.json` rebuilt (`scripts/matchup_table.py`,
+66 species, 5 s; 563 of the 2,500 old pairs moved by more than 0.1). The old season is in `tests/data/season_2026_10/`
+(`POGO_DATA`): the reference battles, digests and recorded positions are of its moves, so the suite and check_pvpoke run on it and
+`tests/test_00_season.py` tests the new. Replays of older recordings want POGO_DATA too.
+
+Megas (every December league is a Mega Edition): PvPoke lists three charged moves, the third the Mega's own ("+" moves). A default
+Mega crashed the trained bot (IndexError); a Build now has two, and the third's name is read and its energy counted. 110530 replayed:
+Mega Sableye's Night Shade+ named at 40.7 and 65.2 s, unnamed live. Not modelled: a Mega holding all three at once; our own Megas.
+
+No retraining for now: trained bot v rulebook on random threes of each season's top 50, both sides of the same teams, 1,200
+battles: 58.2 ± 2.5 % on the old data, 56.5 ± 2.3 % on the new with the new table. Form-changing Pokémon (Mimikyu #3, Cramorant #5) are
+out of the pools, as before.
+
+Teams for the fourth account (melmetal, vigoroth, jellicent, furret, clefable, wigglytuff; trained bot both sides, random threes of the top
+50, PvPoke's default IVs; every three 90 battles, the best 21 line-ups 200, the best six 600 fresh): Vigoroth / Clefable / Melmetal 64.6
+± 3.8, Clefable / Wigglytuff / Vigoroth 64.2 ± 3.8; again on fresh 500: 63.8 and 61.8 ± 4.2. Counter / Body Slam / Rock Slide on Vigoroth 46.0,
+Melmetal without Double Iron Bash 53.2, Clefable with Swift / Draining Kiss 63.1. Replacing Melmetal, same opponents (62.3 ± 4.1): Corviknight
+68.4, Altaria 66.1 (best of 30 tried, so flattered).
+
+The four losses we were ahead in (015042, 091203, 105256, 100057): no decision error common to them (each decision priced on separate seeds).
+Correction to the entry below: 105256's six cancelled Mirror Coats were right, the button 82 % full and Araquanid fainting. Their energy
+was counted more than 9 below the move thrown at 21 of 134 prompts on 12-01 from 08:05 against 11 of 387 on 11-27 and 28 (before 10:20).
+
 ## The day on the third account, and the switch checks off again (2026-12-01)
 
 28 battles to the daily limit: 17-10 and a disconnect the game counts as not won (17-11; its counter 92 of 150 to 107 of 175 over

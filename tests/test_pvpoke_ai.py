@@ -4,6 +4,7 @@ import sys
 import unittest
 from pathlib import Path
 
+import tests.season  # noqa: F401  (recorded on the season before 2026-12-01)
 from pogo.battle import Battle, Mon
 from pogo.gamedata import GameData
 from pogo.pvpoke_ai import PvpokeAI

@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 import numpy as np
 from tests.test_ice_beam_review import GD,Q,LoggedView,Learner
+import tests.season  # noqa: F401  (recorded on the season before 2026-12-01)
 from pogo import android_screen as screen
 
 class ShieldRecognition(unittest.TestCase):

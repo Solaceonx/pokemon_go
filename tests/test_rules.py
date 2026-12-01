@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import tests.season  # noqa: F401  (recorded on the season before 2026-12-01)
 from pogo.agents import STYLES, Masher, Planner, fasts_to_wait, solve_2x2  # noqa: E402
 from pogo.battle import CHARGED, FAST, SWITCH, SWITCH_TURNS, Battle, Mon, damage  # noqa: E402
 from pogo.gamedata import GameData, effectiveness  # noqa: E402

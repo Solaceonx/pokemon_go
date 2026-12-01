@@ -132,8 +132,9 @@ class Runner:
                          "season_wins": int(wins.group(1)) if wins else None,
                          "season_battles": int(battles.group(1)) if battles else None,
                          "read_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-        if season and season.group(1) == "TWILIGHTTRAILS":
-            self.season = "Twilight Trails"
+        known = {"TWILIGHTTRAILS": "Twilight Trails", "DAYDREAMDESTINATIONS": "Daydream Destinations"}
+        if season and season.group(1) in known:
+            self.season = known[season.group(1)]
         elif season:
             self.season = season.group(1).title()
         self.log("standing", **self.standing, season=self.season)
@@ -235,10 +236,12 @@ class Runner:
                 self.tap(NEXT_BATTLE, "next battle", words)
             elif "CHOOSEYOURLEAGUE" in flat:
                 key = "ULTRALEAGUE" if self.cp == 2500 else "GREATLEAGUE"
-                card = next(((x, y) for t, x, y in words if key in re.sub("[^A-Z]", "", t.upper())), None)
-                if card is None:
+                # the league's own card before a cup's "Mountain Cup: Great League Edition" beside it
+                cards = [(t, x, y) for t, x, y in words if key in re.sub("[^A-Z]", "", t.upper())]
+                cards.sort(key=lambda c: not re.sub("[^A-Z]", "", c[0].upper()).startswith(key))
+                if not cards:
                     return self.stop(f"no {key} card", a)
-                name = next((t for t, x, y in words if key in re.sub("[^A-Z]", "", t.upper())), "")
+                name, card = cards[0][0], cards[0][1:]
                 self.league = re.sub(r"\s+", " ", name.replace(":", ": ")).strip().title().replace(": ", ": ")
                 self.tap((0.5, card[1] + 0.02), key.lower(), words)
             elif "LETSGO" in flat:

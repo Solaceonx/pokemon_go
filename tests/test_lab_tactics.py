@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 
+import tests.season  # noqa: F401  (recorded on the season before 2026-12-01)
 from pogo.agents import Planner
 from pogo.battle import Battle, CHARGED, FAST, SWITCH, damage
 from pogo.engine import Engine

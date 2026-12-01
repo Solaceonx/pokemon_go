@@ -13,6 +13,13 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
+
+def data_folder() -> Path:
+    """The season's data: data/, or the folder POGO_DATA names (tests/data/season_2026_10 for recordings and reference
+    battles from before 2026-12-01)."""
+    return Path(os.environ["POGO_DATA"]) if os.environ.get("POGO_DATA") else DATA
+
+
 STAB = 1.2000000476837158
 PVP_BONUS = 1.2999999523162842
 SUPER, RESISTED, DOUBLE_RESISTED = 1.6000000238418579, 0.625, 0.390625
@@ -155,7 +162,8 @@ def spread(weights: dict, total: float) -> dict:
 
 
 class GameData:
-    def __init__(self, folder: Path = DATA, league: int | None = None):
+    def __init__(self, folder: Path | None = None, league: int | None = None):
+        folder = folder or data_folder()
         # the CP cap every method defaults to (1500 Great, 2500 Ultra); unless given, POGO_LEAGUE in the environment,
         # so that training's worker processes and every GameData() made inside them follow one setting (task 40)
         self.league = league or int(os.environ.get("POGO_LEAGUE", "1500"))
@@ -163,6 +171,13 @@ class GameData:
         self.species = {p["speciesId"]: p for p in gm["pokemon"]}
         self.moves = {m["moveId"]: _move(m) for m in gm["moves"] if "damageMethod" not in m}
         self.special_moves = {m["moveId"]: _move(m) for m in gm["moves"] if "damageMethod" in m}  # Gulp Missile
+        # A Mega has a third charged move of its own (Mega Sableye's Night Shade+): its name is read and its energy counted
+        # as any other's, but a Build has two charged moves, so PvPoke's four-move lists are cut in rankings().
+        for p in gm["pokemon"]:
+            if "mega" in (p.get("tags") or []):
+                extra = [m for m in p.get("extraChargedMoves") or [] if m in self.moves and m not in p["chargedMoves"]]
+                if extra:
+                    p["chargedMoves"] = [*p["chargedMoves"], *extra]
         self._cpm = json.loads((folder / "cpm.json").read_text())["cpm"]
         self._folder = folder
         self._rankings: dict[int, list] = {}
@@ -201,6 +216,9 @@ class GameData:
         league = league or self.league
         if league not in self._rankings:
             self._rankings[league] = json.loads((self._folder / f"rankings-{league}.json").read_text())
+            for e in self._rankings[league]:
+                if len(e["moveset"]) > 3 and "mega" in (self.species.get(e["speciesId"], {}).get("tags") or []):
+                    e["moveset"] = e["moveset"][:3]  # a fast move and two charged moves
         return self._rankings[league]
 
     def supported(self, species_id: str) -> bool:
