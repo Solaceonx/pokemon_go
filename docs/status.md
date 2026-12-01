@@ -13,6 +13,21 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## The day on the third account, and the switch checks off again (2026-12-01)
+
+28 battles to the daily limit: 17-10 and a disconnect the game counts as not won (17-11; its counter 92 of 150 to 107 of 175 over
+sets 2 to 6). Before the countdown fix 2-2 (015042 to 081657), after it 15-8 and the disconnect. Ranks of fixes by effect are not measured: 28
+battles, seven code changes between them.
+
+The opening and later switch checks were on from 103817 to 112615 (6-4) though the test for them is task 54 on Marco's PC; off by
+default again. Live they stopped three switches: 111038 (the owner's bad_lead rule's own switch; loss), 112029 (loss; hindsight
+had both choices low) and 112615 (win). The thresholds were chosen on the 19 openings and 368 switches they were then scored
+on, with a judge that shares the bot with the check, so the gains below are optimistic and nothing held out backs them.
+
+Open: 104219 and 105256 (losses, the latter by 2 %) were traced but no cause settled: in 105256 Mirror Coat was cancelled six
+times at 217.8 to 219.8 s ("fresh paid button or target lost") on a count of 45 that the buttons did not show. Clodsire fainted
+in 104755 (win) while waiting_for_better held a paid Stone Edge through Ice Beam.
+
 ## Later switches, checked too (2026-12-01)
 
 Of 368 saved switches after the opening (11-24 to 11-28), blind play-outs had staying 5 points ahead or more in 76, and
@@ -49,7 +64,7 @@ was out, so the faint was put to Snorlax, sent in; the header corrected who was 
 189.9 s, Snorlax on 66 of 192 against Cherrim on 55 of 130 (staying 70 % in play-outs), a switch to Clodsire was tapped 16 times
 in 3 s and Solar Beam came. Since 2026-11-09 a switch was chosen with one left in 11 battles, 10 losses. `Player.only_one_left`:
 with the counter at 1 and the header naming the one out (read since the last change), the rest are at 0; and no switch is tapped
-with one left. 20261201-092617 ended in a network error at 203 s (not counted by the game). 9-5 today.
+with one left. 20261201-092617 ended in a network error at 203 s (the game counted it as a battle not won: 160 to 165 over four finished ones). 9-5 today.
 
 ## A throw beaten by theirs: tapped twice as the controls come back (2026-12-01)
 

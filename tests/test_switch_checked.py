@@ -24,9 +24,9 @@ class SwitchChecked(unittest.TestCase):
         p.team = [NS(name="Clodsire"), NS(name="Araquanid"), NS(name="Snorlax")]
         p.active, p.switching, p.switch_wanted, p.decision = 0, None, None, SWITCH[0] + 2
         p.names, p.switch_last_tap, p.openings = NS(species="altaria"), 0.0, Workers(gap, n)
-        patch = mock.patch.object(pa, "view_record", lambda v: {})
-        patch.start()
-        self.addCleanup(patch.stop)
+        for patch in (mock.patch.object(pa, "view_record", lambda v: {}), mock.patch.object(pa, "OPENING_CHECK", 0.03)):
+            patch.start()
+            self.addCleanup(patch.stop)
         return p
 
     def ask(self, t=18.3, slot=2):
@@ -74,6 +74,12 @@ class SwitchChecked(unittest.TestCase):
         self.p.rule_switch = (None, 0.0)
         self.p.switch_tapped_to, self.p.switch_last_tap = 2, time.time() - 2
         self.assertTrue(self.ask())
+        self.assertEqual(self.p.openings.asked, 0)
+
+    def test_off_unless_asked_for(self):
+        self.start(0.2)
+        with mock.patch.object(pa, "OPENING_CHECK", 0.0):
+            self.assertTrue(self.ask())
         self.assertEqual(self.p.openings.asked, 0)
 
     def test_a_stale_wish_is_let_go(self):

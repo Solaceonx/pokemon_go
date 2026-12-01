@@ -143,9 +143,9 @@ SETTLE_S = 1.0  # the low-health rules wait this long after a change of who is o
 DEBUG_ACTIVE = _os.environ.get("POGO_DEBUG_ACTIVE") == "1"  # log what check_active sees (replays)
 LIVE_ENGINE = "judge=turn,horizon=40,shield_evidence=1,shield_uncertain=1,shield_nonlethal_odds=1"
 # The opening switch is played out against staying, in processes of their own, while the game takes no switch yet
-# (Player.check_opening, opening_worker.py): not made when staying wins this much more of the battles; POGO_OPENING_CHECK=0
-# turns it off. docs/status.md, 2026-12-01
-OPENING_CHECK = float(_os.environ.get("POGO_OPENING_CHECK", "0.03"))
+# (Player.check_opening, opening_worker.py): not made when staying wins this much more of the battles. Off, waiting for
+# the test on Marco's PC (task 54); POGO_OPENING_CHECK=0.03 turns it and SWITCH_CHECK_S on. docs/status.md, 2026-12-01
+OPENING_CHECK = float(_os.environ.get("POGO_OPENING_CHECK", "0"))
 OPENING_WORKERS, OPENING_PAIRS, OPENING_S, OPENING_UNTIL = 4, 40, 1.0, 8.0
 # The later ones too, with this long to answer, the fast taps going on meanwhile (Player.switch_checked); 0: the opening only
 SWITCH_CHECK_S = float(_os.environ.get("POGO_SWITCH_CHECK_S", "0.5"))
