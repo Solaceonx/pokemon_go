@@ -7112,3 +7112,33 @@ Use seed 904000 for the second cohort. The dry playback trace is
 passed with the temporary scratch and sandbox-priority harness.
 All 108 PvPoke reference battles reproduced exactly. No live
 policy changed or live battle was played.
+
+## Every shield call of 162 ranked battles, played out both ways (2026-12-01)
+
+The owner: "check the shields", after 6-10 on the morning of 2026-11-28. Every shield prompt of the ranked battles of
+2026-11-24 to 28 with their move named (734 prompts, 162 battles) played to the end shielding and not, the same dice
+for both, both teams and moves as known at the end; two judges: the trained bot with varied habits on both sides (96
+playouts; 192 for the 24 newest battles) and the rulebook crowd on both sides (64; 96). No live play; nothing changed.
+Scripts: `.session_scratch/2026-12-01_shields/` (local). Points of win chance, 95% margins.
+
+| | Trained-bot judge | Rulebook judge |
+|---|---|---|
+| Shielding instead, where we declined, 138 earlier battles | -6.2 ± 2.0 a prompt | -3.7 ± 1.8 |
+| the same, the 24 newest | -7.2 ± 4.5 | -4.5 ± 4.2 |
+| `shield_saves_the_matchup` + `players_shield` taken off | +3.5 ± 2.1 a battle | +2.1 ± 1.7 |
+| `shield_uncertain` + `shield_nonlethal_odds` (current) against without | -0.7 ± 1.7 a battle | -1.3 ± 1.2 |
+| Shield search (heads with shield), 138 earlier battles, against the live calls | +4.0 ± 4.2 a battle | +1.0 ± 3.7 |
+| the same, the 24 newest, where it was first seen | +9.8 ± 8.5 | +6.6 ± 9.9 |
+
+- We do not shield too little, by either judge. Where both judges are 10 points or more against the call (59 prompts,
+  48 battles), it is 26 declined against 33 taken.
+- The added rules fired alone 50 times (36 real knock-outs): -11.4 ± 6.2 and -6.9 ± 5.4 each, and no better when the
+  hit did knock out (-8.9 ± 7.3, -6.4 ± 6.7). 8 of the 50 fired only on the padded energy (FOE_MARGIN at the prompt,
+  11 on average). 20261128-003412 at 58 s: counted 41, padded to 67, so Shadow Ball (55) looked paid;
+  the engine declined, `shield_saves_the_matchup` took Icy Wind (17 damage on 25 HP): 76% to 7%, rulebook 58% to 27%.
+- The current code answers 8 of the 133 newest prompts differently and none of the 12 both judges call wrong by 10.
+- The search gain was found on the 24 newest battles and not confirmed on the 138 others.
+
+Limits: both judges are bots, which do not bait as people do (`players_shield` copies the creators, who shield 17 of 19
+such knock-outs), both teams are known in hindsight, one call is changed at a time, and these prompts are what the
+tracker saw. Not decided: turning the two rules off is the owner's call.
