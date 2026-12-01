@@ -65,6 +65,9 @@ class Observation:
     # clean step in the bar). When given, it is the count of their hits; the drop still says which move it is.
     foe_hits: int | None = None
     my_hits: int | None = None  # the same for mine on their bar
+    foe_form_confirmed: bool = False  # the header type icons identified this form
+    foe_hit_at: float | None = None  # timestamp of the latest accepted fast-move HP step
+    controls_resumed_at: float | None = None  # first frame with controls back after an animation
 
 
 class Foe:
@@ -78,7 +81,9 @@ class Foe:
         # the name on screen, when it comes, is the truth and moves it (their_move_named)
         self.unattributed = False
         self.attributed: str | None = None
+        self.pending_spend = None  # pre-charge interval and subsequent gains until its name arrives
         self.cp: int | None = None
+        self.form_named = False  # an exclusive charged move identified this form
         self.fast_from = "guessed"  # "inferred" once the steps in our health bar have shown which fast move it is
         # Quiet looks, for working out the fast move: my Pokémon hit, fighting turns covered, health lost,
         # and whether this look starts a new unbroken stretch.
@@ -98,6 +103,8 @@ class Foe:
         self.hit_ratios: list[float] = []
 
     def gain(self, amount: int) -> None:
+        if self.pending_spend is not None:
+            self.pending_spend[3] += amount
         self.lo, self.hi = min(ENERGY_CAP, self.lo + amount), min(ENERGY_CAP, self.hi + amount)
         self.mon.energy = (self.lo + self.hi) // 2
 
@@ -153,6 +160,19 @@ class TrackedView:
         length = self._t.foe.mon.build.fast.turns
         k = (self._t.turn - self._t.beat) % length
         return 0 if k == 0 else length - k
+
+    @property
+    def foe_phase_odds(self) -> dict[int, float]:
+        """Probability by turns remaining on their current fast move."""
+        return self._t.foe_phase_odds(self.foe_busy)
+
+    @property
+    def foe_phase_after_gap(self) -> dict[int, float]:
+        """Phase evidence when a charge-length interruption ended between reads."""
+        if not self._t._charge_length_gap:
+            return {}
+        busy = self.foe_busy
+        return {0: .875, busy: .125} if busy else {0: 1.}
 
     @property
     def foe_left(self) -> int:
@@ -236,6 +256,10 @@ class Tracker:
         self.turn = 0  # fighting turns so far; charged moves stop this clock
         self.beat = 0  # fighting turn on which their fast-move rhythm last restarted
         self.my_beat = 0  # the same for mine
+        self._foe_hit_clock = None  # (opponent, fast move id)
+        self._foe_hit_times: list[float] = []
+        self._foe_resume_at: float | None = None
+        self._charge_length_gap = False
         self.ahead = 0  # their fast moves counted by rhythm, less those seen landing, since the rhythm restarted
         self.taken = 0.0  # health I have lost that is not yet matched to a whole fast move of theirs
         self.dealt = 0.0  # the same for the health they have lost to my fast moves
@@ -266,7 +290,9 @@ class Tracker:
 
     def tick(self, t: float) -> None:
         """No usable look this time: just let the clocks run."""
-        turns = round((t - self.t) / TURN)
+        elapsed = t - self.t
+        self._charge_length_gap = elapsed >= CHARGED_TURNS * TURN
+        turns = round(elapsed / TURN)
         if 0 < turns <= 3:  # a longer gap means a charged move is playing, which stops the turn clock
             self.turn += turns
             if self.foe:
@@ -277,6 +303,7 @@ class Tracker:
         self.me.switch_wait = max(0, round((self.my_switch_at - t) / TURN))
 
     def update(self, obs: Observation) -> None:
+        self._charge_length_gap = False
         me = self.me
         thrown = int(obs.foe_charged) + int(obs.my_charged is not None)
         turns = max(0, round((obs.t - self.t - (obs.paused or 0.0)) / TURN) - CHARGED_TURNS * thrown)
@@ -435,6 +462,16 @@ class Tracker:
         # What they did to me, from my health bar. After a switch the drop is measured on the Pokémon now in.
         quiet = not thrown and not i_changed and not they_changed
         bar_before = self._my_bar
+        if not quiet or (obs.paused or 0.) > TURN:
+            self._foe_hit_times.clear()
+            self._foe_resume_at = None
+            resumed = obs.controls_resumed_at
+            if (thrown and foe is not None and resumed is not None
+                    and 0 <= obs.t - resumed <= TURN):
+                self._foe_hit_clock = (foe, foe.mon.build.fast.id)
+                self._foe_resume_at = resumed
+        elif foe is not None:
+            self._observe_fast_phase(obs, turns, bar_before)
         if obs.my_hp is not None:
             hp = round(obs.my_hp * mon.build.hp)
             drop = mon.hp - hp
@@ -531,6 +568,58 @@ class Tracker:
         self.t = obs.t
         self._turns.append((obs.t, self.turn))
 
+    def _observe_fast_phase(self, obs: Observation, turns: int, previous_bar) -> None:
+        """Anchor phase independently of the clock used to count energy."""
+        foe, mon = self.foe, self.me.mon
+        fast = foe.mon.build.fast
+        at = obs.foe_hit_at if obs.foe_hits else None
+        if at is None and obs.my_hp is not None and self.quiet and turns == 1:
+            if previous_bar is not None and previous_bar[:2] == (self.turn - 1, mon):
+                drop = previous_bar[2] - round(obs.my_hp * mon.build.hp)
+                expected = damage(foe.mon, fast, mon)
+                if drop > 0 and abs(drop - expected) <= max(1., expected * .3):
+                    at = obs.t
+        if at is None or not 0 <= obs.t - at <= fast.turns * TURN:
+            return
+        key = (foe, fast.id)
+        if key != self._foe_hit_clock:
+            self._foe_hit_times.clear()
+            self._foe_hit_clock = key
+        if not self._foe_hit_times or at > self._foe_hit_times[-1]:
+            self._foe_resume_at = None
+            self._foe_hit_times.append(at)
+            del self._foe_hit_times[:-3]
+
+    def foe_phase_odds(self, legacy_busy: int) -> dict[int, float]:
+        foe = self.foe
+        if foe is None:
+            return {}
+        fast = foe.mon.build.fast
+        period = fast.turns
+        if period == 1 or self._foe_hit_clock != (foe, fast.id):
+            return {}
+        # Project each recent HP step directly in wall time. Fractional turns
+        # spread evidence across the neighboring phases. The prior and aging
+        # keep one delayed or split bar step from being treated as ground truth.
+        votes = {legacy_busy: .5}
+        anchors = [(at, 1.) for at in self._foe_hit_times]
+        if self._foe_resume_at is not None:
+            # The first new attack can begin with the controls or a turn later.
+            at = self._foe_resume_at
+            anchors.extend(((at, .75), (min(self.t, at + TURN), .5)))
+        for at, confidence in anchors:
+            age = (self.t - at) / TURN
+            if not 0 <= age < 2 * period:
+                continue
+            elapsed = int(age)
+            weight = confidence * (1. - age / (2 * period))
+            for turns, share in ((elapsed, 1. - (age - elapsed)), (elapsed + 1, age - elapsed)):
+                if share:
+                    busy = (-turns) % period
+                    votes[busy] = votes.get(busy, 0.) + weight * share
+        total = sum(votes.values())
+        return {busy: weight / total for busy, weight in votes.items()} if total > .5 else {}
+
     def _turn_when(self, t: float) -> int:
         """The fighting turn at time t, from the turns counted at the looks around it."""
         k = max(i for i, (when, _) in enumerate(self._turns) if when <= t or i == 0)
@@ -538,7 +627,8 @@ class Tracker:
         nxt = self._turns[k + 1][1] if k + 1 < len(self._turns) else self.turn
         return min(nxt, turn + max(0, round((t - when) / TURN)))
 
-    def their_active_seen(self, t: float, species: str, out_for: float | None = None) -> str | None:
+    def their_active_seen(self, t: float, species: str, out_for: float | None = None,
+                          form_confirmed: bool = False) -> str | None:
         """Their name, read between looks, says another Pokémon is out: taken now, so a call made before the next look
         (a shield prompt, a throw of ours waiting to start) is made on the one out. The turns since the last look are
         left to the next look, which credits them to the one now out (2026-11-22: 7 of 154 changes of theirs reached
@@ -547,7 +637,7 @@ class Tracker:
         if self.foe is None:
             return None
         was = self.foe
-        how = self._their_active(Observation(t=t, foe_species=species))
+        how = self._their_active(Observation(t=t, foe_species=species, foe_form_confirmed=form_confirmed))
         if how not in ("switch", "faint"):
             return how
         if self.by_rhythm:
@@ -702,15 +792,17 @@ class Tracker:
     def _their_active(self, obs: Observation) -> str | None:
         """Notice their active Pokémon changing. Returns "switch", "faint", "first" or None."""
         if obs.foe_species is not None:
-            sid = self.form_of.get(obs.foe_species, obs.foe_species)
-            if sid not in self.foes:
-                # A form of one already seen is that one: a team cannot hold two of a species (2026-11-08: Galarian
-                # Rapidash, read once as "Rapidash" with its type icons hidden, was counted as a fourth Pokémon,
-                # and merging the two later lost the first one's health and energy).
-                name = self._screen_name(sid)
-                same = [x for x in self.foes if self._screen_name(x) == name]
-                if len(same) == 1:
-                    sid = self.form_of[obs.foe_species] = same[0]
+            observed = obs.foe_species
+            sid = self.known_foe_form(observed)
+            if sid is None:
+                sid = observed
+            elif observed != sid:
+                if (obs.foe_form_confirmed and sid != observed + "_shadow"
+                        and not self.foes[sid].form_named):
+                    self._correct_form(obs.t, self.foes[sid], observed)
+                    sid = observed
+                else:
+                    self.form_of[observed] = sid
             obs = Observation(**{**asdict(obs), "foe_species": sid})
         if obs.foe_species is None or (self.foe and obs.foe_species == self.foe.mon.build.species_id):
             return None
@@ -788,6 +880,15 @@ class Tracker:
         if move is not None and (known is None or foe.unattributed or wrong is not None):
             foe.used[move.id] = foe.used.get(move.id, 0) + 1
         foe.unattributed, foe.attributed = False, None
+        pending, foe.pending_spend = foe.pending_spend, None
+        if move is not None and pending is not None and 0 <= t - pending[0] <= 12:
+            _, lo, hi, gained = pending
+            base = (max(lo, move.energy) - move.energy, max(hi, move.energy) - move.energy)
+            before = (foe.lo, foe.hi)
+            foe.base = base
+            foe.lo, foe.hi = (min(ENERGY_CAP, x + gained) for x in base)
+            foe.mon.energy = (foe.lo + foe.hi) // 2
+            self._note(t, "energy_cost_corrected", move=move.id, before=before, after=(foe.lo, foe.hi))
         check = self._hit_check
         if move is not None and check is not None and check["move"] is None and check["foe"] is foe:
             check["move"] = move.id
@@ -811,6 +912,15 @@ class Tracker:
     def _screen_name(self, species_id: str) -> str:
         name = self.gd.species[species_id]["speciesName"]
         return name.split(" (")[0]
+
+    def known_foe_form(self, observed: str) -> str | None:
+        """Find the existing slot for a bare name or a different reading of its form."""
+        sid = self.form_of.get(observed, observed)
+        if sid in self.foes:
+            return sid
+        name = self._screen_name(sid)
+        same = [key for key in self.foes if self._screen_name(key) == name]
+        return same[0] if len(same) == 1 else None
 
     def _usual_build(self, species_id: str):
         """PvPoke's recommended build, or for a species the league's rankings leave out, its likeliest moves at its
@@ -840,24 +950,35 @@ class Tracker:
         form = forms[0]
         move = next(self.gd.moves[i] for i in self.gd.species[form]["chargedMoves"]
                     if i in self.gd.moves and name in (i, self.gd.moves[i].name))
-        share = max(0, foe.mon.hp) / build.hp
-        fresh = self._usual_build(form)
-        others = [m.id for m in fresh.charged if m.id != move.id]
-        foe.mon = Mon(self.gd.build(form, [fresh.fast.id, move.id, *others][:1 + max(1, len(fresh.charged))],
-                                    allow_forms=True))
-        foe.mon.hp = round(share * foe.mon.build.hp)
-        foe.mon.energy = (foe.lo + foe.hi) // 2
-        foe.fast_from, foe.ruled_out, foe.misfit, foe.by_move = "guessed", set(), {}, {}
-        old = build.species_id
-        self.form_of[old] = form
-        self.foes[form] = self.foes.pop(old, foe)
-        order = []
-        for x in (form if x == old else x for x in self.order):
-            if x not in order:
-                order.append(x)
-        self.order = order
-        self._note(t, "foe_form", was=old, now=form, move=move.id)
+        self._correct_form(t, foe, form, move.id)
         return move
+
+    def _correct_form(self, t: float, foe: Foe, form: str, move_id: str | None = None) -> None:
+        """Correct the existing slot in place so a new form never looks like a switch."""
+        mon, entry = foe.mon, self.gd.species[form]
+        old = mon.build
+        fresh = self._usual_build(form)
+        fast = old.fast if old.fast.id in entry["fastMoves"] and foe.fast_from == "inferred" else fresh.fast
+        used = {m: n for m, n in foe.used.items() if m in entry["chargedMoves"]}
+        charged = dict.fromkeys(([move_id] if move_id else []) + [m for m, n in used.items() if n]
+                                + [m.id for m in fresh.charged])
+        new = self.gd.build(form, [fast.id, *list(charged)[:len(fresh.charged)]], allow_forms=True)
+        mon.hp = round(max(0, mon.hp) / old.hp * new.hp)
+        mon.build = new
+        # Preserve the measured state, but discard move fits learned with the wrong form's stats.
+        if fast != old.fast:
+            foe.fast_from = "guessed"
+        foe.used = used
+        foe.ruled_out, foe.misfit, foe.by_move, foe.words = set(), {}, {}, {}
+        foe.hit_ratios.clear()
+        foe.form_named = move_id is not None
+        previous = old.species_id
+        self.form_of = {alias: form if target == previous else target
+                        for alias, target in self.form_of.items() if alias != form}
+        self.form_of[previous] = form
+        self.foes[form] = self.foes.pop(previous)
+        self.order = [form if sid == previous else sid for sid in self.order]
+        self._note(t, "foe_form", was=previous, now=form, move=move_id)
 
     def _their_rhythm(self, foe: Foe, in_air: bool = False, idle: int = 0) -> None:
         """Credit the fast moves their rhythm says have landed by now."""
@@ -994,6 +1115,8 @@ class Tracker:
             gained += hits * move.energy_gain
         old_hi, old_turns = foe.hi, build.fast.turns
         foe.lo, foe.hi = foe.base
+        if foe.pending_spend is not None:
+            foe.pending_spend[3] = 0  # gain below reconstructs this entire stretch
         foe.gain(foe.clock // move.turns * move.energy_gain if self.by_rhythm else gained)
         if foe.hi < old_hi and move.turns == old_turns:
             # A move of the same length that charges slower, told apart only by the size of its hits: the top of the
@@ -1164,6 +1287,7 @@ class Tracker:
         before, by_clock = [foe.lo, foe.hi], foe.by_clock()
         if foe.hi < min(m.energy for m in moves) <= by_clock:
             foe.hi = by_clock  # the count missed hits while the bars were hidden; the clock is the ceiling
+        foe.pending_spend = [obs.t, foe.lo, foe.hi, 0] if not obs.foe_move else None
         foe.spend([m.energy for m in moves])
         if extra and not self.by_rhythm:
             foe.gain(extra * fast.energy_gain)

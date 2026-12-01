@@ -25,6 +25,8 @@ media = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("C:/pogo-media/live/202
 
 
 class ReplayPhone:
+    replays_recording = True  # The shield count follows the footage even if we would tap differently.
+
     def __init__(self):
         self.times = [float(l) for l in open(media / f"battle-{stem}.times")]
         self._latest = None

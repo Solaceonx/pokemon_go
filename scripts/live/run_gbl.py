@@ -8,13 +8,16 @@ Between battles the screen is read with OCR and one known button is tapped: NEXT
 LET'S GO, BATTLE in the free (Basic Rewards) tier, Great League, USE THIS PARTY. Nothing with PREMIUM, SHOP, COIN,
 PASS or BUY on the screen near it is ever tapped. It stops, saving the screen, at rewards that need collecting (an
 encounter needs Poké Balls: the owner's call), the daily limit, the wins or battles asked for, or any screen it does
-not know. Battles are recorded under --media (raw stream, times, and an .mp4) and logged in runs/live/.
+not know. Ctrl+C or the logged stop file stops after the match already submitted to matchmaking.
+Battles are recorded under --media (raw stream, times, and an .mp4) and logged in runs/live/.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -32,8 +35,9 @@ NEXT_BATTLE, CHECK, LETS_GO, USE_PARTY, GREAT = (0.5, 0.851), (0.5, 0.94), (0.5,
 
 
 class Runner:
-    def __init__(self, serial: str, media: Path, wins: int, max_battles: int, log):
+    def __init__(self, serial: str, media: Path, wins: int, max_battles: int, log, stop_file: Path):
         self.serial, self.media, self.target, self.max_battles, self.log = serial, media, wins, max_battles, log
+        self.stop_file = stop_file
         self.adb, _ = _tools(None)
         from rapidocr_onnxruntime import RapidOCR
         self.ocr = RapidOCR()
@@ -50,6 +54,18 @@ class Runner:
         self.card_read = False
         local = ROOT / "data" / "accounts" / "trainers.local.json"  # trainer names, never written to the logs
         self.names = [n.upper() for n in json.loads(local.read_text(encoding="utf-8"))] if local.exists() else []
+
+    def request_stop(self, *_signal) -> None:
+        self.stop_file.touch(exist_ok=True)
+
+    def stop_requested(self) -> bool:
+        return self.stop_file.exists()
+
+    def menu_input(self, *args: str) -> bool:
+        if self.stop_requested():
+            return False
+        subprocess.run([self.adb, "-s", self.serial, "shell", "input", *args])
+        return True
 
     def shot(self) -> np.ndarray:
         from PIL import Image
@@ -83,8 +99,8 @@ class Runner:
             # out once a set's five battles were played, tapped 150 times)
             raise RuntimeError(f"tapped {why} five times running with nothing changing")
         h, w = 2400, 1080
-        subprocess.run([self.adb, "-s", self.serial, "shell", "input", "tap", str(int(point[0] * w)), str(int(point[1] * h))])
-        self.log("menu_tap", why=why, point=point)
+        if self.menu_input("tap", str(int(point[0] * w)), str(int(point[1] * h))):
+            self.log("menu_tap", why=why, point=point)
 
     def battle_button(self, words) -> list:
         """BATTLE in the Basic Rewards box (above PREMIUM REWARDS, if that is on screen), as [(x, y)]."""
@@ -134,8 +150,10 @@ class Runner:
         return why
 
     def play(self, start_tap=None) -> str | None:
+        if self.stop_requested():
+            return None
         cmd = [sys.executable, str(ROOT / "scripts" / "live" / "play_android.py"), "--serial", self.serial, "--live",
-               "--frames", str(self.media), "--cp", str(self.cp)]
+               "--frames", str(self.media), "--cp", str(self.cp), "--stop-file", str(self.stop_file)]
         if self.team:
             cmd += ["--team", self.team]
         for flag, value in (("--account", self.account), ("--team-key", self.team_key), ("--league", self.league),
@@ -150,7 +168,11 @@ class Runner:
             cmd += ["--start-tap", *map(str, start_tap)]
         self.log("battle_start", start_tap=start_tap)
         self.last_why, self.same = None, 0
-        done = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
+        # A terminal interrupt belongs to the controller. The current battle
+        # player must keep tapping until it sees the result.
+        isolation = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
+                     else {"start_new_session": True})
+        done = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT, **isolation)
         line = next((l for l in reversed(done.stdout.splitlines()) if l.startswith("{")), None)
         result = json.loads(line)["result"] if line else None
         self.last_log = Path(json.loads(line)["log"]) if line else None
@@ -168,12 +190,16 @@ class Runner:
     def run(self) -> str:
         unknown = 0
         while True:
+            if self.stop_requested():
+                return "stop requested"
             if self.wins >= self.target:
                 return f"{self.wins} wins reached"
             if self.battles >= self.max_battles:
                 return f"{self.battles} battles played"
             a = self.shot()
             words = self.read(a)
+            if self.stop_requested():
+                return "stop requested"
             text = " ".join(t for t, _, _ in words).upper()
             flat = re.sub("[^A-Z0-9/]", "", text)
             if re.search(r"\bVS\b", text):  # the matchmaking screen
@@ -200,7 +226,7 @@ class Runner:
                     if self.party_swipes >= 3:
                         return self.stop(f"the party with {self.expect} not found", a)
                     self.party_swipes += 1
-                    subprocess.run([self.adb, "-s", self.serial, "shell", "input", "swipe", "900", "1700", "180", "1700", "400"])
+                    self.menu_input("swipe", "900", "1700", "180", "1700", "400")
                     time.sleep(1.5)
                     continue
                 self.party_swipes = 0
@@ -219,7 +245,7 @@ class Runner:
                 self.tap(LETS_GO, "let's go", words)
             elif "TRAINING" in flat and "BLANCHE" in flat and "GOBATTLELEAGUE" not in flat:
                 # the Battle tab scrolled down to Training (after training battles): back up to the league's card
-                subprocess.run([self.adb, "-s", self.serial, "shell", "input", "swipe", "540", "700", "540", "1900", "600"])
+                self.menu_input("swipe", "540", "700", "540", "1900", "600")
                 self.log("menu_swipe", why="up to the league card")
             elif "COLLECT" in flat and not ("GOBATTLELEAGUE" in flat and self.battle_button(words)):
                 return self.stop("rewards to collect (an encounter needs Poke Balls: the owner's call)", a)
@@ -231,12 +257,12 @@ class Runner:
                 if not self.card_read:
                     # the season's rank and figures are just below the fold: scroll down, read them, scroll back
                     self.card_read = True
-                    subprocess.run([self.adb, "-s", self.serial, "shell", "input", "swipe", "540", "1700", "540", "1250", "900"])
+                    self.menu_input("swipe", "540", "1700", "540", "1250", "900")
                     time.sleep(1.5)
                     b = self.shot()
                     bw = self.read(b)
                     self.read_standing(b, bw, re.sub("[^A-Z0-9/]", "", " ".join(t for t, _, _ in bw).upper()))
-                    subprocess.run([self.adb, "-s", self.serial, "shell", "input", "swipe", "540", "1250", "540", "1700", "900"])
+                    self.menu_input("swipe", "540", "1250", "540", "1700", "900")
                     time.sleep(1.5)
                     continue
                 button = self.battle_button(words)
@@ -255,14 +281,15 @@ class Runner:
                 time.sleep(1.5)
                 continue
             unknown = 0
-            time.sleep(2.5)
+            if not self.stop_requested():
+                time.sleep(2.5)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--serial", required=True)
     ap.add_argument("--wins", type=int, default=3)
-    ap.add_argument("--max-battles", type=int, default=25)
+    ap.add_argument("--max-battles", type=int, default=1, help="explicitly opt in to more than one ranked battle")
     ap.add_argument("--media", default=r"C:\pogo-media\live")
     ap.add_argument("--team", help="the party's team file (play_android); default: the account's league party's")
     ap.add_argument("--account", help="data/accounts/<NAME>.json (default: data/accounts/current.txt)")
@@ -281,7 +308,11 @@ def main() -> None:
         f.flush()
         print(kind, json.dumps(data, default=str)[:200], flush=True)
 
-    runner = Runner(a.serial, media, a.wins, a.max_battles, log)
+    stop_file = path.with_suffix(f".{os.getpid()}.stop")
+    runner = Runner(a.serial, media, a.wins, a.max_battles, log, stop_file)
+    signal.signal(signal.SIGINT, runner.request_stop)
+    signal.signal(signal.SIGTERM, runner.request_stop)
+    log("stop_control", file=str(stop_file), pid=os.getpid())
     sys.path.insert(0, str(ROOT / "scripts" / "live"))
     import accounts
     chosen = accounts.party(a.account, a.party_key)

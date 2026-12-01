@@ -6184,3 +6184,931 @@ Baseline: the best engine P (human 77.6% ± 3.6, owner 89.9% ± 2.6, owner_top 9
 Mixing (probabilistic shields, throws or baits) costs points against these person-like opponents too, not only against
 bots; front-loaded shield margins are level. The opponents are imitations and cannot punish predictability the way a
 person who learns the engine over many games can, so the owner's exam and live games remain the test of that.
+
+
+## Set-five recording audit (Gerald, 2026-11-27; fix-set5-tracking-taps)
+
+Audited 20261127-143104 and 143454 from ultra-league 07ff7371 against their original logs and videos. No phone input sent.
+
+- 143104 at 193.105 s: Araquanid fainted and Clodsire entered. Hidden buttons plus their lone bar were falsely accepted as Mirror Coat, causing a 10.042 s fast-tap gap (191.128–201.170). Removed that shortcut; Get Ready or move icons are required. Replay: no false minigame; fast taps resume at 194.220, with the preceding tap at 191.422. Replacement downtime remains, so this is not zero idle time.
+- 143454: Pichu was read at 75.437, Raichu again at 75.763. The false third slot caused correct Azumarill readings from 89.020 onward to be rejected as a fourth species. Shield prompts at 112.361 and 139.827 therefore used Raichu. Exact charged-move actor text now reconciles species; it can remove a single unconfirmed off-field entry when both other entries have exact actor confirmations. Ambiguous histories are not evicted, and an unresolved actor's move is not assigned to the wrong species. Unchanged headers get periodic OCR retries.
+- Araquanid's Infestation was armed immediately after new energy at 150.986, then expired without energy rising at 152.812. Extended the existing post-landing tap guard to three-turn moves.
+- Shield policy remains unresolved: Machamp's first prompt used Cross Chop/Rock Slide while Dynamic Punch was only in the possible-move distribution; live safety gates inspect the guessed pair. Later known Dynamic Punch was estimated at 50 damage versus Clodsire's 55 HP, outside the knockout gate. With correct Azumarill/Ice Beam state, the fixed replay still declines the later shield (73 damage versus 73 HP). No blanket shield override added.
+
+Final replay tags: -gerald-verified. Both completed with zero engine/tracker errors and every tap marked live=false. First replay result unknown (end screen not recognized); second reports the recorded loss. Replays follow fixed footage and cannot establish improved win rate or reverse the recorded outcome. Six new regression cases cover OCR retries, actor recovery, ambiguity and the Infestation landing guard. Validation: 590 tests pass; 108/108 PvPoke battles reproduced exactly; git diff --check clean. Live games remain paused.
+
+
+## Ice Beam shield and review audit — Gerald, 2026-11-27
+
+The corrected 143454 prompt (139.832 s) has Clodsire 73 HP, one shield, Azumarill 13 HP/100 estimated energy, confirmed Ice Beam (73 damage). Default live heads exclude shield search. Its learned shield values are take=0.298668, shield=0.271307; the rulebook also declines, so it takes the hit. The network sees a guessed pair but not the tracked move probabilities.
+
+Broad odds=1 was rejected: after correcting the reviewer it changes 17 matched named-move prompts and includes a large regression at Jellicent/Tyrantrum 20261127-024737, 86.878 s. Search alone also declines the target at 100 energy. Do not promote either as an established strength improvement.
+
+Implemented opt-in Learner.shield_evidence, enabled in LIVE_ENGINE. Existing shields and forced training choices are preserved. Only when a confirmed (probability 1), affordable move is lethal, it reconsiders a refusal on a private clone using the existing uncertainty-aware shield policy. This is not unconditional shielding. Twelve seeds of the frozen corrected Ice Beam position now shield; the previous player refuses all twelve. The 305 original logged prompts across 58 November-27 logs have no changed calls at seed 17. Those original logs include wrong states; the corrected target is separate. Exact simulator views without uncertainty metadata remain unchanged in regression checks.
+
+Full recording replay tag -gerald-shield-final: shields at 139.828 s, Azumarill correctly identified, no engine/tracker errors, all taps dry. Its evidence flag is false at that prompt: the replay's slightly different tracked state already makes the baseline shield; causal evidence for the change is the frozen-state regression, not replay timing alone. No live game was played. In 256 fresh-dice hindsight rollouts of the frozen target, both choices lose all 256: no winning-rate gain demonstrated.
+
+Reviewer VERSION 2 fixes charged-action indices after later moveset reordering, charged-turn/switch-timer advancement, and replacement selection including simultaneous knockout. It emits raw loss, paired sampling margin, candidate/scored/skipped counts and explicit limitations. Existing VERSION 1 published scores were not regenerated or published here. Treat ratings as unvalidated hindsight simulation scores: 24 rollouts, same bot family as judge, tracked-state errors, no holds/replacement/missed-tap scoring, incomplete extraction, best-of-several selection, and no-significant-loss mapped to 100 all limit interpretation. Candidate coverage does not count actions extraction missed.
+
+Next improvements to measure: uncertain energy inputs and confirmed/assumed move distinction in training (task 15); validate clock/energy saturation against named throws; independent expert-labelled shield/hold/replacement positions and held-out creator footage; score reliability/coverage before comparing players; use tactical rollouts that reach a meaningful endpoint rather than interpreting material evaluation as calibrated win probability. None is claimed implemented or proven stronger by this audit.
+
+Validation for this change: 598 tests pass, 108/108 PvPoke battles exactly reproduced, clean diff check. Actual RealTime live configuration shields the frozen target 12/12 through the evidence path, maximum 0.926 ms here.
+
+
+## 2026-11-27 — energy accounting, uncertainty training and provisional reviews (Gerald)
+
+Local changes only; no phone input, publication or replacement of shipped weights.
+
+Energy: a delayed charged-move name corrected the guessed moveset but did not correct the energy debit.
+The tracker now rebuilds its interval using the named cost and preserves subsequent gains, capped at 100;
+a stale name after 12 seconds cannot rewrite the count, and duplicates cannot debit twice.
+Matched old/new tracker trials, 500 battles per camera, seed 272200 (frozen shipped Learner):
+
+| Camera | Old/new energy MAE | Old/new interval coverage | Old/new win share | Paired change, 95% normal margin |
+| --- | --- | --- | --- | --- |
+| Perfect | 1.131 / 1.131 | 96.21% / 96.21% | 45.4% / 45.4% | identical outcomes |
+| Rough | 3.413 / 2.906 | 77.91% / 79.64% | 40.6% / 39.2% | -1.4 ± 2.1 points |
+
+MAE is per-battle average absolute opponent energy error. Policies can diverge after the correction,
+so these are closed-loop comparisons, not identical-state error measurements. Better estimation does
+not establish stronger play. The Ice Beam recording replay still shields at 139.831s (evidence=True),
+but still estimates Azumarill at 100 energy: excessive counts remain unresolved. Replay cannot change
+the recorded loss and cannot demonstrate a counterfactual win.
+
+Training: scripts/uncertain_trial.py, pogo/uncertain.py. Added eight inputs (energy support min/max/mean/
+width, two confirmed-move flags, availability of energy/move odds). Zero-expanded shield head then
+trained on 4,278 decisions from 3,000 rough-camera battles, seeds 271100–274099, 30 epochs at .0003.
+Nonstandard enemy moves in a quarter of rough games. Labels use two paired true-state continuations
+per option with frozen baseline policies. Only shield weights change; other heads remain identical.
+Saved experimental model, dataset and manifest in runs/uncertain-shield-trained; do not commit examples.
+
+Fresh paired validation, seeds 281100–282099, 1,000 games per model per camera, fixed baseline opponent:
+
+| Camera | Existing model | Trained shield | Paired change, 95% normal margin |
+| --- | --- | --- | --- |
+| Perfect | 49.35% ± 3.10 | 50.10% ± 3.10 | +0.75 ± 2.00 points |
+| Rough | 47.05% ± 3.08 | 46.75% ± 3.08 | -0.30 ± 2.06 points |
+
+No improvement: do not promote. Training has no randomized stats, only one frozen opponent policy,
+and true-state rather than tracked continuation labels. Synthetic camera misses/delayed names are not
+all the live OCR errors. Next experiment should improve these labels/coverage before trying new weights.
+Full RealTime engine integration: 8 paired battles per camera, seeds 291100–291107, WEBSITE samples32,
+turn judge/horizon40/cap300ms. All 32 games completed; both models won 4/8 in each camera. This tiny check
+is only integration evidence, not strength evidence; the bounded paired interval is about ±96 points.
+An initial smoke exposed a 53/45-input mismatch in search continuation Learners; fixed with common feature
+construction and regression coverage. A larger 100-pair search run was stopped after the 1,000-pair
+policy trial failed; no result is claimed from the stopped run.
+
+Reviews VERSION 3: retain raw loss instead of converting uncertain differences to zero, add per-decision
+simultaneous paired Hoeffding regret/accuracy intervals, and label mistakes using the lower bound.
+The intervals correct selecting the best of several noisy alternatives, not state/model error. Match
+averages are explicitly provisional; intervals are per decision, not simultaneous across a whole match.
+A 64-playout review of recorded 143104 scores 18/24 extracted decisions (6 skipped); 10/11 of our graded
+decisions remain uncertain. Its 88.5 accuracy is NOT validated human skill. The shield at 108.6s has
+estimated loss42.2 points, interval8.2–76.1: evidence of at least an inaccuracy, not a certain 42-point blunder.
+No public historical reviews regenerated. Distinguish decision quality from execution failures and from
+long-term opponent-adjusted account ratings; an Elo-like number cannot be inferred from one replay.
+
+Validation: 608 tests pass; after review integration 18 relevant tests pass; PvPoke108/108 unchanged.
+Source/report/model are local, existing q.npz and live model selection unchanged. Energy, heldout and
+integration reports are in runs/energy-{before,after}, runs/uncertain-heldout and
+runs/uncertain-engine-integration. Task15 acceptance remains unmet.
+
+
+## 2026-11-27 — charged-animation energy correction and tracked training follow-up (Gerald)
+
+Implemented locally; no phone input, publication or replacement of shipped weights.
+
+Three live counting defects fixed in play_android.py:
+- Explicit shield/countdown frames now accrue paused time, including paths that continue before normal frame accounting.
+- The existing known-charge pause window gates the opponent turn clock and fast-hit detector. Visible bars/buttons
+  during a charged animation no longer create combat turns or fast-hit energy.
+- Split animated HP steps faster than any legal fast move are ignored (80% of shortest legal fast duration permits
+  timing jitter), and pending hit counts are cleared when the observed matchup changes.
+These are observation/accounting changes, not new shield strategy rules.
+
+Recording evidence: before correction, 143454's post-charge interval grew from 17–22 at 113.399 s to 50–55 at 118.004 s
+with zero observed fast hits. Final replay holds 17–22 until the move name arrives, then 22 through 119.545 s.
+The final repeat recognizes Azumarill before the first Ice Beam, and shields the lethal one at 139.828 s.
+Its raw estimate there is 99 (100 with the existing prompt margin). An intermediate replay's 66 came with a late
+species read; it is NOT ground truth or evidence that 66 is correct. Exact opponent energy is not exposed in the
+video, and remaining recognition errors/opponent pauses can still affect estimates.
+Both loss recordings ran to their replay end with zero tracker exceptions and zero real taps. 143454 returns
+recorded loss; 143104 reaches its replay end without recognizing a result (null). Machamp refusals still occur;
+these changes do not claim to fix every strategic shield mistake. Replays cannot demonstrate counterfactual wins.
+
+Paired offline strength tests (win share; normal 95% margins on paired differences):
+
+| Test | Baseline | Correct clock | Paired gain |
+| --- | --- | --- | --- |
+| Six-second animation fault, rough camera, frozen opponent, 1,000 pairs, seed 330000 | 35.20% | 44.45% | +9.25 ± 3.14 points |
+| Full RealTime engine, six-second fault, rough camera, varied opponents, 100 fresh pairs, seed 340000 | 39.00% | 54.00% | +15.00 ± 10.19 points |
+| Confirmation: 4.5-second fault, rough camera, varied opponents, 2,000 fresh pairs, seed 350000 | 37.95% | 46.525% | +8.575 ± 2.273 points |
+| Same confirmation with perfect bars/energy readings | 39.25% | 53.575% | +14.325 ± 2.315 points |
+
+Confirmation noisy energy MAE 23.00 ->2.94. Conservative bounded 95% paired interval for noisy confirmation:
++2.50 to+14.65 points, also above zero. The small full-engine check's conservative bound crosses zero;
+its normal paired margin alone is positive. Full engine uses WEBSITE samples 32, turn judge/horizon 40,
+cap 300 ms and shield_evidence=True. Other rows use the learned pilot. Fifty no-clock-fault control pairs,
+seed 385000, give identical outcomes. Perfect camera here means perfect bars/own energy, STILL with the
+injected clock fault. These are reproduced-fault tests, not ordinary clean-camera gains or live-win forecasts.
+The fault model feeds early charged observations followed by incorrectly unpaused frames; no hidden opponent
+energy enters a decision. Real-time recording replay separately checks the actual live pause implementation.
+Commands/data: scripts/charge_clock_trial.py; runs/charge-clock-{screen,engine-confirm,field-confirm,no-fault-control}.
+
+Why the first uncertainty training did not earn promotion:
+- Its continuation policies knew true state, unlike the deployed tracked pilot. On 519 identical states, changing
+  to tracked continuations changes preference/tie status 29.67% and reverses a strict preference 2.89%.
+  With only two rollouts per option, this includes rollout noise; it is not a complete causal explanation.
+- 69.1% of the original 4,278 labels tied. The training mainly saw early shield opportunities (cap 2 per battle).
+- New snapshot code preserves private tracker, camera, delayed-name queue and RNG state throughout each continuation.
+  It collects up to 4 examples at probability .6, rather than cap 2/probability.4. These factors change together;
+  this is not a one-factor ablation of the old training failure.
+
+New dataset: 6,000 battles, seeds 310000–315999, 15,308 shield examples. Other heads stay byte-identical.
+Two predeclared fits: ordinary outcome targets 30 epochs; centered paired-advantage targets 60 epochs, both rate .0003.
+The second removes common win/loss difficulty; its individual scores are preferences, not calibrated win chances.
+Fresh held-out screen, seeds 360000–361999, 2,000 pairs per camera, current shield_evidence enabled for both players:
+
+| Model | Perfect-camera paired gain | Rough-camera paired gain |
+| --- | --- | --- |
+| Tracked outcome targets | +1.05 ± 1.55 points | -0.90 ± 1.54 points |
+| Tracked paired-advantage targets | -0.10 ± 1.64 points | -0.20 ± 1.62 points |
+
+Neither passes promotion. No model was selected; reserved confirmation seeds 370000–372999 were not used.
+All models shield the frozen Ice Beam 12/12. In-sample diagnostics:63.7% new labels tie; on non-ties, baseline
+agrees 61.66%, outcome 63.50%, advantage 62.97%. Zeroing uncertainty inputs changes 2.88%/6.23% of candidate choices.
+These diagnostics suggest weak/noisy decision signal, but do not prove a full causal explanation. Increasing
+tracked examples and changing the target did NOT establish stronger play. Both models remain experimental.
+No randomized IV/CP stats, only shield trained, one frozen training opponent, two seeds per label; broader
+coverage, richer move/damage beliefs and better continuation estimates remain research work. Task 15's learned
+model acceptance condition remains unmet. The verified practical improvement in this work is the clock fix.
+
+Validation:613 unit tests,108/108 PvPoke; both final recordings dry-replayed; no live games. Source and reports
+are local. New model datasets stay out of git. Shipped q.npz unchanged. See scripts/uncertain_tracked_trial.py,
+scripts/refit_uncertain_advantage.py, scripts/audit_uncertain_{labels,models}.py and corresponding runs directories.
+
+Experiment datasets, rejected model weights and raw run artifacts remain in the isolated checkout:
+(a separate local checkout, runs/; not in Git)
+The live checkout receives source changes only; shipped model weights stay unchanged.
+
+Final configuration confirmation (seed390000, 2,000 fresh rough-camera pairs against varied opponents,
+4.5-second fault, learned pilot with current live shield_evidence=True):35.40% ->44.825%, paired gain
++9.425 ±2.118 percentage points. Conservative bounded95% interval:+3.35 to+15.50 points. Energy MAE
+23.329 ->2.981. This matches the live shield setting but does not use the full search engine; the separate
+100-pair full-search test above does. The earlier large field confirmations used the reference evidence-off
+setting. Both configurations improve under the reproduced fault. No live win-rate estimate is claimed.
+
+
+## Recognition and uncertain lethal shields — Gerald (2026-11-27)
+
+Machamp's guessed Cross Chop/Rock Slide pair excluded plausible lethal Close Combat/Dynamic Punch.
+Opt-in shield_uncertain now lets the existing weighted evidence policy reconsider refusals; existing yes
+choices and explicit forced choices remain. Live default adds shield_uncertain=1; shipped q.npz unchanged.
+Transient Pichu blocked Azumarill as a fourth species. Repeated exact header evidence can now remove one
+weak inactive phantom when both other entries have charged-actor confirmation. Stale asynchronous names,
+forms, labels and actors cannot overwrite newer identity; own header/label retries no longer require pixels
+to change. Opponent headers are offered before combat-only gating.
+
+Initial recognition attempt still failed the phantom-slot gate. Initial ready-tag Machamp replay also
+failed108.6s: a queued charged tap stopped own-energy readings, leaving43 when later buttons showed~52.
+The queued loop now reads energy; shield evaluation uses recent debounced readings with throw/switch/age
+guards even if a newer look had unreadable buttons. Restores tracker values after the call. No forced
+Machamp-specific shield rule. Intermediate incomplete replay was stopped and replaced by final full replays.
+
+Superseded initial policy confirmation, seed430000,3,000 pairs/camera: perfect+0.067 +/-0.226 points,
+rough+0.100 +/-0.236. No overall strength gain established. Five losing pairs each: exact97.5% one-sided
+loss-probability bound0.3886%, conservative joint95% worst-case score regression below0.389 points,
+satisfying declared0.5-point simulated tolerance.100 full-engine noisy pairs:53.5% vs53.5%,0 +/-2.79 points.
+Screen seed410000,2,000/camera:+0.05 +/-0.33 perfect,+0.15 +/-0.35 rough.
+
+Phantom-slot fault confirmation, seed450000,2,000 pairs:43.025% ->46.000%,+2.975 +/-1.259 points;
+1,312 injections each; wrong-active fraction10.663% ->4.033%. Screen1,000 pairs seed440000:+3.15 +/-1.76.
+Injected fault, noisy bars/misses, immediate move text, varied opponents; not a live win forecast.
+Margins above are normal95%; wider distribution-free intervals remain in reports.
+Energy-fault screen seed460000,2,000 pairs:+1.05 +/-1.65 points, inconclusive.
+Pre-averaging queued-energy confirmation, seed470000,2,000 fresh pairs: +0.275 +/-1.671 percentage points (normal95%).
+
+Final shield policy adds expected-score averaging over own energy +/-one fast move after initial refusal.
+Earlier final-candidate replay still failed at53 energy; averaged replay passes.
+Final validation:628 tests,108/108 PvPoke; frozen Machamp/IceBeam30/30 shields each. Both final averaged
+recordings complete dry: Machamp108.6/126.9 shield, IceBeam139.8 shield, Azumarill recognized before112s,
+zero tracker/engine errors and real taps. Recorded results are unchanged video outcomes, not new wins.
+Ready for ONE monitored set, not unattended play or guaranteed mistake-free play. No live games started.
+Models remain unchanged and ratings provisional. Source changes local, no push/publication.
+Artifacts and raw runs live in the isolated checkout under
+(a separate local checkout, runs/; not in Git)
+Full report and JSON in the parent workspace outputs/recognition-shield-* files.
+
+Final-policy experiments (normal95% margins; prior candidate results above are historical):
+shield-energy-average-screen, perfect, n=2000: +0.025 +/-1.064 points.
+shield-energy-average-screen, rough, n=2000: +0.025 +/-0.908 points.
+shield-energy-average-confirm, perfect, n=3000: +0.483 +/-0.846 points.
+shield-energy-average-confirm, rough, n=3000: +0.317 +/-0.811 points.
+shield-energy-average-engine, rough, n=100: +0.000 +/-2.786 points.
+Final-policy recognition fault, seed520000, n=2000: +3.375 +/-1.379 points.
+Final independent confirmation meets the declared0.5-point tolerance in both cameras. The old exact-binomial bound does not apply to the final averaged candidate. No demonstrated overall shield-policy strength gain.
+
+## Ranked Clefable and late Clodsire follow-up (2026-11-28, Gerald)
+
+Reviewed ranked win 20261127-235334 from 2026-11-27. At 97.7 s shield policy used the guessed
+Moonblast/Meteor Mash set. Actual Dazzling Gleam was estimated at 47 damage versus 59 HP.
+The optional two-shield nonlethal second opinion now checks move odds and a nearby plausible
+opponent energy when the threat set is unchanged. Captured original and replay variants decline.
+At 106.5 s a precomputed search chose Mirror Coat when 53 energy could also pay Water Pulse.
+The damage guard now also prefers a small energy premium for an efficient upgrade of at least
+two fast hits. In this case the estimate was 42 damage for 45 energy versus 54 for 50.
+At 119.6 s the engine said fast; low-HP override saw a potentially lethal charge within reach
+before two Infestations. 44 counted energy was below the 55-cost Gleam, but reach was plausible.
+Allow a shield-backed two-hit farm when both sides can shield and projected survival and damage
+remain sufficient, including stat changes. The original captured 9 HP state still fails this
+conservative guard. A safe 8 HP variant and the lower-count replay exercise the exception.
+
+Consume a fresh target header for a pending switch during noncombat and the retry pause.
+The original video confirmed Clodsire at ~189.39 in the focused test versus 192.164 live.
+Full final replay logged no shield at 97.730, chose Water Pulse, never tapped the late
+Mirror Coat, and confirmed Clodsire at 189.385. Its switch attempt could not take
+effect in the prerecorded footage and blocked the first Water Pulse tap. The preceding dry pass
+logged that tap and throw at 107.85. The preceding pass still shielded at a higher energy count
+and led to the additional energy check. Final full replay logged no actual taps or engine or
+tracker exceptions. The footage cannot show the effects of changed actions.
+
+Noisy simulation of the shield policy only: first screen 1,500 pairs, -0.07 +/- 0.63 points;
+first candidate confirmation 3,000 pairs, -0.07 +/- 0.43 points. Final policy seed 535000, 3,000
+fresh pairs, +0.37 +/- 0.46 points, 31 improved and 20 worse. Interval includes zero and simulator
+coverage excludes live tapping. 633 unit tests and 108/108 PvPoke reference battles passed.
+No new live games. Model weights unchanged.
+
+## Araquanid charged retry and prepared action (2026-11-28, Gerald)
+
+Ranked battle 20261128-001327 (records b9f477e). At ~46 s both Araquanid
+buttons displayed paid labels and bright rims. Flashing invalidated the fill
+estimate. The emergency throw considered only Mirror Coat from the stale
+45-energy count and kept polling/retrying its fixed button. The low-health
+path bypassed opponent-name invalidation. It waited through Marowak leaving
+and retried before Tinkaton's controls returned, then missed the paid window.
+
+For urgent throws, strong fresh label and rim evidence now makes both paid
+moves available. Double-check the decisive frame after clearing fast taps.
+Abandon a retry after a target change or disappearance of the target bar and
+controls when it was nearly fainted. Keep watching for an already accepted
+minigame without re-tapping the old target. With the emergency throw pending,
+do not allow a competing fresh switch attempt while the controls return.
+Choose the best visible paid attack against the recognized newcomer and tap
+that button. Prompts, fainting, a switch already underway, and the short
+expiry protect the transition. Normal switch retries remain as before.
+
+The first focused recording check tapped Water Pulse on Tinkaton. An initial
+end-to-end replay pressed a charge during the outgoing animation; a second
+picked Water Pulse at 46 s, but started a switch before their entrant's
+buttons lit. Both were stopped after identifying the remaining failure.
+The final focused clip and full dry replay passed. Full replay: Water Pulse
+tap 46.205 s, old attempt dropped 47.625 s, Tinkaton
+Water Pulse tap 51.580 s; the recorded faint wait began at 52.458 s.
+The recorded game cannot accept dry-run taps or show their changed outcomes.
+Final replay ended at 149.713 s with no engine/tracker exceptions or
+live taps. Full suite 638 tests. PvPoke 108/108. No live games started.
+
+## Near-KO shields and form corrections (2026-11-28, Gerald)
+
+Reviewed ranked recording 20261128-091510. The engine chose no shield on
+all six prompts. Corviknight's first Sky Attack was visible in the video
+and missing from the live read. By the second throw, Araquanid was at
+59 HP and the model put Sky Attack at 58 damage. The old second opinion
+only ran when a possible hit reached the tracked HP. The screen reader
+identified Alolan Sandslash from the steel and ice icons by 142.9 s,
+but the tracker aliased that read to the earlier regular Sandslash slot.
+Ice Punch was absent from the shield view at 150.3 s.
+
+The shield second opinion now includes hits that leave the active
+within one fast attack of fainting. With two shields, it also evaluates
+large confirmed hits, and can protect against an affordable confirmed
+near-KO if the rollout gains from shielding that particular move. The
+move banner gets more reads during the brief post-prompt window. A
+unique one-letter move-name repair needs an exact active opponent name
+and a legal move. The energy count now requires a legal opponent move.
+That guard caught our own Mirror Coat in a dry run.
+Repeated text for the same attack is counted once.
+
+The tracker now applies a type-confirmed form to the existing slot,
+keeping its health share, energy, stages, and supported move evidence.
+Bare names keep the corrected slot. An exclusive named move can
+identify the form when the icons were missing.
+
+The two earlier dry passes exposed successive problems. Recognizing Sky
+Attack was insufficient while our Mirror Coat could debit Corviknight.
+After rejecting that banner, one pass still estimated 60 HP and guessed
+Sand Attack. The confirmed-threat rollout favored shielding Sky Attack
+in that view even though the averaged rollout across all possible
+charged moves declined. The final comparison retained the
+confirmed-threat check alongside the weighted check.
+
+All 128 uniquely type-distinguishable alternate forms in the local
+data passed an in-place correction sweep, retaining a single slot and
+its stored energy. The shield-policy screen used 1,200 fresh paired
+rough-camera simulator battles with the Learner and varied opponents
+starting at seed 491900. Prior policy scored 48.875% and the candidate
+48.500%. Paired change was -0.375 ± 0.821 percentage points (95%
+normal approximation), with 26 changed results. The interval includes
+zero. This screen measures the Learner in simulation.
+
+The final dry replay read all six charged moves. It read the first Sky
+Attack at 14.645 s and requested a shield at 34.780 s. At the 150.285 s
+prompt it evaluated Alolan Sandslash with Ice Punch and Drill Run in
+the build and still chose no shield. The replay ended at 179.639 s
+with the recording's original result, zero live taps and zero
+engine or tracker errors. The test suite passed 643 tests using a
+test-process fallback for sandbox-denied priority changes. PvPoke's
+108 reference battles were reproduced exactly.
+
+## Ice Punch endgame shield (2026-11-28, Gerald)
+
+At the corrected Alolan Sandslash prompt in 20261128-091510, Clodsire
+had 108 HP, Snorlax had 11 HP and 8 energy on the bench, and both of
+our shields were unused. Ice Punch was estimated at 72 damage and
+Drill Run at 70. Both hits left more HP than one Powder Snow dealt, and
+neither move had been confirmed. The prior near-KO check did not run
+on either. The ordinary continuation undervalued a shield against both
+moves with Snorlax still counted as a survivor.
+
+When there is one opponent left and we hold two shields, the live
+shield policy now checks whether any bench Pokémon can withstand
+more than two opposing fast hits or already has a charged move due.
+With a spent bench, it uses paired one-on-one rollouts, weighing each
+possible incoming attack by its move and energy evidence. A shield
+needs a gain greater than 0.10 in duel health share. The frozen
+Sandslash prompt gained 0.328 in weighted duel health share. The
+weak-move and charged-move-on-bench negative checks pass.
+
+A 1,200-pair rough-camera screen beginning at seed 494100 on the initial
+implementation changed zero results. Both pilots scored 46.33%. The
+final implementation also clamps the opponent's residual energy and
+requires the active Pokémon to survive a shielded hit. The complete
+test suite passed 645 tests with the sandbox priority fallback.
+PvPoke's 108 reference battles were reproduced exactly.
+
+Both dry runs shielded the corrected Alolan Sandslash at 150.3 s.
+The final run logged the Ice Punch prompt at 150.285 s, followed by
+the dry Shield tap. It completed at 179.604 s without engine, tracker
+or tap errors, and preserved the recorded battle outcome.
+
+The one ranked follow-up on the Motorola, 20261128-102057, was a win
+with Clodsire, Araquanid and Snorlax against Stunfisk, Altaria and
+Umbreon. The runner exited at its one-battle limit. The log captured
+803 fast taps, eight charged attacks started, nine opposing moves
+named, and one shield used on Umbreon's Dark Pulse. Four charge
+attempts were cut off by opposing moves. A Mirror Coat attempt
+was dropped on the switch to Umbreon and recovered as Water Pulse.
+No tap, engine or tracker errors were logged.
+
+## Charged-animation taps and prepared Earthquake (2026-11-28, Gerald)
+
+Reviewed ranked recording 20261128-102057 and its raw input log.
+Clodsire first tapped Earthquake at 215.156 s. Umbreon's Foul Play
+interrupted it. The existing queue retried at 219.800 s with both
+controls hidden. The regular loop separately resumed field taps
+during the close-up because the header and bars still passed its
+fight check. The successful Earthquake tap was at 226.618 s.
+
+The Android player now holds field taps, decisions and queued
+charged retries after a shield prompt, recognized countdown or
+interrupted throw. It holds through our own charged animation after
+the minigame as well. Returning controls need the header and both
+button outlines. A brief minimum pause on incoming attacks ignores
+the HUD flash before a zoom. On return, a still-current queued
+attack gets the first touch on its visibly paid button. While that
+retry is pending it retains priority over ordinary fast taps and
+stays watched for its minigame if the controls disappear. The
+watchdog still lets the normal loop recover if controls are unreadable.
+
+The full dry run cut the Foul Play interval from 53 fast taps and one
+queued charge retry to zero of either. It used Stone Edge as its
+prepared move in that run, retried it at 226.592 s after controls
+returned at 226.513 s, and confirmed the minigame. The focused run
+fed the same video frames through the queue with Earthquake prepared.
+Controls returned at 226.509 s, Earthquake was visibly paid and
+tapped on the 226.522 s frame, and its Get Ready cue was confirmed at
+228.287 s. The full replay completed with zero live taps or runtime
+errors. All 648 tests and 108 PvPoke references passed. No live
+match was started.
+
+## Queued Water Pulse watchdog handoff (2026-11-28, Gerald)
+
+A queued attack can begin while the incoming-move control lock
+is held. After its minigame the attack now gets a new watchdog
+start time. This prevents the prior timeout from releasing field
+taps during the outgoing Water Pulse animation.
+
+Focused check of recording 20261128-104247 kept the lock through
+65 frames after our minigame and opened on the first frame with
+both controls at 57.768 s. The full playback queued Water Pulse
+behind Quagsire's Sludge Bomb and logged zero field or charged
+taps between that interruption and the return of the controls.
+All 649 tests passed with the sandbox priority fallback and all
+108 PvPoke references were reproduced.
+
+The full replay finished at 162.937 s, with Water Pulse queued at
+49.062 s and controls back at 57.769 s. Zero runtime errors and
+zero live taps. The next set started after that check. In its first
+battle, 20261128-105455, Earthquake was retried 71 ms after the
+controls returned and was confirmed. The battle was a loss against
+Swalot, Wigglytuff and Stunfisk. Low-health overrides spent on Stone
+Edge or Body Slam with stronger moves close. At the Stunfisk call
+Snorlax had 43 energy and 62 HP. Recorded damage estimates were
+43 for Body Slam and 106 for Earthquake, which costs 65.
+
+The owner called stop. Battle two, 20261128-105912, had already
+begun. Both the live player and the set runner were stopped during
+that battle.
+
+## Graceful stop at the result screen (2026-11-28, Gerald)
+
+After the owner asked to stop the 10:54 set, the controller
+auto-advanced into battle two. Stopping both processes interrupted
+that battle. The runner now defaults to a single battle. A terminal
+interrupt or a per-run stop file blocks menu and new matchmaking
+taps. The live player uses a separate process group and continues
+a match already submitted through the result. The stop file also
+covers a player launched just before the request reaches the
+controller. An offline subprocess test sent Ctrl+C to the parent
+group and verified that the child reported its win and the parent
+exited after exactly one battle.
+
+## Swalot, Wigglytuff and Stunfisk loss review (2026-11-28, Gerald)
+
+Reviewed the raw tap log and video for 20261128-105455.
+
+- At 43.982 s, Clodsire had 73 tracked HP and enough evidence to try
+  Stone Edge. The logged energy estimate was 48. Earthquake was
+  about two Poison Stings away. Damage was 50 for Stone Edge and
+  114 for Earthquake against Swalot. The emergency override demanded
+  a knockout or 2.5 times the damage to defer the affordable move.
+  It also treated the prospect of any opponent charge as a veto.
+- At 202.948 s, Snorlax had 62 HP and 43 energy against Stunfisk.
+  Body Slam cost 40 and dealt 43. Earthquake cost 65 and dealt 106.
+  The same threshold rejected waiting. Stunfisk was about as close
+  to Mud Bomb as Snorlax was to Earthquake. The decision needed
+  to be revisited after the next safe fast move.
+- The emergency decisions bypassed timing and could throw on
+  alignment. The live dispatch now checks the observed fast-move
+  phase before a paid nonlethal charge and takes an extra fast move
+  when the timing and survival allow. Queued retries retain priority.
+- At 88.959 s an armed Stone Edge held field taps. The video already
+  showed the incoming-attack banner at 89.207 s, so this interval
+  mostly overlapped the charge transition. The short-move hold can
+  still overrun when fight looks stop. It now lasts at most 0.6 s
+  and expires between looks.
+- At 156.543–159.049 s the queued Mirror Coat blocked field taps while
+  the player waited for a paid button. The video already showed
+  Snorlax on the field. Header reading now continues through the
+  queued transition. The queue only holds field taps after an actual
+  paid retry has been sent.
+- Body Slam was retried at 185.667 s. At 185.705 s the opponent
+  changed and the old confirmation watch expired immediately.
+  The retry now retains its confirmation watch across that switch
+  while still barring a new retry into the changed target.
+- The 102.625 s timeout occurred as Araquanid came in after Clodsire
+  fainted. The recording shows a replacement prompt followed by
+  the entry animation. Later charged-animation pauses included
+  Snorlax's minigame. Fast taps after normal control return were
+  recorded roughly 75–90 ms later in those segments.
+
+The new farming decision looks for a substantially more efficient
+move within six turns, checks the next fast move for immediate lethal
+risk, and reevaluates each look. A still-current plan prioritizes
+the stronger move when it is paid.
+
+A hindsight screen using all three opponent builds tested 192
+paired games for each timing choice, with the cheaper attack
+assumed paid. Banking for Earthquake against Swalot gained 12.0
+± 4.6 points in that simulation. Both continuations lost all
+192 trials against Stunfisk with Snorlax alone against three.
+A separate 128-pair shield review favored holding the shield on
+Swalot's later Ice Beam at 60.187 s by 12.1 ± 8.6 points, and
+supported the no-shield on Wigglytuff's Swift at 90.599 s.
+These are estimates from the recorded positions.
+
+The final dry replay held for Earthquake in both recorded choice
+windows. It recognized Snorlax at 156.544 s and resumed field taps
+at 156.606 s, 62 ms after the controls returned. It completed at
+232.308 s with zero live taps and zero runtime errors. The replay
+retains the recorded animations and outcomes. The full suite passed
+659 tests with the sandbox priority fallback. All 108 PvPoke
+references matched. The phone stayed idle.
+
+## Engine charge selection and timing trial (2026-11-28, Gerald)
+
+The offline `charge_plans` candidate lets the engine compare both ready
+charges, a fast move followed by replanning, and specific charges after
+short waits. It scores all options against the same sampled futures,
+including the tracked opponent energy distribution and nearby fast-move
+phases. The dry replay bypasses the phone player's tactical charge
+overrides for this candidate. The phone still handles button visibility,
+input and confirmation. The candidate is disabled for live use.
+
+The frozen decision tests both chose to keep fast-moving instead of
+throwing Stone Edge into Swalot or Body Slam into Stunfisk. The test
+raises Clodsire's tracked energy to Stone Edge's cost to reproduce the
+paid button. In the full dry replay of battle `20261128-105455`, the
+six-sample search still selected Stone Edge at 44.217 s. The tracker
+estimated 37 energy on Swalot with two turns left in its fast action,
+compared with 25 energy and zero busy turns at the frozen live decision.
+On that replay view, five of 24 fresh six-sample probes chose Stone
+Edge, while all 24 probes with 32 samples chose to wait. Three 128-sample
+probes put the best delayed Earthquake 0.6 to 3.5 points above Stone
+Edge. These probes isolate the decision from the rest of the replay. Against Stunfisk the full
+replay held through the original Body Slam window at about 203 s. It
+did not observe Earthquake become affordable. It later attempted Body
+Slam at 226.649 s when Snorlax had 4 HP. The original footage cannot
+show the outcomes of different inputs. The full replay completed at
+232.333 s with no live inputs or logged runtime errors.
+
+The full suite passed 662 tests. All 108 PvPoke reference cases matched.
+
+Fresh offline comparison used noisy tracking, varied opponents, three
+matched search samples per decision and a 32-turn horizon. Each pair used
+the same teams, camera settings and seed. Half of the pairs used
+Clodsire, Araquanid and Snorlax. The reference reused the live banking,
+move preference and timing rules in a turn-level simulation. It is an
+approximation of the live policy because it lacks phone and retry behavior
+and some dispatch overrides.
+
+| Pairs | Rule reference | Engine candidate | Gain in points | Approximate 95% paired interval |
+| --- | ---: | ---: | ---: | ---: |
+| First 200, seed 671000 | 47.75% | 54.75% | +7.00 | −0.45 to +14.45 |
+| Independent 240, seed 682000 | 47.50% | 48.96% | +1.46 | −4.86 to +7.78 |
+| All 440 | 47.61% | 51.59% | +3.98 | −0.86 to +8.81 |
+| Current squad, 220 of the 440 | 54.77% | 57.05% | +2.27 | −4.61 to +9.15 |
+
+Ties count as half wins. Reproduce with `python3 scripts/charge_plans_trial.py
+--battles 200 --seed 671000 --out /tmp/charge-plans-first.jsonl`, then
+`--battles 240 --seed 682000` with a separate output path. Logs are
+`/tmp/pogo-gerald-charge-paired-671000.jsonl` and
+`/tmp/pogo-gerald-charge-paired-682000.jsonl`. The full dry replay log is
+`runs/replay/20261128-105455-replay-gerald-engine-plans.jsonl`.
+
+The independent trial and the full replay did not clear the promotion
+gate. Keep the current live rules in place. No live battles were played.
+
+## 32-sample charge search under real-time deadlines (2026-11-28, Gerald)
+
+Requested 32 matched samples with the live 40-turn horizon. The dry video
+player used its normal 300 ms decision cap and existing 500 ms limit for
+background precompute. The replay used seed 93851. The fresh paired trial
+used the same 300 ms foreground cap for both engines. It reused the
+approximate rule reference from the previous trial and used rough tracked
+views, with the current squad in half the pairs. Timing was measured on
+the Mac with the test workloads running concurrently.
+
+At 44.217 s against Swalot, the full dry replay finished all 32 samples
+in 289 ms and kept fast-moving. It briefly reused a precomputed Stone
+Edge choice at 45.137 s. That forecast put Clodsire at 64 energy while
+the tracked state showed 55. A foreground search returned to fast moves
+at 45.169 s. The player logged 19 fast taps and no charged tap in the
+42.6–46 s window. The existing rules also logged no charged tap in that
+window in a separate replay of the same prefix.
+
+A diagnostic replay of the prefix with precompute disabled selected
+Stone Edge at 44.258 s and tapped it at 44.760 s. It completed 26 samples
+in 299 ms. In that view, Swalot was estimated at 49 energy with one busy
+turn, compared with 37 energy and two busy turns at 44.217 s in the full
+replay. The two runs consumed different paths through the video and
+search state. On the first state, 5 of 24 six-sample capped probes chose
+Stone Edge. All 24 capped probes requesting 32 chose to wait, completing
+20 to 29 samples. The footage preserves the original animations and
+battle outcome in every run.
+
+On the second state, 17 of 24 probes chose Stone Edge under the 300 ms
+cap. With the deadline removed, 18 of 24 still chose Stone Edge and
+all 24 completed 32 samples. The decision can therefore persist when
+the search completes. The three charge-plan tests passed and all 108
+PvPoke reference battles matched. The dry replays logged zero live
+inputs.
+
+| Fresh pairs | Rule reference | Engine candidate | Gain in points | Approximate 95% paired interval |
+| --- | ---: | ---: | ---: | ---: |
+| First 80, seed 724000 | 41.25% | 58.75% | +17.50 | +6.05 to +28.95 |
+| Independent 80, seed 735000 | 54.38% | 55.00% | +0.63 | −12.24 to +13.49 |
+| All 160 | 47.81% | 56.88% | +9.06 | +0.38 to +17.75 |
+| Current squad, 80 of the 160 | 58.13% | 65.00% | +6.88 | −4.66 to +18.41 |
+
+Ties count as half wins. The candidate completed 32 samples on 3,147
+of 3,965 decisions with a charge plan, or 79.4%. Candidate charge-plan
+calls took 146 ms at the median and 301 ms at the 95th percentile.
+Across all timed searches, 282 of 4,731 candidate searches exceeded
+300 ms, compared with 84 of 4,028 for the rule reference. The existing
+deadline uses the mean duration to decide whether to start another
+simulation, so the cap does not enforce a strict wall-time cutoff.
+
+Per-pair traces and reproducers are in `/tmp/pogo-gerald-charge32-*`.
+The independent batch did not confirm the pooled gain, and the Swalot
+decision remained sensitive to the tracked state even with all 32
+samples. Keep the current live rules. No engine or live settings changed
+and no live games were played.
+
+## Swalot charge search and replay-state correction (2026-11-28, Gerald)
+
+The failed 44.258 s dry replay sampled Swalot energy from a distribution
+centered at 49. The tracker count was 37. The phone layer's 12-energy
+margin for the legacy point estimate was being applied before the
+candidate sampled the distribution. The same dry run spent a hypothetical
+shield on Sludge at 34.189 s. The recorded header still showed two
+shields, but the tracker suppressed the reading as a lagging header
+because it had simulated the tap.
+
+Using 192 matched rollout seeds on the failed input, immediate Stone
+Edge scored .281 against .246 for two fast moves then Earthquake.
+The 40-game-turn cutoff let the Stone Edge branch take 9.46 actionable
+steps on average and the Earthquake branch 15.55. With both plans scored
+after 20 actionable steps, the difference fell to .270 versus .251.
+When the known spurious shield debit and energy padding were both
+removed, the same 20-step comparison favored waiting, .443 versus .412.
+The full continuations with two shields and the unpadded distribution
+still favored immediate Stone Edge under the model's default pilots,
+49.7% versus 41.1%. This model disagreement is one reason to compare
+the entire playing policy on new matchups.
+
+The offline candidate now samples the unpadded tracker estimate and
+compares charge options at equal actionable depth, capped at 16 steps in
+turn-judged searches. Charge animations still advance the match clock
+and switch timers in the simulator. To override a learned FAST decision
+with an immediate throw, the gain must clear the existing margin plus
+twice its estimated paired standard error. In the corrected failed state,
+the five immediate-throw preferences from the equal-depth-only probe
+were all smaller than this threshold. A precomputed charged decision
+also requires matching energy for both sides and matching opponent
+fast-move phase. For recorded footage, a logged tap for a shield no
+longer spends a shield in the tracker. The live input and strategy
+defaults remain unchanged.
+
+The full fixed replay completed at 232.294 s. In the 42.6–46 s Swalot
+window it decided FAST throughout and logged 18 fast taps and zero
+charged taps. The separate no-precompute prefix also decided FAST
+throughout and logged 16 fast taps and zero charged taps. Both runs
+used the 300 ms foreground budget and requested 32 samples. Two
+foreground charge searches in the prefix took 311 and 302 ms with
+27 and six completed samples respectively. The dry footage retains
+the original fight outcome and cannot show the counterfactual
+Earthquake. In uncapped 32-sample probes on 24 fresh search seeds,
+the corrected old miss held 24 times and the original padded,
+one-shield view held 23 times. Both dry runs recorded zero live
+inputs and zero runtime errors.
+
+All 664 tests passed with a harness that redirects the existing
+policy round-trip test's scratch file to a writable temporary
+directory and handles the sandbox priority restriction. All 108
+PvPoke reference battles matched.
+
+A separate 80-pair comparison against the previous search candidate
+used the same tracked views and a 300 ms cap, with eight requested
+samples per decision. The fixed candidate scored 53.13% versus
+48.75%, a paired gain of 4.38 points. The approximate 95% interval
+was −7.98 to +16.73. This comparison used seed 768000.
+
+The main comparison used 32 requested samples, the 300 ms cap, noisy
+tracked inputs, and the existing turn-level approximation of live
+charge rules. Half the battles used Clodsire, Araquanid and Snorlax.
+Scores count draws as half wins.
+
+| Fresh pairs | Rule reference | Fixed candidate | Gain in points | Approximate 95% paired interval |
+| --- | ---: | ---: | ---: | ---: |
+| First 80, seed 746000 | 45.00% | 57.50% | +12.50 | +1.27 to +23.73 |
+| Independent 80, seed 757000 | 38.13% | 41.88% | +3.75 | −7.11 to +14.61 |
+| All 160 | 41.56% | 49.69% | +8.13 | +0.31 to +15.94 |
+| Current squad, 80 of the 160 | 43.13% | 56.88% | +13.75 | +3.29 to +24.21 |
+
+The candidate completed 32 samples on 2,670 of 4,373 decisions with a
+charge plan. Its charge-plan calls took 232 ms at the median and
+302 ms at the 95th percentile. Across all timed searches, 504 of 5,144
+candidate searches exceeded 300 ms, compared with 134 of 4,253 for
+the rule reference. These are Mac wall-clock measurements with shared
+offline test workload. The trial compares turn-level strategy and
+does not model inputs or the phone's precompute behavior.
+
+Replays and per-pair records are under `/tmp/pogo-gerald-swalot-fixed-*`.
+The independent interval crosses zero, the direct comparison with the
+previous candidate is inconclusive, and search timing remains a
+constraint. Keep the existing live rules. No live battles were played.
+
+## Opponent fast-move phase tracking (2026-11-29, Gerald)
+
+The legacy phase used a fighting-turn clock and hit counts. A hit
+delivered to a later look could reset that clock to the look's turn
+instead of the hit's actual time. The first offline variant used the
+timestamp of a detected HP step and recent corroborating steps. This
+version gave away 30.9 free fast-move turns per 100 charges, compared
+with 28.6 for the previous offline candidate, in 120 fresh pairs at
+32 requested samples. Its paired score change was −6.25 points
+(approximate 95% interval −13.73 to +1.23). The hit detector also
+missed the timestamp in the key Swalot section of the initial video
+playback. That variant was superseded.
+
+The revised offline candidate also uses the first frame with attack
+controls back as a weaker timing observation, allowing for the
+opponent starting a turn later. Recent hit timestamps and plausible
+one-turn HP drops supply evidence during continuous play. The estimate
+spreads the evidence across nearby phases, expires after two fast-move
+periods, and is cleared by interruptions and incompatible movesets.
+It leaves the energy clock and the default phase used by the current
+live rules in place.
+
+Charge rollouts sample the estimated phase distribution. If engine
+scores are within the existing decision margin, the engine can prefer
+a later charge plan when it expects to give away at least half a
+fast-move turn less. The score still controls when there is a clear
+advantage to throwing immediately. A speculative charged decision is
+rechecked if the forecast and observed phase disagree.
+
+The full dry replay of `20261128-105455` reached the recorded result at
+232.176 s without runtime errors or live inputs. In the original
+Swalot window (42.6–46 s) it logged 19 fast taps and no charge tap. At
+44.217 s the legacy clock gave one turn remaining. The new estimate
+assigned 53.4% to alignment and 46.6% to one turn remaining. All 32
+samples completed and the engine chose FAST. The previous-candidate
+prefix also held in that window. The recording cannot show an
+Earthquake from the counterfactual continuation.
+
+A controlled clock test on 200 additional simulated battles added
+irregular screen-read times and delayed or missing fast-hit cues. On
+the 13,490 multi-turn observations where the opponent and fast move
+were identified, the most likely phase matched the simulator in
+84.14% of observations, up from 76.41% on those same observations.
+The ordinary rough camera produces clean half-second turns and
+both estimates were close to 100% when this phase evidence was
+present. The injected test measures robustness to clock noise.
+
+The final playing-strength comparison used seeds 805000 and 816000,
+48 fresh pairs each, 24 requested samples, the 40-turn engine setting
+and a 300 ms foreground budget. The comparison holds the previous
+offline charge candidate fixed apart from the new phase estimate
+and timing preference. Half the pairs use Clodsire, Araquanid and
+Snorlax. Draws count as half wins.
+
+| Metric | Previous offline candidate | Revised timing | Change and 95% interval |
+| --- | ---: | ---: | ---: |
+| Battle score | 65.63% | 67.71% | +2.08 points (−5.58 to +9.75) |
+| Early throws per 100 charges | 25.75 | 22.58 | −3.17 (−6.37 to −0.18) |
+| Alignment throws per 100 charges | 21.33 | 19.87 | −1.45 (−3.98 to +0.97) |
+| Free fast-move turns per 100 charges | 31.60 | 28.14 | −3.46 (−7.89 to +0.61) |
+
+The timing counts include a throw only when the opponent's fast
+move actually hit in that simulated step. An early throw gives it
+at least one remaining fast-move turn for free. An alignment throw
+in this table starts with both sides free and credits such a hit.
+Timing intervals resample whole pairs. The current squad scored
+68.75% in both variants, with a paired interval of −10.11 to +10.11
+points. Timed calls exceeded 300 ms 58 of 3,232 times versus 82
+of 3,189 in the control.
+
+Run the fresh comparison with `python3 scripts/charge_phase_trial.py
+--seed 805000 --battles 48 --samples 24 --out /tmp/phase-trial.jsonl`.
+Use seed 816000 with a separate output path for the second cohort.
+The raw battle traces, clock stress script, and diagnostic logs are
+under `/tmp/pogo-gerald-phase-*`. The full dry replay log is
+`/tmp/pogo-gerald-phase-final-replay-93851.jsonl`.
+
+All 668 unit tests passed with the scratch-file and sandbox-priority
+test harness. All 108 PvPoke reference battles reproduced exactly.
+The evidence supports fewer early throws in this trial. The change
+in throws on exact alignment and the playing-strength gain remain
+uncertain. The live rules stayed in place and no live games were played.
+
+## Alignment decisions and charge preservation (2026-11-29, Gerald)
+
+Audited 33 alignment throws on 32 fresh matches, seed 827000 onward,
+using the previous phase-aware offline candidate and 12 requested
+samples. The audit counts a throw on alignment only when the
+opponent starts a multi-turn fast move and actually lands it in
+that step. A simultaneous pair of charged moves is outside that
+count.
+
+In 29 of 33 cases, another fast move would leave the opponent on
+the same alignment. For example, Clodsire's two-turn Poison Sting
+and Empoleon's two-turn Metal Sound remain aligned. In two cases
+a better phase was reachable, but the estimate was off by one
+turn with no recent phase evidence. In two more cases the engine
+scored the immediate charge higher by over three points. Our active
+Pokémon were at 13 and 14 HP in those two positions. Only seven
+opponents already had a charged move paid, and one of those
+moves was lethal if unshielded. The audit does not label a move
+ready on the opponent as one it would necessarily have thrown.
+
+The broad timing experiment extended the reachable wait at full
+energy and logged whether a planned charge was lost before it could
+be thrown. On 128 fresh 24-sample pairs (seeds 838000 and 849000),
+its battle score fell from 57.42% to 52.73%, a change of −4.69
+points (approximate paired 95% interval −10.38 to +1.01). For the
+current squad it fell by 7.81 points (−14.44 to −1.19). Alignment
+throws rose from 18.80 to 19.74 per 100. The experiment was
+removed from the engine.
+
+Both audited phase errors followed a missed observation. When each
+state was replayed with the simulator's actual phase, all 24 search
+seeds for each case waited. That is a diagnosis using hidden truth.
+The Malamar versus Carbink case followed a 10.5-second gap, where
+the legacy fighting clock was frozen on a stale phase. The remaining
+offline option, `charge_gap_recovery=1`, samples a likely reset when
+a missing look spans a charge-length gap, while retaining the
+previous estimate as a possibility. It expires at the next look
+or tick and leaves the legacy clock untouched. This narrower change
+made the Malamar decision wait in 24 of 24 frozen probes when
+supplied with that gap. The other missed-read case had only a
+single-turn gap and remains unresolved.
+
+On the two audited low-HP decisions, the smaller change preserved
+every probe decision, including 22 of 24 immediate Bone Clubs at
+13 HP and 22 of 24 immediate Surfs at 14 HP. Across 72 fresh paired
+battles (seed 882000, 12 requested samples, 300 ms cap) the final
+implementation scored 56.94% on both sides. Every paired outcome
+matched. The alignment counts were 85 and 86 out of 467 charges
+each. Faints after a fast move with a charge ready were 14 and 16.
+These results do not establish a population-level timing gain.
+
+Reproduce with `python3 scripts/charge_phase_trial.py --gap-recovery
+--seed 882000 --battles 72 --samples 12 --out /tmp/gap-trial.jsonl`.
+The full dry Swalot replay at 32 requested samples held through
+the original window with 18 fast taps and no charged tap. It
+completed without runtime errors or live inputs. The video path
+does not supply the simulated missing-look tick, so the replay
+is a regression check for the existing hold. The long-gap trigger
+was verified with tracked simulations and frozen probes.
+
+All 669 tests and 108 PvPoke reference cases passed. The
+experimental option stays disabled by default. No live battles
+were played.
+
+## Charge windows and preserving the throw (2026-11-29, Gerald and Marco)
+
+The offline `charge_window_search=1` candidate enumerates the earliest
+affordable charge, the next phase with fewer expected free turns, and
+the best phase reachable in eight turns of whole fast moves. Equal
+phases do not generate timing-only waits. A fast move followed by
+replanning remains an option. The sparse set replaces the prior
+fixed extension of up to two explicit fast moves per candidate
+in the experiment.
+
+Each paired rollout plays both sides and records whether the first
+charge landed, the extra turns granted when the opponent's fast
+move actually hit, and whether our attacker fainted before delivery.
+Fast-move timing can break a close score comparison in favor of a
+wait only when the alternative lands at least as often, strands
+the charge no more often, and saves at least half a free turn per
+delivered charge. This preserves a charge already selected by the
+main value comparison. That comparison still uses the existing
+margin and paired uncertainty guard.
+
+The offline replay's arming probe forecasts the next legal throw
+boundary from the current energy and the estimated remaining fast
+turns. The projection advances the opponent phase and applies the
+next energy gain once. A precomputed charged decision is reused only
+at its forecast turn. Phone-side forecast timing is an estimate.
+The simulator benchmark supplies legal action turns directly and
+does not model tap latency.
+
+The full Swalot dry replay of `20261128-105455` finished at
+232.137 s with zero runtime errors and zero live inputs. It logged
+19 fast taps in the 42.6–46 s window and zero charged taps. Both
+logged searches in the window completed 32 samples and chose FAST.
+At 44.723 s the forecast delivered immediate Stone Edge in 32 of
+32 trials, while the fast-and-replan continuation stranded a charge
+in 30 of 32. The main value and uncertainty comparison still held.
+The recording cannot validate those simulated outcomes. This shows
+the delivery guard on a timing tie-break by itself does not address
+every risky hold.
+
+Marco ran 128 fresh paired battles, 64 each on seeds 893000 and
+904000. Both candidates used phase tracking, gap recovery, 16
+requested samples and the 300 ms foreground budget. The benchmark
+uses the simulator's true phase for measurement. The conservative
+safer-window count also requires both sides to survive fast damage,
+the opponent to stay below charge cost and its switch to stay
+unavailable. This is a proxy for timing opportunity, not a
+counterfactual playing-strength test. Draws count as half wins.
+
+| Metric | Previous offline | Charge windows |
+| --- | ---: | ---: |
+| Battle score | 61.72% | 60.16% |
+| Current squad score, 64 pairs | 59.38% | 54.69% |
+| Throws with better geometric phase per 100 | 5.27 | 5.55 |
+| Throws with conservatively safer phase per 100 | 2.08 | 1.73 |
+| Faints with charge ready during a chosen fast move | 45 | 45 |
+| Same faint count on current squad | 16 | 20 |
+| Charged moves lost to priority | 15 | 14 |
+| All free fast-move turns per 100 charges | 31.62 | 30.95 |
+| Searches taking over 300 ms | 31 of 4,126 | 10 of 4,012 |
+
+The paired score difference was −1.56 points (95% interval
+−6.88 to +3.76). For the current squad it was −4.69 points
+(−13.88 to +4.50). The safer-window rate difference was −0.36
+per 100 (paired bootstrap interval −1.24 to +0.48). Fewer
+deadline overruns accompanied the smaller option set. The trial
+did not establish improved timing or playing strength, and the
+candidate remains off by default.
+
+To reproduce, run `python3 scripts/charge_phase_trial.py --window-search
+--seed 893000 --battles 64 --samples 16 --out /tmp/charge-windows.jsonl`.
+Use seed 904000 for the second cohort. The dry playback trace is
+`/tmp/pogo-gerald-window-replay-93851.jsonl`. All 673 unit tests
+passed with the temporary scratch and sandbox-priority harness.
+All 108 PvPoke reference battles reproduced exactly. No live
+policy changed or live battle was played.

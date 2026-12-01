@@ -54,8 +54,9 @@ class LoggedView:
         self.foe_busy, self.foe_left, self.turn = num(rec["foe_busy"]), num(rec["foe_left"]), num(rec["turn"])
         if "foe_move_odds" in rec:
             self.foe_move_odds = [(gd.moves[m], p) for m, p in rec["foe_move_odds"]]
-        if "foe_energy_odds" in rec:
-            self.foe_energy_odds = {int(k): p for k, p in rec["foe_energy_odds"].items()}
+        for key in ("foe_energy_odds", "foe_phase_odds"):
+            if key in rec:
+                setattr(self, key, {int(k): p for k, p in rec[key].items()})
 
     def legal(self) -> list[int]:
         me, mon = self.me, self.me.mon

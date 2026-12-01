@@ -121,6 +121,27 @@ class _First:
         return self.inner.replace(view)
 
 
+class _ChargePlan(_First):
+    """Fast moves followed by a particular throw in a rollout of this matchup."""
+
+    def __init__(self, inner, view, wait: int, charge: int):
+        super().__init__(inner, None)
+        self.slot, self.target = view.me.active, view.foe.build.species_id
+        self.wait, self.charge = wait, charge
+
+    def act(self, view):
+        if self.charge is not None:
+            if self.slot == view.me.active and self.target == view.foe.build.species_id:
+                if self.wait:
+                    self.wait -= 1
+                    return FAST
+                action, self.charge = self.charge, None
+                if action in view.legal():
+                    return action
+            self.charge = None
+        return self.inner.act(view)
+
+
 class _FirstShield(_First):
     """Fix the response to this step's throw, never a later Pokemon's throw after a CMP knockout."""
 
@@ -182,9 +203,16 @@ class Engine(Learner):
                  shield_margin: float | None = None, shield_toward: bool = False,
                  mid_swap_search: str | None = None, shield_mix: float | None = None,
                  throw_mix: float | None = None, shield_floor: float = 0.0,
-                 equilibrium: bool = False, swap_after_throw: bool = False, **settings):
+                 equilibrium: bool = False, swap_after_throw: bool = False, charge_plans: bool = False,
+                 charge_phase_tracking: bool = False, charge_gap_recovery: bool = False,
+                 charge_window_search: bool = False, **settings):
         super().__init__(shield_margin=shield_margin, shield_toward=shield_toward, **settings)
         self.swap_after_throw = swap_after_throw
+        self.charge_plans = charge_plans
+        self.charge_phase_tracking = charge_phase_tracking
+        self.charge_gap_recovery = charge_gap_recovery
+        self.charge_window_search = charge_window_search
+        self.last_charge_plan = None
         self.swap_after_throws = 0
         self._swap_throw_pending = False
         self.evaluator, self.pool = evaluator, pool
@@ -408,6 +436,7 @@ class Engine(Learner):
     # deciding
 
     def act(self, view: View) -> int:
+        self.last_charge_plan = None
         self._decision_depth += 1
         try:
             if self.matching and self._styles:
@@ -428,6 +457,167 @@ class Engine(Learner):
             return super()._pick_move(view)
         finally:
             self._decision_depth -= 1
+
+    def _choose_move(self, view: View) -> int:
+        fallback = super()._choose_move(view)
+        if (not self.charge_plans or "throw" not in self.heads or "throw" in self.forced
+                or self._mix_fallback):
+            return fallback
+        self.last_charge_plan = None
+        mon = view.me.mon
+        paid = [k for k, move in enumerate(mon.build.charged) if mon.energy >= move.energy]
+        if not paid or view.me.busy:
+            return fallback
+        plans = self._charge_options(view)
+        head = "charge_window" if self.charge_window_search else "charge_plan"
+        if len(plans) < 2:
+            return fallback
+        default = (1, None) if fallback == FAST else (0, fallback)
+        totals, rounds = dict.fromkeys(plans, 0.0), 0
+        windows = {plan: [0, 0, 0] for plan in plans} if self.charge_window_search else {}
+        squared_gaps = dict.fromkeys((plan for plan in plans if plan[0] == 0), 0.0)
+        for _ in range(self.samples):
+            seed = self.rng.getrandbits(32)
+            scores, outcomes = {}, {}
+            for plan in plans:
+                if self._out_of_time():
+                    break
+                result = self._timed_look(view, head, plan, seed)
+                if windows:
+                    scores[plan], outcomes[plan] = result
+                else:
+                    scores[plan] = result
+            if len(scores) != len(plans):
+                break
+            for plan, value in scores.items():
+                totals[plan] += value
+            for plan, (delivered, donated, lost) in outcomes.items():
+                counts = windows[plan]
+                counts[0] += delivered
+                counts[1] += donated
+                counts[2] += lost
+            if fallback == FAST:
+                for plan in squared_gaps:
+                    squared_gaps[plan] += (scores[plan] - scores[default]) ** 2
+            rounds += 1
+        self.looks += 1
+        if not rounds:
+            self.fell_back += 1
+            return fallback
+        self.cut += rounds < self.samples
+        worth = {plan: value / rounds for plan, value in totals.items()}
+        best = max(plans, key=lambda plan: (worth[plan], plan == default, -plan[0]))
+        advantage = worth[best] - worth[default]
+        edge = self.edge
+        if fallback == FAST and best[0] == 0:
+            # Spending energy now is irreversible. Require evidence that the
+            # matched rollout gain is above the ordinary margin for changing plans.
+            if rounds < 2:
+                edge = math.inf
+            else:
+                variance = max(0., (squared_gaps[best] - rounds * advantage ** 2) / (rounds - 1))
+                edge += 2 * math.sqrt(variance / rounds)
+        chosen = best if advantage > edge else default
+        if windows:
+            chosen = self._prefer_charge_window(worth, windows, chosen)
+        elif self.charge_phase_tracking and chosen[0] == 0:
+            chosen = self._prefer_charge_timing(view, worth, chosen)
+        self.last_charge_plan = {"wait": chosen[0], "charge": chosen[1], "rounds": rounds,
+                                 "values": [(wait, charge, worth[wait, charge]) for wait, charge in plans]}
+        if windows:
+            self.last_charge_plan["windows"] = [(wait, charge, *windows[wait, charge]) for wait, charge in plans]
+        return FAST if chosen[0] else chosen[1]
+
+    def _charge_options(self, view: View) -> list[tuple]:
+        mon, foe = view.me.mon, view.foe
+        fast = mon.build.fast
+        limit = 8 // fast.turns
+        period = foe.build.fast.turns
+        room = min(limit, math.ceil((100 - mon.energy) / fast.energy_gain))
+        plans = [(1, None)]  # Fast once and let the rollout policy re-evaluate.
+        for k, move in enumerate(mon.build.charged):
+            need = max(0, math.ceil((move.energy - mon.energy) / fast.energy_gain))
+            if self.charge_window_search:
+                starts = self._charge_window_starts(view, need, limit)
+            else:
+                starts = range(need, min(room, need + min(2, period - 1)) + 1)
+            plans.extend((wait, CHARGED[k]) for wait in starts)
+        return plans
+
+    def _charge_window_starts(self, view: View, need: int, limit: int) -> list[int]:
+        """Earliest affordable start, earliest better phase, and best reachable phase."""
+        if need > limit:
+            return []
+        period = view.foe.build.fast.turns
+        fast_turns = view.me.mon.build.fast.turns
+        if fast_turns % period == 0:
+            return [need]
+        odds = self._charge_phase_odds(view)
+        if not odds:
+            busy = view.foe_busy
+            odds = {busy: 1.}
+            if getattr(view, "foe_energy_odds", None):
+                odds = {busy: .75}
+                for neighbor in ((busy - 1) % period, (busy + 1) % period):
+                    odds[neighbor] = odds.get(neighbor, 0.) + .125
+
+        def free_turns(wait):
+            return sum(p * ((busy - wait * fast_turns - 1) % period) for busy, p in odds.items())
+
+        earlier = free_turns(need)
+        cycle = period // math.gcd(period, fast_turns)
+        improvements = [wait for wait in range(need + 1, min(limit, need + cycle - 1) + 1)
+                        if free_turns(wait) < earlier - 1e-9]
+        if not improvements:
+            return [need]
+        return sorted({need, improvements[0], min(improvements, key=free_turns)})
+
+    def _prefer_charge_window(self, scores, windows, chosen):
+        """Among close options, preserve charge delivery before comparing fast turns."""
+        if chosen[0]:
+            return chosen
+        landed, free, lost = windows[chosen]
+        if not landed or not free:
+            return chosen
+        alternatives = []
+        for plan, score in scores.items():
+            delivered, donated, stranded = windows[plan]
+            if (not plan[0] or plan[1] is None or score < scores[chosen] - self.edge
+                    or stranded > lost or delivered < landed):
+                continue
+            if donated / delivered <= free / landed - .5:
+                alternatives.append(plan)
+        return max(alternatives, key=lambda plan: (scores[plan], -plan[0]), default=chosen)
+
+    def _charge_phase_odds(self, view: View) -> dict:
+        if self.charge_gap_recovery:
+            restarted = getattr(view, "foe_phase_after_gap", None)
+            if restarted:
+                return restarted
+        return getattr(view, "foe_phase_odds", {}) if self.charge_phase_tracking or self.charge_window_search else {}
+
+    def _prefer_charge_timing(self, view: View, worth: dict, chosen: tuple) -> tuple:
+        """Use expected donated fast turns to break close charge-plan scores."""
+        period = view.foe.build.fast.turns
+        if period <= 1:
+            return chosen
+        odds = self._charge_phase_odds(view)
+        if not odds:
+            busy = view.foe_busy
+            odds = [(busy, .75), ((busy - 1) % period, .125), ((busy + 1) % period, .125)]
+        else:
+            odds = list(odds.items())
+        fast_turns = view.me.mon.build.fast.turns
+
+        def donated(plan):
+            elapsed = plan[0] * fast_turns
+            return sum(probability * ((busy - elapsed - 1) % period)
+                       for busy, probability in odds)
+
+        now = donated(chosen)
+        alternatives = [plan for plan, value in worth.items() if plan[0] and plan[1] is not None
+                        and value >= worth[chosen] - self.edge and donated(plan) <= now - .5]
+        return max(alternatives, key=lambda plan: (worth[plan], -donated(plan), -plan[0]), default=chosen)
 
     def _mid_swap_gate(self, view: View) -> bool:
         if not self.mid_swap_search:
@@ -518,7 +708,7 @@ class Engine(Learner):
             self.last_throw_probability = 1.0
         if self.stay_after_replace and head in ("swap", "mid_swap") and view.turn == self._replaced_at:
             return 0
-        if self._mix_fallback or head in self.forced or head not in self.heads:
+        if self._mix_fallback or head in self.forced or head not in self.heads or (head == "throw" and self.charge_plans):
             return super()._decide(head, view, mask, planner_choice, foe_energy)
         options = [k for k in range(len(mask)) if mask[k]]
         pick = super()._decide(head, view, mask, planner_choice, foe_energy)
@@ -768,8 +958,21 @@ class Engine(Learner):
             them = _First(them, self._their_first)
         if self._their_shield is not None:
             them = _FirstShield(them, self._their_shield, view.turn)
-        battle = imagine(view, rng, self.pool, _First(us, first), them, teams=self._teams,
-                         team_builds=self._team_builds)
+        charging = head in ("charge_plan", "charge_window")
+        pilot = _ChargePlan(us, view, *option) if charging and option[1] is not None else _First(
+            us, FAST if charging else first)
+        battle = imagine(view, rng, self.pool, pilot, them, teams=self._teams, team_builds=self._team_builds)
+        if charging:
+            foes = battle.sides[1]
+            energy_odds = getattr(view, "foe_energy_odds", None)
+            if energy_odds:
+                foes.mon.energy = rng.choices(list(energy_odds), list(energy_odds.values()))[0]
+            phase_odds = self._charge_phase_odds(view)
+            period = foes.mon.build.fast.turns
+            if phase_odds:
+                foes.busy = rng.choices(list(phase_odds), list(phase_odds.values()))[0]
+            elif energy_odds and period > 1 and rng.random() < .25:
+                foes.busy = (foes.busy + rng.choice((-1, 1))) % period
         if head == "replace":
             battle.sides[0].active = others[option]
             if others[option] not in battle.sides[0].shown:
@@ -781,24 +984,63 @@ class Engine(Learner):
         foes = battle.sides[1]
         if foes.mon.hp <= 0:  # they fainted on the same turn: they send in someone too
             if not foes.bench():
-                return decisive(battle, 0) if battle.winner is not None else 0.5
+                score = decisive(battle, 0) if battle.winner is not None else 0.5
+                return (score, (False, 0, False)) if head == "charge_window" else score
             foes.active = foes.bench()[0]
             foes.shown.append(foes.active)
+        if head == "charge_window":
+            return self._play_charge_window(battle)
         if self.judge == "end":
             battle.run()
             return decisive(battle, 0)
-        if self.judge == "turn":
+        if self.judge == "turn" and not charging:
             stop = view.turn + self.horizon
             while battle.turn < stop and battle.winner is None:
                 battle.step()
         else:
-            for _ in range(self.horizon):
+            # Charge animations still advance the battle clock and switch timers.
+            # Give each plan the same number of actionable steps before grading it.
+            # Sixteen steps cover the eight-turn setup and its immediate follow-up.
+            steps = min(self.horizon, 16) if self.judge == "turn" else self.horizon
+            for _ in range(steps):
                 if battle.winner is not None:
                     return decisive(battle, 0)
                 battle.step()
         if battle.winner is not None:
             return decisive(battle, 0)
         return self.evaluator(battle.views[0])
+
+    def _play_charge_window(self, battle: Battle) -> tuple:
+        """Score the rollout and observe the first charge while the matchup lasts."""
+        ours, theirs = battle.sides
+        attacker, opponent = ours.mon, theirs.mon
+        moves = {move.id for move in attacker.build.charged}
+        delivered, donated, lost = False, 0, False
+        steps = min(self.horizon, 16) if self.judge == "turn" else self.horizon
+        observing = True
+        battle.hits = []
+        for _ in range(steps):
+            if battle.winner is not None:
+                break
+            if not observing:
+                battle.step()
+                continue
+            fast, busy = opponent.build.fast, theirs.busy
+            battle.hits.clear()
+            battle.step()
+            hits = battle.hits
+            delivered = any(side == 0 and move in moves for side, move, _ in hits)
+            if delivered and any(side == 1 and move == fast.id for side, move, _ in hits):
+                donated = (busy or fast.turns) - 1
+            lost = attacker.hp <= 0 and not delivered
+            observing = not (delivered or lost or ours.mon is not attacker or theirs.mon is not opponent)
+            if not observing:
+                battle.hits = None
+        if self.judge == "end" and battle.winner is None:
+            battle.hits = None
+            battle.run()
+        score = decisive(battle, 0) if battle.winner is not None else self.evaluator(battle.views[0])
+        return score, (delivered, donated, lost)
 
     def _land_their_throw(self, battle: Battle, rng: random.Random, shielded: bool) -> None:
         """The imagined battle just after their charged move: which move is drawn from those they can afford, the

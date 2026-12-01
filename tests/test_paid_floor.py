@@ -28,6 +28,7 @@ def player(active=2, changed_at=-1.0):
     p.t0 = time.time() - 100.0  # 100 s into the battle
     p.names_seen = p._names_raw = None
     p.names_blocked_until = 0.0
+    p.attack_controls_blocked_at = p.queued = None
     return p
 
 

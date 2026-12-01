@@ -693,6 +693,8 @@ class NameReader:
         self._resolved_by = {}  # a name's usual form -> how many icons told its form
         self.species = None  # the last name read, as a species id
         self.read_at = None  # time of the frame it was read from
+        self.confirmed_headers = set()  # two independent exact header readings
+        self._header_candidate = (None, None, 0)
         self.labels, self.labels_at = [], None  # the last button labels read
         self.my_name, self.my_name_at = "", None  # the last name read in our header
         self._sig = None
@@ -705,9 +707,11 @@ class NameReader:
         crop = a[int(y0 * sy):int(y1 * sy), int(x0 * sx):int(x1 * sx)]
         sig = crop[::3, ::3].astype(int)
         with self._lock:
-            if self._busy or (self._sig is not None and np.abs(sig - self._sig).mean() < 6):
+            if self._busy or (self._sig is not None and np.abs(sig - self._sig).mean() < 6
+                              and t - getattr(self, "_name_attempt_at", -float("inf")) < 1.0):
                 return
             self._busy, self._sig = True, sig
+            self._name_attempt_at = t
         types = header_types(a, "theirs")
         threading.Thread(target=self._read, args=(crop.copy(), t, types), daemon=True).start()
 
@@ -717,19 +721,29 @@ class NameReader:
             words = [r[1] for r in (res or []) if not re.match(r"^\W*CP", r[1], re.I)]
             text = " ".join(words).strip()
             sid = self.match(text)
-            if sid and types:
-                # Only a form the icons fit, from no fewer icons than told it before: icons part-read as they fade in
-                # (one of two) fit no form and gave back the usual one (2026-11-23, 231509: Galarian Weezing, told
-                # apart from the start, named "weezing" at two looks and two shield prompts)
-                form = form_by_types(self.gd, sid, types)
-                fits = {x for x in self.gd.species[form]["types"] if x != "none"} == set(types)
-                if fits and len(types) >= self._resolved_by.get(sid, 0):
-                    self.resolved[sid], self._resolved_by[sid] = form, len(types)
-                self.types = types
-            if sid:
-                # a name once told apart by its type icons stays so when they are hidden on a later reading
-                sid = self.resolved.get(sid, sid)
-                with self._lock:
+            with self._lock:
+                if self.read_at is not None and t < self.read_at:
+                    return  # also keep stale type icons out of resolved forms
+                if sid and types:
+                    form = form_by_types(self.gd, sid, types)
+                    fits = {x for x in self.gd.species[form]["types"] if x != "none"} == set(types)
+                    if fits and len(types) >= self._resolved_by.get(sid, 0):
+                        self.resolved[sid], self._resolved_by[sid] = form, len(types)
+                    self.types = types
+                if sid:
+                    sid = self.resolved.get(sid, sid)
+                    key = re.sub(r"[^a-z .'-]", "", text.lower()).strip()
+                    exact = key in self.names
+                    previous, at, count = getattr(self, "_header_candidate", (None, None, 0))
+                    if not exact:
+                        count, at = 0, t
+                    elif previous != sid or not count or at is None:
+                        count, at = 1, t
+                    elif t - at >= 1.0:
+                        count = 2  # repeated frames in one brief animation are not independent evidence
+                    self._header_candidate = (sid, at, count)
+                    if count >= 2:
+                        self.confirmed_headers.add(sid)
                     self.species, self.read_at = sid, t
         finally:
             with self._lock:
@@ -746,16 +760,19 @@ class NameReader:
         sig = crop[::3, ::3].astype(int)
         with self._lock:
             if getattr(self, "_mine_busy", False) or (getattr(self, "_mine_sig", None) is not None
-                                                      and np.abs(sig - self._mine_sig).mean() < 6):
+                                                      and np.abs(sig - self._mine_sig).mean() < 6
+                                                      and t - getattr(self, "_mine_attempt_at", -float("inf")) < 1.0):
                 return
             self._mine_busy, self._mine_sig = True, sig
+            self._mine_attempt_at = t
 
         def read():
             try:
                 res, _ = self.ocr(crop.copy())
                 words = " ".join(r[1] for r in (res or []) if not re.match(r"^\W*CP", r[1], re.I))
                 with self._lock:
-                    self.my_name, self.my_name_at = words, t
+                    if self.my_name_at is None or t >= self.my_name_at:
+                        self.my_name, self.my_name_at = words, t
             finally:
                 with self._lock:
                     self._mine_busy = False
@@ -768,9 +785,11 @@ class NameReader:
         crop = a[int(LABELS[1] * sy):int(LABELS[3] * sy), int(LABELS[0] * sx):int(LABELS[2] * sx)]
         sig = crop[::3, ::3].astype(int)
         with self._lock:
-            if self._busy or (getattr(self, "_label_sig", None) is not None and np.abs(sig - self._label_sig).mean() < 6):
+            if self._busy or (getattr(self, "_label_sig", None) is not None and np.abs(sig - self._label_sig).mean() < 6
+                                                              and t - getattr(self, "_label_attempt_at", -float("inf")) < 1.0):
                 return
             self._busy, self._label_sig = True, sig
+            self._label_attempt_at = t
         threading.Thread(target=self._read_labels, args=(crop.copy(), t), daemon=True).start()
 
     def _read_labels(self, crop: np.ndarray, t: float) -> None:
@@ -778,7 +797,8 @@ class NameReader:
             res, _ = self.ocr(crop)
             words = [r[1] for r in (res or []) if "EFFECTIVE" not in r[1].upper()]
             with self._lock:
-                self.labels, self.labels_at = words, t
+                if self.labels_at is None or t >= self.labels_at:
+                    self.labels, self.labels_at = words, t
         finally:
             with self._lock:
                 self._busy = False

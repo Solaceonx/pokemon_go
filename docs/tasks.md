@@ -92,7 +92,7 @@ selected candidate on fresh battles before considering adoption.
 | 8 | Predict hidden teams from real team combinations | Python, real teams (task 5) |
 | 7 | Opponent stats from CP, move priority and damage | Python |
 | 16, 17, 22 | Footage: acceptance work on public VODs, the reserved official sample, whole-VOD splitting | Codex; video access |
-| 15 | Train the bot on the tracker's uncertain picture | **On hold** until real-game testing |
+| 15 | Train the bot on the tracker's uncertain picture — Gerald | Shield pilot tested; no improvement, not promoted |
 | 13 | Live loop on the phone (iPhone Mirroring on the Mac) | Superseded by task 40 |
 
 **Done or stopped** (details in `status.md`): 2–4 and 12 (footage to game states, by `scripts/recording/`),
@@ -1011,10 +1011,13 @@ ten official two-screen battles are reserved for testing only and their frozen e
 (`docs/full_vod_extraction.md`). Remaining acceptance work: independent labels for faints, charged moves,
 forms and energy; misses and false splits on unfamiliar recordings. Do not tune on the reserved sample.
 
-## 15. Train the bot on the tracker's uncertain picture (on hold)
+## 15. Train the bot on the tracker's uncertain picture — Gerald
 
-**On hold.** The owner has decided this waits until testing in real games begins. Do not
-start it before then.
+**2026-11-27: owner requested this work.** A shield-head pilot now trains on noisy tracked states.
+3,000 training battles / 4,278 examples; 1,000 fresh paired battles per camera show no improvement
+beyond the margin. Not promoted; the task's playing-strength acceptance condition is not met.
+See the latest status entry. Stats randomization, tracked continuation labels and broader opponents
+remain unimplemented; this is a measured first experiment, not completion of the full brief.
 
 **Why.** The bot is trained and tested with exact information: the opponent's precise
 energy, exact health, the right moves and stats. In a real game it sees the tracker's
@@ -1062,3 +1065,112 @@ four individual candidates and all four together, screen preset, seed 5401, eigh
 It measures h2h, crowd, PvPoke, reader, predictability, timing, endgame and creator decisions. No screen or adoption
 is claimed; any selected candidate still needs confirmation on a fresh seed and the owner's usual field checks.
 
+
+
+## Set-five tracking and tap recovery — Gerald
+
+Recording audit and implementation complete on fix-set5-tracking-taps, based on ultra-league 07ff7371. See the 2026-11-27 status entry. Both recordings replayed dry; 590 tests and 108/108 PvPoke reference battles pass. Remaining work: shield policy under uncertain moves and near-knockout damage; corrected tracking alone does not repair the shield refusal. Do not represent these replays as evidence of a live win-rate improvement.
+
+
+## Ice Beam shield evidence and review correctness — Gerald
+
+Implemented shield_evidence live configuration and review VERSION 2 correctness/diagnostic changes; frozen-state regression and recording replay complete. 598 tests and 108/108 PvPoke reference battles pass. General engine strength improvement is not established; independent state/decision evaluation and uncertainty-aware training remain open.
+
+
+## Energy clock and uncertain-training follow-up — Gerald (2026-11-27)
+
+Live animation clock, duplicate HP-step and matchup hit-transfer fixes implemented and offline verified.
+Clock-fault confirmation: +8.575 ±2.273 points on 2,000 fresh noisy pairs against varied opponents; full
+search-engine stress check +15.0 ±10.19 on 100 fresh pairs. These are injected-fault tests, not a live forecast.
+613 tests,108/108 PvPoke, both loss recordings dry-replayed. No live input or model replacement.
+Task 15: another 6,000-battle/15,308-example tracked-continuation dataset and two targets evaluated on 2,000
+fresh pairs per camera. Both neural candidates fail the noisy playing-strength gate and are rejected.
+See latest status entry for limitations and replay recognition/strategic shield issues still present.
+
+Final current-shield-policy confirmation: +9.425 ±2.118 points on2,000 fresh noisy pairs, seed390000.
+
+
+## Recognition/shield readiness — Gerald (2026-11-27)
+
+Offline fixes complete; ready for one monitored set. Machamp uncertain lethal-move reconsideration,
+phantom third-slot recovery, stale OCR/actor guards, retries and queued own-energy observation fixed.
+628 tests and108/108 references pass; both final recordings satisfy target shield/identity gates.
+Fresh recognition-fault confirmation and final-policy validation are recorded in status. Shield-policy
+confirmation passes the declared regression tolerance but does not establish a general strength gain.
+See latest status for failed intermediate gates, all experiments and limitations. No live games started;
+unattended readiness, proven leaderboard strength and calibrated player ratings remain open.
+
+## Ranked Clefable and late Clodsire follow-up — Gerald (2026-11-28)
+
+Offline fixes and recording checks complete for ranked battle 20261127-235334.
+See the latest status entry for replay limitations, the near-dead opponent threat calculation,
+and the held-out noisy shield results. No new live play.
+
+## Araquanid urgent charged retry — Gerald (2026-11-28)
+
+Fixed stale paid-button count and opponent-transition retry on ranked battle
+20261128-001327. The recorded timing gates pass in a focused clip and the
+full dry replay. See latest status. No live play during this change.
+
+## Near-KO shield and regional-form regression — Gerald (2026-11-28)
+
+Implemented and tested offline on ranked recording 20261128-091510.
+See the status entry for the shield decision, charged-banner and
+form-tracking changes and for the paired trial.
+
+## Charged-animation tap gating and Earthquake retry — Gerald (2026-11-28)
+
+The recording, control-return timing and validation are in the
+corresponding status entry. The phone remained idle during validation.
+
+## Engine charge selection and timing trial — Gerald (2026-11-28)
+
+The candidate and paired battle harness are implemented. The frozen
+Swalot and Stunfisk tests pass. The full recording still produces a
+Stone Edge against Swalot, so promotion is open and the candidate is
+offline only. See the status entry for the replay and paired results.
+
+### 32-sample real-time follow-up
+
+The 32-sample setting was tested in the Swalot video and 160 fresh
+pairs without changing live settings. The independent cohort did not
+confirm the pooled gain. The candidate still sometimes chose Stone
+Edge with the full 32 samples. Promotion remains open. See the status
+entry for replay decisions, timings and intervals.
+
+### Swalot charge evaluation and replay correction
+
+The offline search now uses unpadded energy, scores charge plans at
+equal actionable depth, and checks paired variation before turning a
+fast move into an immediate throw. Its charge forecasts must match
+tracked energy and phase. Dry replay shield counts follow the footage.
+Both Swalot replay passes held through the original throw window.
+See the status entry for the 160-pair comparison, 80-pair comparison
+against the previous candidate, and timing. The experimental search
+remains offline only.
+
+### Opponent fast-move phase tracking (2026-11-29, Gerald)
+
+The experimental tracker uses recent HP steps and the control-return
+frame to estimate phase. The offline charge planner uses that estimate
+for rollouts and close decisions. The Swalot playback passed the
+original throw-window check, and the fresh trials recorded fewer
+early throws. The exact-alignment and battle-score intervals cross
+zero. See status for the clock stress test and raw comparisons.
+The timing candidate remains offline only.
+
+### Alignment-throw audit and missed observations (2026-11-29, Gerald)
+
+The audit separates alignment that persists through another fast
+move from clock errors and high-value immediate throws. The broader
+timing change was rejected after 128 pairs. The narrower missed-look
+phase recovery remains an offline option. Its reproduced case passed
+and its 72-pair trial showed no aggregate alignment improvement.
+
+### Charge windows and charge delivery (2026-11-29, Gerald and Marco)
+
+The offline window planner compares the earliest, next better and
+best reachable charge turns, with delivery recorded in the rollout.
+The Swalot replay held through the original window. The 128-pair
+comparison did not establish a benefit and the current squad had
+more faints with a charge ready. Keep live settings in place.

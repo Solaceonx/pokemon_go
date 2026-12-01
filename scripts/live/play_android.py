@@ -30,7 +30,8 @@ from move_icons import has_template, move_icons  # noqa: E402
 from pogo import android_screen as screen  # noqa: E402
 from pogo import controls  # noqa: E402
 from pogo.android import Android  # noqa: E402
-from pogo.battle import CHARGED, FAST, SWITCH  # noqa: E402
+from pogo.agents import fasts_to_wait  # noqa: E402
+from pogo.battle import CHARGED, FAST, SWITCH, damage  # noqa: E402
 from pogo.evaluation import Evaluator  # noqa: E402
 from pogo.gamedata import GameData  # noqa: E402
 from pogo.learner import QNet  # noqa: E402
@@ -123,7 +124,7 @@ PREFER: dict[str, str] = {}
 PAID_FLOOR = _os.environ.get("POGO_PAID_FLOOR") == "1"
 SETTLE_S = 1.0  # the low-health rules wait this long after a change of who is out (settled_out)
 DEBUG_ACTIVE = _os.environ.get("POGO_DEBUG_ACTIVE") == "1"  # log what check_active sees (replays)
-LIVE_ENGINE = "judge=turn,horizon=40"
+LIVE_ENGINE = "judge=turn,horizon=40,shield_evidence=1,shield_uncertain=1,shield_nonlethal_odds=1"
 
 # Marco's engine lab (branch lab-best, PR 24): POGO_LAB=<a scripts/engine_versus.py spec> plays that engine instead,
 # at the live player's deadlines; POGO_LAB=P is his best one (docs/status.md, 2026-11-25: no closer to people on the
@@ -277,6 +278,18 @@ def engine_settings(text: str) -> dict:
     return out
 
 
+def one_letter_apart(actual: str, expected: str) -> bool:
+    """Whether a transcription differs by one insertion, deletion, or substitution."""
+    if abs(len(actual) - len(expected)) > 1:
+        return False
+    k = next((k for k, (a, b) in enumerate(zip(actual, expected)) if a != b), min(len(actual), len(expected)))
+    if len(actual) == len(expected):
+        return k < len(actual) and actual[k + 1:] == expected[k + 1:]
+    if len(actual) < len(expected):
+        actual, expected = expected, actual
+    return actual[k + 1:] == expected[k:]
+
+
 def load_team(gd: GameData, path: Path):
     by_name = {m.name: m.id for m in gd.moves.values()}
     team = []
@@ -309,7 +322,7 @@ def view_record(view) -> dict:
                                           "team": [mon_record(m) for m in me.team]},
            "foe": mon_record(view.foe), "foe_shields": num(view.foe_shields), "foe_switch_wait": num(view.foe_switch_wait),
            "foe_busy": num(view.foe_busy), "foe_left": num(view.foe_left), "foe_shown": [mon_record(m) for m in view.foe_shown]}
-    for name in ("foe_move_odds", "foe_energy_odds"):
+    for name in ("foe_move_odds", "foe_energy_odds", "foe_phase_odds"):
         try:
             v = getattr(view, name)
         except Exception:  # noqa: BLE001
@@ -968,6 +981,8 @@ class Player:
         self.switch_fight_s, self.switch_fight_last = 0.0, 0.0  # seconds of fight on screen since the switch tap
         self.switch_pause_until = 0.0  # a charged move came in over a switch under way (SWITCH_PAUSE_S)
         self.their_move_until = 0.0  # their charged move playing out: no charged taps till then (pause_switch)
+        self.attack_controls_blocked_at = None
+        self.controls_resumed_at = None
         self._switch_fits = []  # which Pokémon's costs the energy reading fitted, the last three frames of a switch check
         self.last_not_taken = 0.0  # when a charged tap last came to nothing
         self.fight_frames = 0  # frames in a row with the fight on screen
@@ -1049,28 +1064,34 @@ class Player:
 
     # the loop
 
+    def match_start_allowed(self) -> bool:
+        stop_file = getattr(self, "stop_file", None)
+        return stop_file is None or not stop_file.exists()
+
     def run(self, timeout: float = 420.0) -> str | None:
         start = time.time()
         last = 0.0
-        while time.time() - start < timeout:
+        while time.time() - (self.t0 if self.t0 is not None else start) < timeout:
             rgb, when = self.phone.next_frame(last, timeout=0.5)
             if when <= last:
                 continue
             last = when
             look = screen.read(rgb, when)
             if self.t0 is None:
-                if time.time() - start > 90.0:
-                    # no battle 90 s after the start tap (2026-11-09: one waited out its 7 minutes on a start that came
+                if time.time() - start > 90.0 and self.match_start_allowed():
+                    # Keep waiting for a submitted match while draining a stop.
+                    # No battle 90 s after the start tap (2026-11-09: one waited out its 7 minutes on a start that came
                     # to nothing): the runner goes on from whatever screen this is
                     self.log("no_battle", round(time.time() - start, 1))
                     return None
                 point = getattr(self, "start_point", None)
-                if point is not None and time.time() - self.start_tapped > 5.0 and self.start_retaps < 3:
+                if (point is not None and self.match_start_allowed() and time.time() - self.start_tapped > 5.0
+                        and self.start_retaps < 3):
                     # the start tap lost (2026-11-09: sent as the phone's link opened, it did nothing and the party
                     # screen stayed up for the 90 s): tap again while the green button is still under it
                     h, w = rgb.shape[:2]
                     r, g, b = (int(v) for v in rgb[int(point[1] * h), int(point[0] * w)])
-                    if g > 180 and r < 150:
+                    if g > 180 and r < 150 and self.match_start_allowed():
                         self.touch(point, "start again")
                         self.start_retaps += 1
                         self.log("start_retap", round(time.time() - start, 1))
@@ -1084,6 +1105,13 @@ class Player:
             t = when - self.t0
             if look.header:
                 self.header_seen = t
+                # Names remain readable before the bars/buttons establish combat.
+                # A switch must reach the tracker before its first shield prompt.
+                self.names.offer(rgb, t)
+                if self.switching is not None or (self.queued is not None and self.queued_after_attack):
+                    self.names.offer_mine(rgb, t)
+                    if self.switching is not None:
+                        self.confirm_switch_header(t)
             if self.last_fight is not None and t - self.last_fight > 20.0 and t - self.header_seen > 20.0:
                 # No fight on screen for 20 s, and no result: the game has gone (2026-11-07: it crashed to the
                 # home screen and the player went on for 200 s, tapping a prompt it thought it saw). Touch nothing.
@@ -1091,7 +1119,8 @@ class Player:
                 self.log("no_fight", t, since=round(self.last_fight, 2))
                 return None
             if look.shield_prompt:
-                self.tapping = False
+                self.block_attack_controls(t)
+                self.pause_clock(t)
                 self.armed = None
                 self.fight_frames = 0
                 self.fight_since = None
@@ -1114,11 +1143,14 @@ class Player:
                 self.armed = None
                 self.fight_frames = 0
                 self.queued = None  # our Pokémon fainted: a move it had waiting went with it
+                self.urgent_throw_recovery = None
                 self.switching = self.switch_wanted = None
                 self.fight_since = None
                 self.on_replace_prompt(t, look, rgb)
                 continue
             if look.countdown:
+                self.block_attack_controls(t)
+                self.pause_clock(t)
                 # A charged move's countdown (theirs with no prompt, or ours while they choose to shield): the fight
                 # is not on, whatever the header and bars say (2026-11-09, 124910: through Beedrill's 5 s our count
                 # ran 41 to 68 and a Stone Edge was tapped that could not go off). No taps, no turns; told to the
@@ -1133,6 +1165,32 @@ class Player:
                         self.pending_theirs = True
                         self.their_throw_at = time.time()
                         self.log("their_charged_countdown", t)
+                continue
+            if 3.5 <= time.time() - self.their_throw_at <= 9.0:
+                # The move banner can overlap frames classified as fighting or a queued action.
+                self.read_used(t, rgb)
+            if self.attack_controls_blocked_at is not None:
+                if not self.attack_controls_returned(t, look, rgb):
+                    self.pause_clock(t)
+                    self.tapping = False
+                    self.read_used(t, rgb)
+                    if self.queued is not None and self.watch_queued(t, rgb, when, False):
+                        continue
+                    result = self.result(rgb, t)
+                    if result:
+                        return result
+                    continue
+            if self.queued is not None and self.queued_after_attack:
+                controls_back = self.charge_buttons_present(look, rgb)
+                if controls_back:
+                    self.button_seen_t = t
+                    self.check_active(t)
+                self.tapping = False
+                if self.watch_queued(t, rgb, when, controls_back, controls_back=controls_back):
+                    continue
+                if self.queued is not None and self.queued_after_attack and self.queued_retry_at is not None:
+                    continue  # preserve the confirmation watch for a charge actually tapped
+            if not self.offline_charge_search() and self.recover_urgent_throw(t, rgb):
                 continue
             # The fight is on screen after three frames in a row with the header and a bar: in close-ups and
             # changes of Pokémon a false bar shows on a frame or two (2026-11-07, GO Battle League: looks given then
@@ -1163,25 +1221,34 @@ class Player:
             # short at 3 by a fast move or two, which FOE_MARGIN covers.
             # Also both bars up within 8 s of a button: Vigoroth stands white behind the empty buttons for seconds
             # while it fights, and a clock held still there left both counts short (close-ups show a lone bar).
-            clock_on = fighting and (t - self.button_seen_t < 1.0 or (both_bars and t - self.button_seen_t < 8.0))
+            charge_playing = time.time() < getattr(self, "their_move_until", 0.0)
+            clock_on = not charge_playing and fighting and (t - self.button_seen_t < 1.0 or (both_bars and t - self.button_seen_t < 8.0))
             if self.tapping and fighting and self.frame_t is not None:
                 # time our fast moves could run, for our count (the fight, not the clock: the buttons go unseen
                 # behind Vigoroth for seconds while it attacks, and a count held still there was 15 short)
                 self.fast_time += min(0.2, max(0.0, t - self.frame_t))
-            if self.frame_t is not None and not clock_on and t - self.clock_frame_t > 0.4:
+            if self.frame_t is not None and not clock_on and (charge_playing or t - self.clock_frame_t > 0.4):
                 self.off_time += t - self.frame_t  # off the screen (beyond a missed bar or two)
             self.frame_t = t
             if clock_on:
                 self.clock_frame_t = t
             if fighting:
                 self.fight_frame_t = t
+            if self.armed is not None and time.time() >= self.armed[1]:
+                # Run the watchdog between fight looks as well.
+                k = self.armed[0]
+                self.log("armed_expired", t, move=self.team[self.active].charged[k].id, read=self.energy(), rose=False)
+                self.armed = None
+                self.decision = FAST
+                self.hold_ended_at = time.time()
             # A frame or two without the bars in the middle of the fight (they are missed now and then) does not stop
             # the fast taps: they go on until the fight has been off for 0.4 s. Prompts stop them at once (above).
             self.tapping = (bool(fighting) or (self.tapping and t - self.fight_frame_t < 0.4)) \
                 and time.time() >= self.hold_taps_until and self.armed is None and self.slow_pause is None \
                 and time.time() >= self.pause_hold_until and self.unsure_hold is None and not self.slow_paid_wait()
             if fighting:
-                self.watch_hits(t, look.bars)
+                if not charge_playing:
+                    self.watch_hits(t, look.bars)
                 if "mine" in look.bars and self.switching is None:
                     # not while a switch is under way: the bar can be the one coming in (2026-11-08, 231958:
                     # Jellicent's 10% coming in was put down to Stunfisk, at 86% before, as it left)
@@ -1197,7 +1264,6 @@ class Player:
                 self.fight_since = t if self.fight_since is None else self.fight_since
                 if t - self.fight_since >= 1.0:
                     self.prompt_answered = self.replaced = False
-                self.names.offer(rgb, t)
                 self.names.offer_labels(rgb, t)
                 self.names.offer_mine(rgb, t)
                 self.read_my_types(rgb, t)
@@ -1230,12 +1296,14 @@ class Player:
     def read_used(self, t: float, rgb) -> None:
         """Read the top box for "... used <move>!" three times a second while the fight is off the screen. A move
         that is not one of ours is theirs: noted for the next look, by name."""
-        if self.last_fight is None or time.time() - self.used_read_at < 0.33 or self.used_busy:
+        now = time.time()
+        interval = 0.15 if 4.5 <= now - self.their_throw_at <= 7.5 else 0.33
+        if self.last_fight is None or now - self.used_read_at < interval or self.used_busy:
             return
-        self.used_read_at = time.time()
+        self.used_read_at = now
         self.used_busy = True
         h, w = rgb.shape[:2]
-        crop = rgb[int(0.17 * h):int(0.30 * h), int(0.10 * w):int(0.90 * w)].copy()
+        crop = rgb[int(0.15 * h):int(0.34 * h), int(0.10 * w):int(0.90 * w)].copy()
 
         def read():
             try:
@@ -1267,17 +1335,63 @@ class Player:
                 any(said.startswith(n) or (len(said) >= 5 and n.startswith(said)) for n in self.my_move_names):
             return
         ids = next((i for n, i in sorted(self.used_names.items(), key=lambda x: -len(x[0])) if said.startswith(n)), None)
+        if not ids and who == theirs and self.tracker.foe is not None:
+            # Attack effects can obscure one letter. Only repair a unique one-edit
+            # match among legal moves, with the already active opponent named exactly.
+            entry = self.gd.species[self.tracker.foe.mon.build.species_id]
+            legal = set(entry["chargedMoves"])
+            matches = [i for n, candidates in self.used_names.items()
+                       if len(n) >= 7 and len(said) >= 6 and one_letter_apart(said, n)
+                       for i in candidates if i in legal]
+            if len(matches) == 1:
+                ids = matches
         if not ids:
             return
+        # A full actor name plus a legal move is independent evidence of who is out.
+        # Recover when header OCR missed a switch (143454: Azumarill's Ice Beam
+        # was repeatedly attributed to Raichu). Never fuzzy-match this evidence.
+        candidates = {sid for name, sid in self.names.names.items()
+                      if "".join(c for c in name.upper() if c.isalpha()) == who
+                      and any(i in self.gd.species[sid].get("chargedMoves", []) for i in ids)}
+        if len(candidates) == 1:
+            sid = candidates.pop()
+            resolved = self.names.resolved.get(sid, sid)
+            if self.names.read_at is not None and t < self.names.read_at and self.names.species != resolved:
+                self.log("charged_actor_stale", t, actor=sid, newer=self.names.species)
+                return
+            confirmed = getattr(self, "foe_actors_confirmed", set())
+            confirmed.add(sid)
+            self.foe_actors_confirmed = confirmed
+            # A transient OCR name must not permanently occupy the third slot.
+            # Only evict an off-field entry when every other entry has an exact
+            # actor confirmation. Ambiguous histories keep the normal rejection.
+            tr = self.tracker
+            if tr.known_foe_form(sid) is None and len(tr.foes) >= 3:
+                uncertain = [key for key in tr.foes if key not in confirmed]
+                if len(uncertain) == 1 and tr.foes[uncertain[0]] is not tr.foe:
+                    bad = uncertain[0]
+                    del tr.foes[bad]
+                    tr.order = [key for key in tr.order if key != bad]
+                    tr.form_of = {a: b for a, b in tr.form_of.items() if a != bad and b != bad}
+                    self.log("foe_false_entry_removed", t, species=bad, confirmed_actor=sid)
+            with self.names._lock:
+                if self.names.read_at is None or self.names.read_at <= t:
+                    self.names.species, self.names.read_at = self.names.resolved.get(sid, sid), t
+            self.foe_now(t, "charged move actor")
+            if self.tracker.foe.mon.build.species_id != self.names.species:
+                self.log("charged_actor_unresolved", t, actor=sid, text=text[:40])
+                return  # never assign its move to a different species
         foe = self.tracker.foe
         own = [i for i in ids if foe is not None and i in self.gd.species[foe.mon.build.species_id]["chargedMoves"]]
         base = foe.mon.build.species_id.split("_")[0] if foe is not None else None
         forms = [i for i in ids if base and any(i in sp.get("chargedMoves", []) for sid, sp in self.gd.species.items()
                                                 if sid.split("_")[0] == base)]
-        own = own or forms
-        move = (own or ids)[0]
-        last, self.used_last = self.used_last, (text, time.time())
-        if last[0] == text and time.time() - last[1] < 3.0:
+        legal = own or forms
+        if not legal:
+            return  # a garbled actor and an impossible move cannot spend the tracked opponent's energy
+        move = legal[0]
+        last, self.used_last = self.used_last, (move, time.time())
+        if last[0] == move and time.time() - last[1] < 3.0:
             return  # the same words still up (2026-11-08: one Brick Break read three times, counted three times)
         with self.pending_lock:
             if not self.pending_theirs and time.time() - max(self.prompt_seen, self.their_throw_at) < 10.0:
@@ -1298,6 +1412,9 @@ class Player:
         Pokémon out; pass the gaps between them to the tracker (Tracker.their_hit_gaps)."""
         foe = self.tracker.foe
         key = (self.active, foe.mon.build.species_id if foe is not None else None)
+        if key != self.hits_key:
+            # Pending hits belonged to the previous matchup, not the newly seen pair.
+            self.hits_since_look = self.my_hits_since_look = 0
         if key != self.hits_key or t - self.last_fight_frame > 1.0:
             self.their_steps.reset()
             self.my_steps.reset()
@@ -1330,6 +1447,13 @@ class Player:
         if size is None:
             return
         t = getattr(self.their_steps, "at", None) or t  # when it landed: the first reading below
+        # Animated HP bars can descend in several steps for one fast move. Reject
+        # steps faster than ANY legal fast move of this species, so a guessed
+        # slow moveset cannot hide a genuinely faster opponent attack.
+        shortest = min(m.turns for m in self.tracker._fast_options(foe))
+        if self.their_hits and 0 <= t - self.their_hits[-1] < .4 * shortest:
+            self.log("their_hit_ignored", t, since=round(t-self.their_hits[-1],3), foe=key[1])
+            return
         self.log("their_hit", t, px=round(size, 1), foe=key[1])
         self.hits_since_look += 1
         if self.their_hits:
@@ -1503,6 +1627,24 @@ class Player:
                     most[k] = a
         return tuple(most)
 
+    def confirm_switch_header(self, t: float) -> bool:
+        """Accept a fresh target header even before combat resumes."""
+        slot, tapped, *_ = self.switching
+        since = tapped - (self.t0 or tapped)
+        if (self.names.my_name_at or -1) <= since + 0.3 or self.header_says() != slot:
+            return False
+        self.confirm_switch(t, slot, tapped, "header")
+        return True
+
+    def confirm_switch(self, t: float, slot: int, tapped: float, how: str) -> None:
+        self.log("switch_seen", t, to=self.team[slot].name, after_tap_s=round(time.time() - tapped, 2), by=how)
+        self.switch_wanted = None
+        self.hold_taps_until = 0.0
+        self.active = slot
+        self.switch_ready_at = tapped + 45
+        self.switching = None
+        self.energy_read = self._energy_raw = None
+
     def check_switch(self, t: float, rgb) -> None:
         """Whether the switch tapped went through, from what only a switch changes: the buttons become the new
         Pokémon's moves. Its names under the buttons (read in the background, self.names) or an energy reading that
@@ -1556,15 +1698,7 @@ class Player:
             # a tap the game ignored): only after a second, and only with no header name to go by
             how = "buttons"
         if how is not None:
-            self.log("switch_seen", t, to=self.team[slot].name, after_tap_s=round(time.time() - tapped, 2), by=how)
-            self.switch_wanted = None
-            # gone through: a fast tap can no longer take its place, so the taps go on now, not at the 1.6 s hold's
-            # end (2026-11-09: switches seen 0.86 s after the tap, the taps back 0.8 s later, every switch)
-            self.hold_taps_until = 0.0
-            self.active = slot
-            self.switch_ready_at = tapped + 45  # switch timer: our own count, the tracker has its own
-            self.switching = None
-            self.energy_read = self._energy_raw = None  # those were the other Pokémon's buttons
+            self.confirm_switch(t, slot, tapped, how)
             return
         if window_done and ((said == self.active and (self.names.labels_at or -1) > last_tap_t + 1.0) or
                             (self._switch_fits == ["old"] * 3 and now - self.switch_last_tap > 1.5)):
@@ -1716,6 +1850,7 @@ class Player:
         return before is not None and any(before < c <= e for c in costs)
 
     def give_look(self, t: float, look, rgb) -> None:
+        self.recover_header_slot(t, self.names.species)
         self.look_energy = self.energy()
         my_left, foe_left, my_sh, foe_sh = self.header_now(look)
         # The turns since the last look are the time the fight was on the screen, measured frame by frame: the
@@ -1792,7 +1927,10 @@ class Player:
                               foe_shields=foe_sh, my_left=my_left, foe_left=foe_left, my_energy=self.energy(look),
                               my_charged=self.pending_mine, foe_charged=self.pending_theirs, paused=paused,
                               foe_hits=self.hits_since_look, foe_move=self.foe_move_seen if self.pending_theirs else None,
-                              my_hits=self.my_hits_since_look, foe_out_for=out_for)
+                              foe_hit_at=self.their_hits[-1] if self.hits_since_look and self.their_hits else None,
+                              controls_resumed_at=getattr(self, "controls_resumed_at", None) if thrown else None,
+                              my_hits=self.my_hits_since_look, foe_out_for=out_for,
+                              foe_form_confirmed=self.foe_form_confirmed(self.names.species))
             self.hits_since_look = self.my_hits_since_look = 0
             self.foe_move_seen = None
             self.pending_theirs = False  # handed to the tracker in this look
@@ -1872,17 +2010,10 @@ class Player:
         mon = view.me.mon
         if mon.energy + mon.build.fast.energy_gain < min(m.energy for m in mon.build.charged):
             return
-        import random
-        from pogo.engine import imagine
-        from pogo.realtime import _Quiet
         try:
-            twin = imagine(view, random.Random(0), self.engine.pool, _Quiet(), _Quiet())
-            active = [side.active for side in twin.sides]
-            for _ in range(mon.build.fast.turns):
-                twin.step()
-                if twin.winner is not None or any(sd.mon.hp <= 0 or sd.active != a for sd, a in zip(twin.sides, active)):
-                    return  # a faint first: nothing to search ahead
-            ahead_view = twin.views[0]
+            ahead_view = self.fast_forecast(view, mon.build.fast.turns)
+            if ahead_view is None:
+                return
             copy = self.engine.clone()
             ev = getattr(copy, "evaluator", None)
             if ev is not None and hasattr(ev, "model"):
@@ -1904,6 +2035,29 @@ class Player:
             pre["ms"] = round((time.perf_counter() - t1) * 1000)
             pre["done"] = True
         threading.Thread(target=run, daemon=True).start()
+
+    def fast_forecast(self, view, turns):
+        """Project the next legal throw boundary while the current fast move finishes."""
+        import random
+        from pogo.engine import imagine
+        from pogo.realtime import _Quiet
+
+        twin = imagine(view, random.Random(0), self.engine.pool, _Quiet(), _Quiet())
+        if turns < view.me.mon.build.fast.turns:
+            twin.sides[0].busy = turns
+        active = [side.active for side in twin.sides]
+        for _ in range(turns):
+            twin.step()
+            if twin.winner is not None or any(sd.mon.hp <= 0 or sd.active != a for sd, a in zip(twin.sides, active)):
+                return None
+        ahead = twin.views[0]
+        if self.offline_charge_search() and getattr(self.engine, "charge_phase_tracking", False):
+            period = view.foe.build.fast.turns
+            elapsed = ahead.turn - view.turn
+            odds = (self.engine._charge_phase_odds(view) if getattr(self.engine, "charge_window_search", False)
+                    else view.foe_phase_odds)
+            ahead.foe_phase_odds = {(busy - elapsed) % period: weight for busy, weight in odds.items()}
+        return ahead
 
     def precomputed(self, view):
         """(action, the engine copy that chose it) when a search run ahead (Player.precompute) is done, no other call
@@ -1932,6 +2086,16 @@ class Player:
             "their stages": (fa.atk_stage, fa.def_stage) == (fb.atk_stage, fb.def_stage),
             "their health": abs(fa.hp - fb.hp) <= 0.04 * fb.build.hp, "their moves paid": paid(fa) == paid(fb),
             "their energy": abs(fa.energy - fb.energy) <= fb.build.fast.energy_gain + 1}
+        if self.offline_charge_search() and pre["action"] in CHARGED:
+            # A fast move's worth of slack can change the preferred move or timing.
+            checks.update({"charge energy": ma.energy == mb.energy and fa.energy == fb.energy,
+                           "charge phase": a.foe_busy == b.foe_busy})
+            if getattr(self.engine, "charge_window_search", False):
+                checks["charge turn"] = a.turn == b.turn
+            if getattr(self.engine, "charge_phase_tracking", False) and b.foe_phase_odds:
+                forecast = getattr(a, "foe_phase_odds", {})
+                checks["observed charge phase"] = bool(forecast) and max(forecast, key=forecast.get) == max(
+                    b.foe_phase_odds, key=b.foe_phase_odds.get)
         fails = {k for k, ok in checks.items() if not ok}
         loose = {"our moves paid", "our energy", "our health", "their health", "their moves paid", "their energy"}
         if any(paid(mb)):
@@ -1956,8 +2120,19 @@ class Player:
         pre["engine"].cap_ms = pre["cap"]  # back to the live limit, as the engine from here
         return pre["action"], pre["engine"]
 
+    def offline_charge_search(self) -> bool:
+        return not getattr(self, "live", False) and bool(getattr(getattr(self, "engine", None), "charge_plans", False))
+
     def act(self, t: float, look, rgb=None) -> None:
         view = self.view()
+        search_charges = self.offline_charge_search()
+        recovery = getattr(self, "urgent_throw_recovery", None)
+        if not search_charges and recovery is not None and recovery[0] == self.active and t <= recovery[2]:
+            # Keep the independent fast taps running while the paid action
+            # waits for the new target and visible buttons. A switch started
+            # before the controls return would block that emergency throw.
+            self.decision, self.armed, self.pre = FAST, None, None
+            return
         if view is not None and t - self.last_look < 0.05:  # a decision at each look
             t0 = time.perf_counter()
             seen = None
@@ -1972,7 +2147,7 @@ class Player:
                     self.engine_calls += 1
                     if self.decision == FAST:
                         self.precompute(view)
-                    if self.decision != FAST or ready is not None:  # the view as the engine saw it (their energy
+                    if self.decision != FAST or ready is not None or search_charges:  # view as the engine saw it (their energy
                         # with the margin); also on answers searched ahead, to check them (scripts/live/engine_view.py)
                         try:
                             seen = view_record(view)
@@ -1985,6 +2160,8 @@ class Player:
             extra = {"view": seen} if seen is not None else {}
             if ready is not None:
                 extra["precomputed"] = True
+            if search_charges and getattr(self.engine, "last_charge_plan", None) is not None:
+                extra["charge_plan"] = self.engine.last_charge_plan
             self.log("decision", t, action=self.name(self.decision), ms=round((time.perf_counter() - t0) * 1000), **extra)
             if self.decision == FAST and self.slow_pause is None:
                 self.pause_hold_until = 0.0  # decided on the energy as it is: the fast taps go on
@@ -1993,9 +2170,10 @@ class Player:
                 self.paid_fast_streak = getattr(self, "paid_fast_streak", 0) + 1 if self.slow_paid() else 0
             else:
                 self.paid_fast_streak = 0
-            self.no_weaker_move(t, view)
-            self.owner_prefers(t, view)
-            self.hold_for_better(t, view)
+            if not search_charges:
+                self.no_weaker_move(t, view)
+                self.owner_prefers(t, view)
+                self.hold_for_better(t, view)
             if self.armed is not None and self.decision != FAST:
                 self.log("armed_replaced", t, by=self.name(self.decision))  # a switch now, or a move paid for now
                 self.armed = None
@@ -2067,7 +2245,27 @@ class Player:
             have = max(have, bounds[0])
         floor = self.paid_floor_now()  # shown paid since our last throw: still paid (note_paid)
         have = max(have, floor)
-        if view is not None and (self.decision == FAST or self.armed is not None) and self.settled_out(t, view):
+        urgent_paid = []
+        if rgb is not None and view is not None and self.settled_out(t, view) and self.hp_now(t, view) < 0.10:
+            urgent_paid = self.visibly_paid(rgb)
+            have = max(have, max((mon.charged[k].energy for k in urgent_paid), default=0))
+        if not search_charges and view is not None and self.settled_out(t, view) and self.switching is None:
+            matchup = (self.active, view.foe.build.species_id)
+            prepared = getattr(self, "better_charge", None)
+            if prepared is not None and prepared[:2] != matchup:
+                self.better_charge = None
+                prepared = None
+            # A stronger move that we deliberately farmed gets the first
+            # decision once it is paid, as long as this is still the matchup.
+            stronger_ready = prepared is not None and mon.charged[prepared[2]].energy <= have
+            if stronger_ready and self.decision not in SWITCH:
+                self.decision = CHARGED[prepared[2]]
+                self.decided_for = self.active
+                self.armed = None
+        else:
+            stronger_ready = False
+        if (not search_charges and view is not None and self.decision not in SWITCH and self.settled_out(t, view)
+                and not stronger_ready):
             # Never faint with a charged move in hand (the owner, 2026-11-07): when our health is low and a move is
             # paid for, throw the hardest-hitting one now, whatever the engine planned. Only once the one out has
             # settled (settled_out): 2026-11-27, 112647, the moment the switch to Snorlax showed, this read Clodsire's
@@ -2076,9 +2274,12 @@ class Player:
             recent = sorted(v for at, v in self.my_bar_seen if t - at < 0.4 and at > self.active_changed_at + 0.3)
             hp_share = recent[len(recent) // 2] if len(recent) >= 3 else view.me.mon.hp / view.me.mon.build.hp
             affordable = [k for k, m in enumerate(mon.charged) if have >= m.energy]
-            if hp_share < 0.35 and affordable and self.better_soon(t, view, mon, have, affordable, hp_share):
-                pass  # the engine decides: a far better move is a few fast moves away and we live to throw it
-            elif hp_share < 0.35 and affordable and not self.farm_down(view, mon, have, t, self.hardest(view, mon, affordable)):
+            stronger = self.better_soon(t, view, mon, have, affordable, hp_share) if hp_share < 0.35 and affordable else None
+            if stronger is not None:
+                self.better_charge = (self.active, view.foe.build.species_id, stronger)
+                self.decision, self.armed = FAST, None
+            elif ((self.decision == FAST or self.armed is not None) and hp_share < 0.35 and affordable
+                  and not self.farm_down(view, mon, have, t, self.hardest(view, mon, affordable))):
                 k = mon.charged.index(self.hardest(view, mon, affordable))
                 self.decision = CHARGED[0] + k
                 self.armed = None
@@ -2086,7 +2287,8 @@ class Player:
                 if time.time() >= getattr(self, "their_move_until", 0.0) or t - getattr(self, "_tbf_logged", -9.0) > 1.0:
                     self._tbf_logged = t  # once a second while their move plays out and the throw waits
                     self.log("throw_before_fainting", t, move=mon.charged[k].id, hp=hp_share, view=view_record(view))
-            elif (affordable and view.me.shields == 0 and self.tracker.foe is not None
+            elif ((self.decision == FAST or self.armed is not None) and affordable and view.me.shields == 0
+                  and self.tracker.foe is not None
                   and not self.farm_down(view, mon, have, t, self.hardest(view, mon, affordable))):
                 # The owner, 2026-11-08 (Stunfisk held Discharge and Mud Bomb with no shields left, took Kabutops's
                 # Water Pulse, and fainted with both): with no shield to block it, when they can throw a charged
@@ -2108,7 +2310,7 @@ class Player:
                     self.decided_for = self.active
                     self.log("throw_before_theirs", t, move=mon.charged[k].id, foe_energy=[foe.lo, foe.hi], hurt=hurt,
                              view=view_record(view))
-        if (view is not None and self.decision in CHARGED
+        if (not search_charges and view is not None and self.decision in CHARGED
                 and self.farm_down(view, mon, have, t, mon.charged[self.decision - CHARGED[0]])):
             if time.time() - self.farm_logged > 1.0:
                 self.log("farm_down", t, held=mon.charged[self.decision - CHARGED[0]].id, foe_hp=view.foe.hp)
@@ -2160,6 +2362,8 @@ class Player:
             # its white for 3.7 s; it fast-tapped on and fainted with the throw in hand)
             if not sure and view is not None and have >= cost and self.hp_now(t, view) < 0.10:
                 sure = True
+            if k in urgent_paid:
+                sure = True
             if self.armed is not None:
                 # armed: on the buttons' word only (the count runs ahead of them), the moment the button lights
                 read = self.energy()
@@ -2179,7 +2383,7 @@ class Player:
                 # and Snorlax, on a fifth of its health with Body Slam paid for, never threw; a tap not taken costs little then.
                 both_up = look is not None and bool(look.buttons) and all(
                     look.buttons[s]["present"] for s in ("left", "right"))
-                back = PAID_FLOOR and urgent and both_up and not count_only
+                back = (PAID_FLOOR or k in urgent_paid) and urgent and both_up and not count_only
                 if back and time.time() < getattr(self, "their_move_until", 0.0):
                     self.log("throw_fight_back", t, move=mon.charged[k].id,
                              paused_s=round(self.their_move_until - time.time(), 1))
@@ -2191,6 +2395,11 @@ class Player:
                                  for_s=round(self.their_move_until - time.time(), 1))
                     self.decision = FAST
                     return
+                if (not search_charges and view is not None and not self.practise
+                        and self.wait_for_charge_timing(t, view, mon.charged[k], have)):
+                    self.decision = FAST
+                    return
+                self.better_charge = None
                 self.throw(t, k, mon.charged[k], count_only=count_only, stick=urgent)
                 self.decision = FAST
                 return
@@ -2259,52 +2468,66 @@ class Player:
                 return
         # fast moves: the tapping thread, while self.tapping
 
-    def better_soon(self, t: float, view, mon, have: float, affordable: list, hp_share: float) -> bool:
-        """Low on health with a move paid for: is a far better move (a knock-out, or 2.5 times the damage) only a few
-        of our fast moves away, with their fast moves (one more for safety) leaving us alive till then, and no charged
-        move of theirs paid for now while we have no shield? The owner, 2026-11-08: "we should have thrown bulldoze
-        into the arcanine" (Vigoroth at 20% threw Body Slam, 38 damage and resisted, into Hisuian Arcanine; Bulldoze,
-        five Scratches away, did 156 to its 129, and Snarl takes 3% a hit)."""
-        from pogo.battle import damage
-        foe = self.tracker.foe
-        if foe is None:
-            return False
-        them, us = foe.mon, view.me.mon
-        now = max(damage(us, mon.charged[j], them) for j in affordable)
-        if now >= them.hp:
-            return False  # the move in hand knocks them out already (docs/status.md, 2026-11-09 night: 230322 and
-            # 230719, Body Slam held on a 22 HP Ninetales and Night Slash on a 24 HP Toxicroak, waiting for more)
+    def incoming_damage(self, view, turns: int) -> int:
+        """Bound the fast damage and check for a reachable unshielded knockout."""
+        foe, us = view.foe, view.me.mon
+        fast = foe.build.fast
+        first = view.foe_busy or fast.turns
+        hits = max(0, 1 + (turns - first) // fast.turns)
+        hurt = hits * damage(foe, fast, us)
+        if view.me.shields:
+            return hurt
+        tracked = self.tracker.foe
+        start = tracked.hi if tracked is not None else foe.energy
+        reach = min(100, start + hits * fast.energy_gain)
+        threats = (m for m in foe.build.charged if m.energy <= reach)
+        return hurt + max((damage(foe, move, us) for move in threats), default=0)
+
+    def better_soon(self, t: float, view, mon, have: float, affordable: list, hp_share: float) -> int | None:
+        """Keep farming a much more efficient move while there is a safe next fast attack."""
+        them, us = view.foe, view.me.mon
+        cheap = max((mon.charged[j] for j in affordable), key=lambda m: damage(us, m, them))
+        now = damage(us, cheap, them)
         hp = hp_share * us.build.hp
-        if view.me.shields == 0 and any(foe.hi >= m.energy and damage(them, m, us) >= hp for m in them.build.charged):
-            return False  # they can knock us out with a charged move as it stands: throw ours first
-        hit = damage(them, them.build.fast, us)
-        for j, m in enumerate(mon.charged):
+        if now >= them.hp or self.incoming_damage(view, mon.fast.turns) >= hp:
+            return None
+        for j, move in enumerate(mon.charged):
             if j in affordable:
                 continue
-            more = math.ceil(max(0.0, m.energy - have) / mon.fast.energy_gain)
+            more = math.ceil(max(0.0, move.energy - have) / mon.fast.energy_gain)
             turns = more * mon.fast.turns
-            # their hits until the bigger move is registered: our fast moves to pay for it, then the delay from our tap
-            # to the game having the throw (docs/status.md 2026-11-18: Get Ready! 0.8 to 0.9 s after the tap with our
-            # own fast move over, two turns), in place of the one hit added for safety
-            hits = math.ceil((turns + THROW_DELAY_TURNS) / them.build.fast.turns)
-            big = damage(us, m, them)
-            # and no charged move of theirs reached meanwhile by the energy their fast moves bring (the same entry:
-            # the check counted their fast moves' damage only; Mud Bomb, reached during the wait, took our last
-            # shield): it costs a shield, or us
-            reach = foe.hi + hits * them.build.fast.energy_gain
-            # With a shield left and the bigger move a knock-out, a charged move of theirs meanwhile costs the shield,
-            # not us: wait (the owner, 2026-11-24, 213612: "we could have one shot the kingambit with earthquake
-            # instead of throwing resisted stone edges": Clodsire on 56 HP with 55 energy and a shield threw Stone
-            # Edge, 35 damage, where Earthquake, two Poison Stings away, did 128 to Kingambit's 102)
-            if any(reach >= c.energy for c in them.build.charged) and not (view.me.shields > 0 and big >= them.hp):
+            big = damage(us, move, them)
+            # Reconsider on every look. In a close race we can still use the
+            # affordable move if the next fast attack would be too dangerous.
+            if turns > 6 or (big < them.hp and (big < 1.8 * now or big / move.energy < 1.35 * now / cheap.energy)):
                 continue
-            if (big >= them.hp or big >= 2.5 * now) and hits * hit < hp:
-                if t - getattr(self, "_waiting_logged", -9.0) > 1.0:  # once a second, not every look
-                    self._waiting_logged = t
-                    self.log("waiting_for_better", t, move=m.id, now=now, then=big, fast_moves=more, their_hits=hits,
-                             hp=round(hp, 1))
-                return True
-        return False
+            fast = them.build.fast
+            if math.ceil(turns / fast.turns) * damage(them, fast, us) >= hp:
+                continue
+            if t - getattr(self, "_waiting_logged", -9.0) > 1.0:
+                self._waiting_logged = t
+                self.log("waiting_for_better", t, move=move.id, now=now, then=big, fast_moves=more, hp=round(hp, 1))
+            return j
+        return None
+
+    def wait_for_charge_timing(self, t: float, view, move, energy: float) -> bool:
+        """Delay a paid nonlethal throw when recent hits support a better timing window."""
+        us, foe = view.me.mon, view.foe
+        fast, opposing = us.build.fast, foe.build.fast
+        hits = getattr(self, "their_hits", ())
+        if (not hits or not 0 <= t - hits[-1] <= opposing.turns * 0.5 + 0.4
+                or damage(us, move, foe) >= foe.hp):
+            return False
+        wait = fasts_to_wait(fast.turns, opposing.turns, view.foe_busy)
+        turns = wait * fast.turns
+        hp = self.hp_now(t, view) * us.build.hp
+        if (not wait or turns > 4 or energy + wait * fast.energy_gain > 100
+                or self.incoming_damage(view, turns) >= hp):
+            return False
+        if getattr(self, "_charge_timing_turn", None) != view.turn:
+            self._charge_timing_turn = view.turn
+            self.log("charge_timing_wait", t, move=move.id, fast_moves=wait, foe_busy=view.foe_busy)
+        return True
 
     def settled_out(self, t: float, view) -> bool:
         """The view is of the one out, and it has been out for SETTLE_S or more: our bar's readings are its own (in the
@@ -2367,6 +2590,42 @@ class Player:
                      incoming=incoming, our_hp=me.hp, their_energy_top=hi, ready=[m.id for m in ready],
                      shields=view.me.shields)
         if ready:
+            # If they can block our finisher, keep the energy for a safe
+            # two-hit farm. Reserve a shield for the largest incoming hit.
+            if n <= 2 and view.me.shields > 0 and getattr(view, "foe_shields", 0) > 0:
+                from pogo.battle import apply_buffs
+                possible = {m.id: m for m in ready}
+                possible.update((m.id, m) for m, p in getattr(view, "foe_move_odds", ())
+                                if p > 0 and m.energy <= hi)
+                cheapest = min(m.energy for m in possible.values())
+                safe = True
+                for first in possible.values():
+                    attacker, defender = foe.copy(), me.copy()
+                    if first.buff_chance:
+                        apply_buffs(attacker, defender, first)
+                    fast_damage = landing * max(damage(foe, theirs, me), damage(attacker, theirs, defender))
+                    if fast_damage + 1 >= me.hp or n * damage(defender, mon.fast, attacker) < foe.hp:
+                        safe = False
+                        break
+                    for second in possible.values():
+                        if first.energy + second.energy > hi:
+                            continue
+                        unblocked = max(damage(foe, first, me), damage(attacker, second, defender))
+                        after_attacker, after_defender = attacker.copy(), defender.copy()
+                        if second.buff_chance:
+                            apply_buffs(after_attacker, after_defender, second)
+                        fast_damage = landing * max(damage(foe, theirs, me), damage(attacker, theirs, defender),
+                                                    damage(after_attacker, theirs, after_defender))
+                        if (first.energy + second.energy + cheapest <= hi
+                                or fast_damage + 1 + unblocked >= me.hp
+                                or n * damage(after_defender, mon.fast, after_attacker) < foe.hp):
+                            safe = False
+                            break
+                    if not safe:
+                        break
+                if safe:
+                    self.log("farm_with_shield", t, foe=sid, hits=n)
+                    return True
             # A charged move of theirs within reach before it falls: not farmed, whatever our shields. With a shield
             # up this used to farm, the shield taken to cover it (2026-11-22: 23 holds; in 10 they threw first, 9 of
             # them with the move already counted in reach: 5 shields spent, 5 hits taken, one of ours fainted with
@@ -2420,7 +2679,7 @@ class Player:
         (2026-11-08, the owner: "why are we throwing mud bombs at a ninjask?": with 45 energy the engine chose Mud
         Bomb, 15 damage to Ninjask, over Discharge, 79 and cheaper; it did so at any thinking time). Moves that raise
         or lower stats are left to the engine."""
-        if self.decision not in CHARGED or self.tracker.foe is None:
+        if self.decision not in CHARGED or self.tracker.foe is None or view is None:
             return
         from pogo.battle import damage
         mon = self.team[self.active]
@@ -2431,8 +2690,22 @@ class Player:
         bounds = self.paid_bounds()
         have = max(have if have is not None else self.tracker.me.mon.energy, bounds[0] if bounds else 0)
         hit = {j: damage(view.me.mon, m, view.foe) for j, m in enumerate(mon.charged) if have >= m.energy}
-        better = [j for j in hit if j != k and mon.charged[j].energy <= mon.charged[k].energy
-                  and hit[j] > hit.get(k, damage(view.me.mon, mon.charged[k], view.foe))]
+        chosen = mon.charged[k]
+        chosen_hit = damage(view.me.mon, chosen, view.foe)
+        fast_hit = damage(view.me.mon, mon.fast, view.foe)
+        better = []
+        for j, dealt in hit.items():
+            alternative = mon.charged[j]
+            if j == k or dealt <= chosen_hit:
+                continue
+            cheap_upgrade = (
+                not alternative.buff_chance and chosen_hit < view.foe.hp
+                and alternative.energy - chosen.energy <= mon.fast.energy_gain
+                and min(dealt, view.foe.hp) - chosen_hit >= 2 * fast_hit
+                and min(dealt, view.foe.hp) * chosen.energy > chosen_hit * alternative.energy
+            )
+            if alternative.energy <= chosen.energy or cheap_upgrade:
+                better.append(j)
         if better:
             j = max(better, key=hit.get)
             self.log("move_dominated", t, chose=mon.charged[k].id, now=mon.charged[j].id,
@@ -2533,6 +2806,29 @@ class Player:
         """Their name has been read as another Pokémon since the tracker was last told."""
         return self.names.species is not None and self.names.species != self.foe_seen_species
 
+    def foe_form_confirmed(self, species: str | None) -> bool:
+        return species in getattr(self.names, "resolved", {}).values()
+
+    def recover_header_slot(self, t: float, species) -> None:
+        """Two exact header reads can replace one weak phantom third entry.
+
+        The other two entries must have charged-actor confirmation, and an
+        active or independently header-confirmed entry is never evicted here.
+        """
+        tr = self.tracker
+        headers = set(getattr(self.names, "confirmed_headers", ()))
+        actors = getattr(self, "foe_actors_confirmed", set())
+        if species not in headers or len(tr.foes) != 3 or tr.known_foe_form(species) is not None:
+            return
+        weak = [key for key in tr.foes if key not in actors]
+        if len(weak) != 1 or weak[0] in headers or tr.foes[weak[0]] is tr.foe:
+            return
+        bad = weak[0]
+        del tr.foes[bad]
+        tr.order = [key for key in tr.order if key != bad]
+        tr.form_of = {a: b for a, b in tr.form_of.items() if a != bad and b != bad}
+        self.log("foe_false_entry_removed", t, species=bad, confirmed_header=species)
+
     def foe_now(self, t: float, why: str) -> bool:
         """Hand a new name of theirs to the tracker now, between looks (Tracker.their_active_seen). 2026-11-22: 7 of 154
         changes of theirs were read before a charged move and reached the tracker only at the look after it, 7 to
@@ -2542,14 +2838,17 @@ class Player:
         if not self.foe_name_new() or self.tracker.foe is None:
             return False
         sp, at = self.names.species, self.names.read_at
+        self.recover_header_slot(t, sp)
         was = self.tracker.foe.mon.build.species_id
         out_for = max(0.0, t - at) if at is not None else None
-        self.foe_seen_species = sp
         try:
-            how = self.tracker.their_active_seen(t, sp, out_for)
+            how = self.tracker.their_active_seen(t, sp, out_for, form_confirmed=self.foe_form_confirmed(sp))
         except Exception as error:  # noqa: BLE001 - a bad reading must not stop the battle
             self.log("tracker_error", t, error=str(error))
             return False
+        if self.tracker.foe.mon.build.species_id != self.tracker.form_of.get(sp, sp):
+            return False
+        self.foe_seen_species = sp
         self.log("foe_changed_between_looks", t, was=was, now=sp, how=how, why=why,
                  out_for=None if out_for is None else round(out_for, 2))
         return True
@@ -2562,28 +2861,44 @@ class Player:
         was short of the move named at 18 of 91 throws (7 by more than a fast move); this way at 3 (1). The prompt's
         call has no margin added, so those went straight into shield calls."""
         foe = self.tracker.foe
+        mine = self.tracker.me.mon
+        my_energy = mine.energy
         kept = (foe.mon.energy, foe.lo, foe.hi) if foe is not None else None
         try:
+            # A queued charged tap can span several fast moves without give_look.
+            # Use its newer, debounced button reading, never a pre-throw or other-mon value.
+            reading = getattr(self, "energy_read", None)
+            read_t = getattr(self, "last_reading_t", -1.)
+            thrown_t = getattr(self, "my_throw_at", 0.) - (getattr(self, "t0", None) or 0.)
+            if (reading is not None and read_t > thrown_t
+                    and reading[1] > getattr(self, "active_changed_at", 0.)
+                    and 0 <= time.time() - reading[1] <= 3.
+                    and self.tracker.me.active == self.active):
+                mine.energy = max(0, min(100, round(reading[0])))
             if foe is not None:
                 lo, hi = self.tracker.their_energy_at_throw(max(0.0, self.fight_frame_t - self.last_look))
                 hi = min(100, hi + (foe_margin(foe.mon.build.fast) if margin else 0))
                 foe.mon.energy, foe.lo, foe.hi = min(100, foe.mon.energy + hi - foe.hi), lo, hi
             yield
         finally:
+            mine.energy = my_energy
             if kept is not None:
                 foe.mon.energy, foe.lo, foe.hi = kept
 
     @contextlib.contextmanager
     def engine_sees(self):
-        """Within it the tracker shows the engine their energy foe_margin() higher, and ours at least what
-        the names under the buttons show paid for; both are put back after."""
+        """Use button-confirmed energy and the legacy opponent safety margin during decisions.
+
+        The offline charge search already samples uncertainty around the tracker count.
+        Its input distribution starts at that count.
+        """
         me, foe = self.tracker.me.mon, self.tracker.foe
         kept = (me.energy, foe.mon.energy, foe.lo, foe.hi) if foe is not None else (me.energy,)
         try:
             bounds = self.paid_bounds()
             if bounds is not None:
                 me.energy = max(me.energy, bounds[0])
-            if foe is not None:
+            if foe is not None and not self.offline_charge_search():
                 extra = foe_margin(foe.mon.build.fast)
                 foe.mon.energy, foe.lo, foe.hi = (min(100, x + extra) for x in (foe.mon.energy, foe.lo, foe.hi))
             yield
@@ -2614,7 +2929,7 @@ class Player:
         # the next one. Armed at the very reading that showed Incinerate landing, Skeledirge stood 2.9 s with no move
         # under way (2026-11-23, 235319, 70.8 s: 18 to 37, the buttons at 37 until the hold ran out); at 83.6 s, one
         # tap 0.1 s after the buttons came back from Hydro Cannon's close-up. Short fast moves land too often for this.
-        if slow and self.last_fast_tap < self.reading_new_at + 0.5:
+        if mon.fast.turns >= 3 and self.last_fast_tap < self.reading_new_at + 0.5:
             return
         # The count stands in only with the buttons read in the last 1.5 s: with none since a charged move (the
         # fight not back, taps not taken), the count held the taps 3.5 s for a move never begun (2026-11-23, 232848,
@@ -2639,7 +2954,17 @@ class Player:
         me.energy, self.engine.cap_ms = int(soon), min(cap, 150)
         try:
             with self.engine_sees():
-                ahead = self.engine.act(self.view())
+                if self.offline_charge_search() and getattr(self.engine, "charge_window_search", False):
+                    hit_at = getattr(self, "my_hit_at", None)
+                    elapsed = int((t - hit_at) / LOOK) if hit_at is not None and t >= hit_at else 0
+                    remaining = mon.fast.turns - elapsed if elapsed < mon.fast.turns else mon.fast.turns
+                    # Energy is predicted at the next fast hit. Forecast from
+                    # the current button reading so the simulator adds it once.
+                    me.energy = int(have)
+                    projected = self.fast_forecast(self.view(), remaining)
+                    ahead = FAST if projected is None else self.engine.clone().act(projected)
+                else:
+                    ahead = self.engine.act(self.view())
                 self.engine_calls += 1
         except Exception as error:  # noqa: BLE001
             self.log("engine_error", t, error=str(error), ahead=True)
@@ -2656,7 +2981,11 @@ class Player:
             self.slow_pause_for(t, mon, have, soon)
             return  # paid for already: the usual way
         # the move under way and a little: if the button has not lit by then, the fast taps go on
-        self.armed = (k, time.time() + mon.fast.turns * 0.5 + 0.3)
+        duration = mon.fast.turns * 0.5
+        hit_at = getattr(self, "my_hit_at", None)
+        elapsed = min(duration * .5, max(0., t - hit_at)) if not slow and hit_at is not None else 0.
+        wait = duration + 0.3 if slow else min(0.6, duration + 0.15 - elapsed)
+        self.armed = (k, time.time() + wait)
         self.armed_at, self.armed_read = time.time(), have
         self.tapping = False
         self.log("armed", t, move=mon.charged[k].id, read=round(have, 1), soon=round(soon, 1),
@@ -2700,11 +3029,93 @@ class Player:
         self.tapping = False
         self.log("slow_pause", t, read=round(have, 1), soon=round(soon, 1))
 
-    def throw(self, t: float, k: int, move, count_only: bool = False, stick: bool = False) -> None:
-        """stick: ours is low, so the move goes even if theirs changes before it starts (a look to decide again could
-        come too late); otherwise a new name of theirs drops it, and the next look decides on the one out."""
-        self.queued = None  # a new tap stands for any move still waiting
-        self.practised[move.id] = self.practised.get(move.id, 0) + 1
+    def visibly_paid(self, rgb) -> list[int]:
+        """Identify a lit button even when its flashing fill cannot be measured."""
+        if not screen.header_visible(rgb):
+            return []
+        labels = screen.button_labels(rgb)
+        rims = [screen.button_rim(rgb, k) for k in range(len(self.team[self.active].charged))]
+        if not rims or min(rims) < 10:
+            return []
+        return [k for k, (label, rim) in enumerate(zip(labels, rims)) if label is True and rim >= 100]
+
+    def recover_urgent_throw(self, t: float, rgb) -> bool:
+        """An emergency throw interrupted by a faint can be chosen against the incoming target."""
+        recovery = getattr(self, "urgent_throw_recovery", None)
+        if recovery is None:
+            return False
+        slot, target, until = recovery
+        if slot != self.active or t > until or self.switching is not None:
+            self.urgent_throw_recovery = None
+            return False
+        if self.foe_name_new():
+            self.foe_now(t, "urgent throw recovery")
+        view = self.view()
+        if (view is None or view.me.mon.hp <= 0 or view.foe.build.species_id == target
+                or not self.settled_out(t, view)):
+            return False
+        if self.queued is not None and self.cue_found is not None:
+            return False  # the older throw has started; its minigame takes priority
+        paid = self.visibly_paid(rgb)
+        if not paid:
+            return False
+        build = self.team[self.active]
+        move = self.hardest(view, build, paid)
+        self.log("throw_recovered", t, move=move.id, target=view.foe.build.species_id)
+        self.throw(t, build.charged.index(move), move, stick=True, verify_paid=True)
+        self.decision, self.armed = FAST, None
+        return True
+
+    def charge_buttons_present(self, look, rgb) -> bool:
+        return look.header and bool(look.buttons) and all(
+            look.buttons[side]["present"] and screen.button_rim(rgb, slot) >= 10
+            for slot, side in enumerate(("left", "right")))
+
+    def block_attack_controls(self, t: float, *, minimum: float = 3.0) -> None:
+        self.tapping = False
+        if self.attack_controls_blocked_at is None:
+            self.attack_controls_blocked_at = t
+            if self.queued is not None and (not self.queued_retapped or self.queued_after_attack):
+                self.queued_after_attack = True
+                self.queued_retapped = False
+                self.queued_controls_at = self.queued_retry_at = None
+        # The old buttons may still flash briefly before the incoming attack zoom starts.
+        self.attack_controls_not_before = t + minimum
+
+    def attack_controls_returned(self, t: float, look, rgb) -> bool:
+        if t >= self.attack_controls_not_before and self.charge_buttons_present(look, rgb):
+            self.log("attack_controls_back", t)
+            self.controls_resumed_at = t
+            self.attack_controls_blocked_at = None
+            self.their_move_until = 0.0
+            return True
+        if t - self.attack_controls_blocked_at >= 12.0:
+            # A very low-contrast field can hide empty buttons during combat.
+            # The queued retry still requires a visibly paid button on a fresh frame.
+            self.attack_controls_blocked_at = None
+            self.log("attack_controls_timeout", t)
+            return True
+        return False
+
+    def queue_throw(self, k, move, tapped, target, *, retap: bool) -> None:
+        self.queued = (k, move, tapped, time.time() + 40, self.now())
+        self.queued_matchup = (self.active, target)
+        self.cue_found = None
+        self.queued_icons = 0
+        self.queued_retapped = not retap
+        self.queued_after_attack = False
+        self.queued_controls_at = self.queued_retry_at = None
+
+    def throw(self, t: float, k: int, move, count_only: bool = False, stick: bool = False,
+              verify_paid: bool = False) -> None:
+        """Start a charged move and watch for confirmation.
+
+        A low-health throw can act without waiting for another look, but pending
+        retries still belong to the target for which the first tap was sent.
+        """
+        target = self.names.species or self.foe_seen_species
+        foe = self.tracker.foe
+        near_end = stick and foe is not None and foe.mon.hp <= 0.10 * foe.mon.build.hp
         # No fast taps from here until the move starts: a tap on the field after the charged tap takes its place
         # in the queue (2026-11-07: Discharge, paid for, tapped four times 0.7 s apart with fast taps between, went
         # off only after the last; most "not taken" throws were this). The loop turns them on again.
@@ -2726,10 +3137,9 @@ class Player:
             self.active, k, move = slot, j, self.team[slot].charged[j]
             self.switching = None
             self.energy_read = self._energy_raw = None
-        point = controls.CHARGED_BUTTONS[k]
         self.clear_of_fast_taps()
         now_rgb = self.phone.frame()[0]
-        if screen.replace_prompt(now_rgb) or screen.shield_prompt(now_rgb):
+        if screen.replace_prompt(now_rgb) or screen.shield_prompt(now_rgb) or screen.countdown(now_rgb):
             # A prompt came up: a tap at the button would land on it (2026-11-08: Bulldoze tapped as Vigoroth
             # fainted chose Jellicent on the replacement prompt, where Jellicent's portrait sits over the button).
             self.log("throw_cancelled", t, move=move.id, why="prompt")
@@ -2738,6 +3148,19 @@ class Player:
             # decided on the one that has gone: the next look (at once, see foe_name_new) decides on the one out
             self.log("throw_cancelled", t, move=move.id, why="their Pokémon changed", now=self.names.species)
             return
+        if verify_paid or (near_end and self.tracker.me.mon.hp < 0.10 * self.tracker.me.mon.build.hp):
+            paid = self.visibly_paid(now_rgb)
+            if not paid or target != self.names.species:
+                self.log("throw_cancelled", t, move=move.id, why="fresh paid button or target lost")
+                return
+            build = self.team[self.active]
+            move = self.hardest(self.view(), build, paid)
+            k = build.charged.index(move)
+            count_only = False
+        point = controls.CHARGED_BUTTONS[k]
+        self.queued = None  # only an actual new tap supersedes a pending one
+        self.urgent_throw_recovery = None
+        self.practised[move.id] = self.practised.get(move.id, 0) + 1
         self.touch(point, f"charged move {k + 1}: {move.name}")
         tapped = last_tap = time.time()
         costs = [m.energy for m in self.team[self.active].charged]
@@ -2755,13 +3178,13 @@ class Player:
         # that (2.9 s at most), and a late one is still watched for and swiped (watch_queued); a tap the count
         # wrongly said was paid for stopped the fast taps for the whole wait (37 times in 13 battles)
         wait = 2.3 if count_only else 3.0
-        off_since = None  # the fight off the screen since (a frame time), with no word of theirs
+        target_missing_at = None
         while time.time() - tapped < (4.0 if paid_seen or floor_paid else wait):  # paid for: it can start 3 s after the tap
             rgb, when = self.phone.next_frame(last, timeout=0.3)
             if when <= last:
                 continue
             last = when
-            if not stick and self.foe_name_new():
+            if self.names.species is not None and self.names.species != target:
                 # Theirs changed while ours waited (the game takes no move during a switch or a faint, so the taps
                 # were not yet taken): no more taps, and fast taps again take the place of any it has. The next look
                 # decides on the one out; a move that goes anyway is watched for and swiped (watch_queued), not
@@ -2769,8 +3192,9 @@ class Player:
                 # after 3 s of taps through Luxray's switch.
                 self.log("throw_dropped", self.now(), move=move.id, why="their Pokémon changed",
                          now=self.names.species, taps=taps_sent, after_tap_s=round(time.time() - tapped, 2))
-                self.queued, self.cue_found = (k, move, tapped, time.time() + 40, self.now()), None
-                self.queued_retapped = True
+                self.queue_throw(k, move, tapped, target, retap=False)
+                if stick:
+                    self.urgent_throw_recovery = (self.active, target, self.now() + 8.0)
                 return
             # The top box is read (0.3 to 0.4 s a read) only once the fight is off the screen, as it is within a
             # tenth of a second of Get Ready!; meanwhile every frame gets the quick looks, so a re-tap is on time.
@@ -2782,9 +3206,9 @@ class Player:
             self.frame_t = bt
             if on:  # their fast moves keep landing while ours waits to start (2026-11-08: two went uncounted)
                 self.fight_frame_t = bt
+                self.read_energy(rgb, when)
                 self.watch_hits(bt, bars)
-                if not stick:
-                    self.names.offer(rgb, bt)  # their name, read in the background: a change drops the move (above)
+                self.names.offer(rgb, bt)  # a new target invalidates even an urgent retry
             if screen.replace_prompt(rgb):  # ours fainted first: the loop answers the prompt
                 self.log("throw_fainted", self.now(), move=move.id)
                 return
@@ -2795,31 +3219,32 @@ class Player:
                 # Theirs goes first; ours still waits and plays when theirs is over (2026-11-07: a Body Slam went
                 # off after Plusle's Discharge, unswiped). The loop watches for its Get Ready!.
                 self.log("throw_beaten", self.now(), move=move.id)
-                self.queued, self.cue_found = (k, move, tapped, time.time() + 40, self.now()), None
-                self.queued_retapped = False
+                self.queue_throw(k, move, tapped, target, retap=True)
+                self.block_attack_controls(bt)
                 return
             if said == "mine":
                 since, started = when, True
                 break
-            # The game does not always say Get Ready! (2026-11-22, Spark's Jolteon: three Leaf Blades with their
-            # buttons paid for went off 2.5 to 3 s after the tap, the camera panning to the sky with no words, and went
-            # unswiped; the minigame screen shows their health bar, so the fight looked on). Both buttons gone and their
-            # bar alone for 0.8 s after a paid-for tap, with no prompt and no word of theirs, is our move.
-            # ours shows their bar alone; theirs keeps both bars up (2026-11-22 recording: Jolteon's Thunder, 2 s of hidden
-            # buttons with both bars, then the shield prompt; our Leaf Blade, only theirs at 0.949 throughout)
-            ours_shown = hidden and "theirs" in bars and "mine" not in bars
-            off_since = None if not ours_shown or said == "theirs" else (off_since or when)
-            if paid_seen and off_since is not None and when - off_since >= 0.8 and time.time() - tapped > 0.5 \
-                    and time.time() - getattr(self, "their_move_seen", -99.0) > THEIR_MOVE_DOUBT_S:
-                since, started = off_since, True
-                self.log("minigame_seen", self.now(), move=move.id, by="buttons gone, their bar alone 0.8 s")
-                break
+            # Hidden buttons and only their bar also occur when ours faints and
+            # a replacement enters (20261127-143104, 193 s). They are not proof
+            # of a minigame. Without Get Ready, require move icons below.
             if time.time() - tapped > 0.3:
                 icon_frames = icon_frames + 1 if minigame_on(rgb, move) else 0
                 if icon_frames >= 2:
                     since, started = when - first_icon_s(move.id), True
                     self.log("minigame_seen", self.now(), move=move.id, by="icons")
                     break
+            if near_end and hidden and "theirs" not in bars:
+                if target_missing_at is None:
+                    target_missing_at = when
+                elif when - target_missing_at >= 0.25:
+                    self.log("throw_dropped", bt, move=move.id, why="target bar and buttons disappeared",
+                             taps=taps_sent)
+                    self.queue_throw(k, move, tapped, target, retap=False)
+                    self.urgent_throw_recovery = (self.active, target, bt + 8.0)
+                    return
+            else:
+                target_missing_at = None
             # A tap on the button is sometimes not taken although the move is paid for (2026-11-07: Bulldoze at
             # 57 energy of 55, Discharge at 49 of 40, both shown by the buttons): tap again while they say so.
             e = screen.my_energy(rgb, costs) if on else None  # only with the fight on the screen
@@ -2829,7 +3254,7 @@ class Player:
             # 1.87 s after the first against 1.26 s. Only on the button drawn: hidden (a close-up, an animation), a
             # tap there would land on the field as a fast move and take the throw's place; and once the game has the
             # move the buttons go, which ends it. 0.2 s apart: touches within 0.1 s of another are dropped.
-            drawn = screen.button_rim(rgb, k) >= 10
+            drawn = on and all(screen.button_rim(rgb, slot) >= 10 for slot in (k, 1 - k))
             # Not on an old frame, and not with ours low or its bar unread: as ours faints the replacement prompt comes
             # up, and its right card is where the right button is (2026-11-22, the owner's first Ultra League battle:
             # a Body Slam retap 0.05 s before the prompt was seen sent in Feraligatr, not the Virizion chosen)
@@ -2850,8 +3275,9 @@ class Player:
                 floor_paid = False
             # It may still go off a moment later (2026-11-07: four of 39 moves had Get Ready! up to half a second
             # after the wait, and went unswiped), or after theirs: the loop watches for it.
-            self.queued, self.cue_found = (k, move, tapped, time.time() + 40, self.now()), None
-            self.queued_retapped = False
+            self.queue_throw(k, move, tapped, target, retap=not near_end)
+            if near_end:
+                self.urgent_throw_recovery = (self.active, target, self.now() + 8.0)
             read = self.energy()
             self.log("throw_not_taken", self.now(), move=move.id, counted=self.tracker.me.mon.energy, count_only=count_only,
                      read=None if read is None else round(read, 1), paid_seen=paid_seen, taps=taps_sent)
@@ -2878,25 +3304,48 @@ class Player:
         hits = [(slot, k) for slot, b in enumerate(self.team) if len(b.charged) > k and b.charged[k].type == kind]
         return hits[0] if len(hits) == 1 else None
 
-    def watch_queued(self, t: float, rgb, when: float, fighting: bool) -> bool:
+    def watch_queued(self, t: float, rgb, when: float, fighting: bool, *, controls_back: bool = False) -> bool:
         """Our move still to start: tapped as theirs came in (it plays when theirs is over), or tapped and not seen
         to start (it can go off just after the wait). Watch the top box for its Get Ready! and swipe it; the box is
         read only while the fight is off the screen (as it is during Get Ready!), at most five times a second, so
         the reading does not hold up the fight. Given up when the fight has been back for 2 s (a move still to go
         goes as soon as it is: 2026-11-07, one waited 20 s behind two Seed Bombs and their shields), when the buttons
         are back showing the move not paid for, or after 40 s. True when its minigame was played."""
-        k, move, tapped, deadline, made = self.queued
+        queued = self.queued
+        k, move, tapped, deadline, made = queued
+        if getattr(self, "queued_matchup", (self.active, self.names.species)) != (self.active, self.names.species):
+            self.queued_retapped = True  # watch for an already accepted move, but never retap it at a new target
+            if self.queued_retry_at is None:
+                self.queued_after_attack = False
         e = self.energy()
         # A move still to go would have gone within a couple of seconds of the fight being back (since this watch
         # began) with it paid for.
         # back: the fight with its buttons up (in our minigame the header and our bar stay up, the buttons do not)
         back = self.fight_since is not None and t - max(self.fight_since, made) > 2.0 and t - self.button_seen_t < 0.5
-        if time.time() > deadline or back or (e is not None and self.energy_read[1] > tapped + 1.0 and e < move.energy - 5):
+        after_attack = self.queued_after_attack
+        if controls_back and after_attack and self.queued_controls_at is None:
+            self.queued_controls_at = t
+        if after_attack:
+            # Once the controls disappear after a tap, give the cue reader time
+            # to confirm a minigame whose first frame may arrive late.
+            limit = 5.0 if self.queued_retapped and not controls_back else 2.5
+            back = self.queued_controls_at is not None and t - self.queued_controls_at > limit
+        short = not after_attack and e is not None and self.energy_read[1] > tapped + 1.0 and e < move.energy - 5
+        if time.time() > deadline or back or short:
             self.log("queued_dropped", t, move=move.id, read=None if e is None else round(e, 1))
             self.queued = None
             return False
-        if (fighting and not self.queued_retapped and self.fight_since is not None
-                and t - max(self.fight_since, made) > 1.0 and (e is None or e >= move.energy)):
+        if self.cue_found is not None and time.time() - self.cue_found[1] > 1.5:
+            self.cue_found = None
+        if (after_attack and controls_back and not self.queued_retapped and self.cue_found is None
+                and time.time() - when < 0.15 and k in self.visibly_paid(rgb)):
+            self.queued_retapped = True
+            self.queued_controls_at = self.queued_retry_at = t
+            self.touch(controls.CHARGED_BUTTONS[k], f"charged move {k + 1} again (controls back): {move.name}")
+            return False
+        if (not after_attack and fighting and not self.queued_retapped and self.fight_since is not None
+                and t - max(self.fight_since, made) > 1.0 and (e is None or e >= move.energy)
+                and all(screen.button_rim(rgb, slot) >= 10 for slot in (0, 1))):
             # Theirs is over and ours has not gone: tap it again (2026-11-08, 231958: Discharge, beaten by their
             # Surf, waited 3.9 s with no fast taps after it, and went 1 s after the next tap)
             self.queued_retapped = True
@@ -2904,22 +3353,17 @@ class Player:
         if time.time() - self.queued_checked < 0.2:
             return False
         found = self.cue_found  # Get Ready! read on the thread below, from a frame with the fight off
-        if found is not None and time.time() - found[1] <= 1.5:
+        check_icons = (fighting or (after_attack and self.queued_retapped and self.attack_controls_blocked_at is None))
+        if found is None and check_icons and t - self.button_seen_t >= 0.3:
+            self.queued_icons = self.queued_icons + 1 if minigame_on(rgb, move) else 0
+        self.queued_checked = time.time()
+        if found is not None:
             when = found[0]
             self.cue_found = None
-        elif fighting:
-            # the minigame can start with the header and our bar up and no Get Ready!: its icons say so
-            if t - self.button_seen_t < 0.3:
-                return False
-            self.queued_checked = time.time()
-            self.queued_icons = getattr(self, "queued_icons", 0) + 1 if minigame_on(rgb, move) else 0
-            if self.queued_icons < 2:
-                return False
-            self.queued_icons = 0
+        elif self.queued_icons >= 2:
             when = when - first_icon_s(move.id)
             self.log("minigame_seen", t, move=move.id, by="icons", queued=True)
-        else:
-            self.queued_checked = time.time()
+        elif not fighting:
             # Read on its own thread (0.3 to 0.5 s a read): on the loop it held up the frames, and with the fight
             # taken up only after three frames running, the fast taps came back 1.6 s after the fight did
             # (2026-11-09: after their Thunder Punch, and after a throw the game was slow to start)
@@ -2929,7 +3373,7 @@ class Player:
 
                 def read():
                     try:
-                        if screen.cue(self.names.ocr, frame) == "mine":
+                        if screen.cue(self.names.ocr, frame) == "mine" and self.queued is queued:
                             self.cue_found = (at, time.time())
                     except Exception:  # noqa: BLE001
                         pass
@@ -2937,7 +3381,10 @@ class Player:
                         self.cue_busy = False
                 threading.Thread(target=read, daemon=True).start()
             return False
+        else:
+            return False
         self.queued = None
+        self.urgent_throw_recovery = None
         self.pending_mine = k
         self.my_throw_at = time.time()
         self.log("throw_started", self.now(), move=move.id, after_tap_s=round(when - tapped, 2), queued=True)
@@ -2952,6 +3399,10 @@ class Player:
             self.names_seen = self._names_raw = None  # the names read before the move no longer hold
             self._floors().pop(self.active, None)  # nor what they showed paid for: the move spent it
             self.names_blocked_until = time.time() + 1.5  # its attack plays now, over the buttons
+            # A queued minigame can start while the incoming attack is still
+            # blocking controls. Our animation needs its own watchdog window.
+            self.attack_controls_blocked_at = None
+            self.block_attack_controls(self.now(), minimum=0.0)
 
     def _minigame(self, k: int, move, since: float) -> None:
         self.tapping = False
@@ -2995,6 +3446,12 @@ class Player:
         self.off_time += max(0.0, now_t - (self.frame_t if self.frame_t is not None else now_t))
         self.frame_t = now_t
         self.fight_frames = 0
+
+    def pause_clock(self, t: float) -> None:
+        """An explicit prompt/countdown cannot generate fast-move energy between looks."""
+        if self.frame_t is not None:
+            self.off_time += max(0., t - self.frame_t)
+        self.frame_t = t
 
     def on_shield_prompt(self, t: float, look) -> None:
         if self.prompt_answered and time.time() - self.prompt_seen > 1.5:
@@ -3089,10 +3546,10 @@ class Player:
                 seen = {"error": str(error)}
         self.log("shield_prompt", t, shield=shield, foe_energy=(self.tracker.foe.lo, self.tracker.foe.hi) if self.tracker.foe else None,
                  view=seen, foe_hi=self.tracker.foe.hi if self.tracker.foe else None, counted=counted,
-                 engine=engine_said, last=last, my_left_seen=my_left_seen, replacements=self.replacements)
+                 engine=engine_said, evidence=bool(getattr(self.engine, "last_shield_evidence", False)), last=last, my_left_seen=my_left_seen, replacements=self.replacements)
         self.prompt_shield, self.prompt_tapped = shield, time.time()
         self.prompt_first = self.prompt_tapped  # answers are tapped again for 5 s at most
-        if shield:
+        if shield and not getattr(self.phone, "replays_recording", False):
             self.tracker.my_shield_used()  # the header counts it seconds later
         self.touch(SHIELD_YES if shield else SHIELD_NO, "shield" if shield else "no shield")
 
@@ -3273,6 +3730,7 @@ def main() -> None:
     ap.add_argument("--team", default=str(ROOT / "data" / "alt_team.json"))
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--start-tap", type=float, nargs=2)
+    ap.add_argument("--stop-file", type=Path, help="suppress matchmaking taps after the controller requests a stop")
     ap.add_argument("--frames")
     ap.add_argument("--max-actions", type=int, default=1500)
     ap.add_argument("--practise", nargs="*", default=[], help="training only: move ids thrown in place of the engine's")
@@ -3286,6 +3744,8 @@ def main() -> None:
     ap.add_argument("--cp", type=int, default=1500, choices=(1500, 2500), help="the league's CP cap: 1500 Great, 2500 Ultra")
     ap.add_argument("--standing", help="rank and rating read just before, as JSON")
     a = ap.parse_args()
+    if a.live and engine_settings(_os.environ.get("POGO_ENGINE", LIVE_ENGINE)).get("charge_plans"):
+        ap.error("charge plans are available for offline evaluation only")
     gd = GameData(league=a.cp)  # the engine's opponents and the guessed movesets are the league's
     team = load_team(gd, Path(a.team))
     stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -3297,6 +3757,7 @@ def main() -> None:
     phone = Android(serial=a.serial, dry_run=not a.live, max_actions=a.max_actions, record=record)
     phone.start()
     player = Player(phone, gd, team, a.live, log, Path(a.frames) if a.frames else None)
+    player.stop_file = a.stop_file
     player.practise = set(a.practise)
     player.stay = a.stay
     commit, dirty, version_error = bot_version()
@@ -3310,10 +3771,14 @@ def main() -> None:
         player.switch_wanted = player.open_with = next(j for j, b in enumerate(team) if b.species_id == a.open_with)
     log("team", 0.0, team=[(b.species_id, b.fast.id, [m.id for m in b.charged], b.cp) for b in team])
     try:
-        if a.start_tap:
-            player.touch(tuple(a.start_tap), "start")
-            player.start_point, player.start_tapped, player.start_retaps = tuple(a.start_tap), time.time(), 0
-        result = player.run()
+        result = None
+        if a.start_tap and not player.match_start_allowed():
+            log("start_cancelled", player.now(), why="stop requested")
+        else:
+            if a.start_tap:
+                player.touch(tuple(a.start_tap), "start")
+                player.start_point, player.start_tapped, player.start_retaps = tuple(a.start_tap), time.time(), 0
+            result = player.run()
         log("end", player.now(), result=result, foes=player.tracker.order)
         print(json.dumps({"result": result, "opponents": player.tracker.order, "log": str(log.path),
                           "touches": phone.actions}))

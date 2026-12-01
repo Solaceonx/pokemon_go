@@ -15,10 +15,12 @@ reviewed at this version is skipped, so a run can stop and go on. How a decision
   moments either side held energy are not scored yet (we cannot see the opponent's holds).
 - Each choice is played to the end `--playouts` times, both sides the trained bot with habits varied in each battle
   (as pogo.lineup.win_chance), the same dice and habits for every choice: win 1, draw 0.5. A choice "gave up" the
-  best choice's win chance minus its own, counted only beyond the 95% margin of that paired difference.
+  best choice's win chance minus its own. Paired, simultaneous bounded-sample intervals account for
+  choosing the best of several noisy alternatives; they do not cover state or simulator error.
 - Accuracy per decision is the chess-site curve on the win chance given up (0 lost = 100; 10 points = 62; 20 = 39):
   103.1668 exp(-0.04354 lost) - 3.1669, between 0 and 100; a side's accuracy is the mean over its decisions.
-  Inaccuracy 5 to 10 points given up, mistake 10 to 20, blunder 20 or more.
+  Inaccuracy 5 to 10 points given up, mistake 10 to 20, blunder 20 or more, confirmed only by the lower
+  confidence bound. Scores are provisional; a wide interval is not evidence of perfect play.
 Standard library and numpy (the bot's networks).
 """
 from __future__ import annotations
@@ -37,7 +39,9 @@ from pathlib import Path
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "scripts" / "live"))
-VERSION = 1
+from pogo.ratings import regret_summary
+
+VERSION = 3
 LOGS = ROOT / "runs" / "live"
 _w: dict = {}
 
@@ -231,9 +235,17 @@ def _playout(job: tuple) -> float:
     from pogo.learner import Learner
     rec, side, kind, option, extra, seed, teams, builds = job
     view = _w["LoggedView"](_w["gd"], rec)
+    from pogo.battle import CHARGED
+    actor = view.me.mon if side == "mine" else view.foe
+    move_id = actor.build.charged[CHARGED.index(option)].id if kind == "throw" and option in CHARGED else None
     for m in [view.foe] + list(view.foe_shown):
         if m.build.species_id in builds:
             m.build = builds[m.build.species_id]
+    if move_id is not None:
+        ids = [m.id for m in actor.build.charged]
+        if move_id not in ids:
+            return float("nan")
+        option = CHARGED[ids.index(move_id)]
     rng = random.Random(seed)
     pool, q = _w["pool"], _w["q"]
     agents = [Learner(q=q, margin=rng.choice((0.02, 0.05)), **varied_settings(rng, pool)) for _ in range(2)]
@@ -258,18 +270,30 @@ def _playout(job: tuple) -> float:
     if kind == "shield":
         if not land(battle, 1 - s, extra["move"], extra.get("energy"), bool(option)):
             return float("nan")
-    for i in (0, 1):  # a knock-out from the landed throw: the next one comes in
-        side_i = battle.sides[i]
-        if battle.winner is None and side_i.mon.hp <= 0:
-            if not side_i.bench():
-                battle.winner = 1 - i
-            else:
-                side_i.active = side_i.bench()[0]
-                if side_i.active not in side_i.shown:
-                    side_i.shown.append(side_i.active)
+        settle_shield(battle)
     if battle.winner is None:
         battle.run()
     return 1.0 if battle.winner == s else 0.5 if battle.winner == DRAW else 0.0
+
+
+def settle_shield(battle):
+    """Advance the landed charge and resolve faints as Battle.step does."""
+    from pogo.battle import CHARGED_TURNS, DRAW
+    elapsed = 1 + CHARGED_TURNS
+    battle.turn += elapsed
+    for side in battle.sides:
+        side.busy = 0
+        side.switch_wait = max(0, side.switch_wait - elapsed)
+    out = [i for i, side in enumerate(battle.sides) if side.left() == 0]
+    if out:
+        battle.winner = DRAW if len(out) == 2 else 1 - out[0]
+        return
+    picks = [(i, battle.agents[i].replace(battle.views[i]))
+             for i, side in enumerate(battle.sides) if side.mon.hp <= 0]
+    for i, slot in picks:
+        if slot not in battle.sides[i].bench():
+            raise ValueError("illegal review replacement")
+        battle._enter(i, slot)
 
 
 def name(option) -> str:
@@ -298,16 +322,20 @@ def review(stamp: str, playouts: int, rec: dict) -> dict | None:
     teams = [(1.0, tuple(order))] if len(order) == 3 else None
     LoggedView = _w["LoggedView"]
     out = []
-    for i, (t, side, kind, row, chosen, extra) in enumerate(decisions(rows, rec)):
+    candidates = decisions(rows, rec)
+    skipped = 0
+    for i, (t, side, kind, row, chosen, extra) in enumerate(candidates):
         view = LoggedView(_w["gd"], row["view"])
         opts, made = options(view, side, kind, chosen, extra)
         if len(opts) < 2 or made not in opts:
+            skipped += 1
             continue
         wins = {}
         for k, o in enumerate(opts):
             wins[k] = [playout((row["view"], side, kind, o, extra, 9_000_000 + i * 1000 + s, teams, builds))
                        for s in range(playouts)]
         if any(any(math.isnan(x) for x in w) for w in wins.values()):
+            skipped += 1
             continue
         mean = {k: sum(w) / playouts for k, w in wins.items()}
         c = opts.index(made)
@@ -315,21 +343,36 @@ def review(stamp: str, playouts: int, rec: dict) -> dict | None:
         diff = [a - b for a, b in zip(wins[best], wins[c])]
         md = sum(diff) / playouts
         sd = math.sqrt(sum((x - md) ** 2 for x in diff) / max(1, playouts - 1))
-        lost = 100 * md if best != c and md > 1.96 * sd / math.sqrt(playouts) else 0.0
+        uncertainty = regret_summary(wins, c)
+        lost = uncertainty["point"]
+        evidence = grade(uncertainty["low"]) or ("uncertain" if uncertainty["high"] >= 5 else "")
         names = {k: label(view, side, o) for k, o in enumerate(opts)}
         out.append({"t": round(t, 1), "side": side, "kind": kind, "chosen": names[c], "best": names[best],
                     "win": {names[k]: round(100 * m) for k, m in mean.items()}, "lost": round(lost, 1),
-                    "accuracy": round(accuracy(lost), 1), "grade": grade(lost)})
+                    "raw_loss": round(100 * md, 1), "paired_margin": round(196 * sd / math.sqrt(playouts), 1),
+                    "accuracy": round(accuracy(lost), 1), "grade": evidence,
+                    "loss_interval": [round(uncertainty["low"], 1), round(uncertainty["high"], 1)],
+                    "accuracy_interval": [round(accuracy(uncertainty["high"]), 1), round(accuracy(uncertainty["low"]), 1)],
+                    "confidence": uncertainty["confidence"], "provisional": True})
     sides = {}
     for side in ("mine", "theirs"):
         ds = [d for d in out if d["side"] == side]
         worst = max(ds, key=lambda d: d["lost"], default=None)
         sides[side] = {"accuracy": round(sum(d["accuracy"] for d in ds) / len(ds), 1) if ds else None,
+                       "provisional": True, "uncertain_decisions": sum(d["grade"] == "uncertain" for d in ds),
                        "decisions": len(ds), **{g: sum(d["grade"] == g for d in ds) for g in ("inaccuracy", "mistake", "blunder")},
                        "worst": worst if worst and worst["lost"] > 0 else None}
     end = next(r for r in rows if r["kind"] == "end")
     return {"version": VERSION, "stamp": stamp, "playouts": playouts, "result": end.get("result"),
-            "sides": sides, "decisions": out}
+            "sides": sides, "decisions": out,
+            "coverage": {"candidates": len(candidates), "scored": len(out), "skipped": skipped},
+            "method": "hindsight simulated decision score; not validated playing accuracy",
+            "limitations": ["Tracked states may be wrong", "Uses later-revealed teams and moves",
+                            "Holds, replacements, missed inputs and unextracted decisions are not scored",
+                            "No significant measured loss does not prove an optimal decision",
+                            "Intervals cover Monte Carlo error per decision, not model or state error",
+                            "Match averages are provisional; intervals are not simultaneous across the whole match",
+                            "The best-alternative point estimate can be optimistic; use the interval for mistake labels"]}
 
 
 def label(view, side: str, option) -> str:

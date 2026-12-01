@@ -41,7 +41,8 @@ class WaitForTheKnockOut(unittest.TestCase):
         self.p.tracker = NS(foe=NS(mon=Mon(kg, hp=102), hi=43))
 
     def ask(self, shields):
-        view = NS(me=NS(mon=Mon(self.cl, hp=56, energy=55), shields=shields))
+        view = NS(me=NS(mon=Mon(self.cl, hp=56, energy=55), shields=shields),
+                  foe=self.p.tracker.foe.mon, foe_busy=0)
         return self.p.better_soon(1.0, view, self.cl, 55, [0], 56 / self.cl.hp)
 
     def test_waits_with_a_shield(self):

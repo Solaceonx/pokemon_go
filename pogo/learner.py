@@ -272,7 +272,8 @@ class Learner(Planner):
     def __init__(self, policy: Policy | None = None, log: list | None = None, greedy: bool = False,
                  q: QNet | None = None, margin: float = 0.03, mid_swap: bool = True, wide: bool | None = None,
                  forms: bool | None = None, respect_hold: bool = False, respect_timing: bool = False,
-                 shield_margin: float | None = None, shield_toward: bool = False,
+                 shield_margin: float | None = None, shield_toward: bool = False, shield_evidence: bool = False, shield_uncertain: bool = False,
+                 shield_nonlethal_odds: bool = False,
                  people_shield: str | None = None, people_add: float | None = None, ko_wait: bool = False,
                  finish_safe: bool = False, bait_mix: float | None = None,
                  shield_two: float | None = None, shield_one: float | None = None,
@@ -312,6 +313,10 @@ class Learner(Planner):
         self.q = q  # with a QNet, shields and throws go to the option it rates best
         self.margin = margin  # ... but only when that beats the Planner's pick by this much
         self.shield_margin = margin if shield_margin is None else shield_margin
+        self.shield_evidence = shield_evidence
+        self.shield_uncertain = shield_uncertain
+        self.shield_nonlethal_odds = shield_nonlethal_odds
+        self.last_shield_evidence = False
         self.shield_toward = shield_toward  # the shield head may add a shield, but never overrule one
         self.mid_swap = mid_swap
         self.departed = 0  # how often it overruled the Planner
@@ -350,6 +355,18 @@ class Learner(Planner):
             self._outlooks[key] = duel(mon, foe, me.shields, view.foe_shields, coming_in=slot != me.active)
         return self._outlooks[key]
 
+    def decision_features(self, view, advice, foe_energy=None):
+        x = describe(self, view, foe_energy) + [float(advice == k) for k in range(3)]
+        if self.wide:
+            x += known_foes(view)
+        if self.forms:
+            x += form_state(view)
+        # Experimental tracked-state models also appear in search continuation pilots.
+        if self.q is not None and self.q._extra == 8:
+            from .uncertain import uncertainty_features
+            x += uncertainty_features(view)
+        return x
+
     def _decide(self, head: str, view: View, mask: tuple, planner_choice, foe_energy: int | None = None) -> int:
         # The Planner's own pick is one of the inputs, so the networks start out able to copy
         # it exactly and training only has to learn when to do something else.
@@ -358,11 +375,7 @@ class Learner(Planner):
         advice = planner_choice()
         if self.policy is None and self.q is None and self.log is None:
             return advice
-        x = describe(self, view, foe_energy) + [float(advice == k) for k in range(3)]
-        if self.wide:
-            x += known_foes(view)
-        if self.forms:
-            x += form_state(view)
+        x = self.decision_features(view, advice, foe_energy)
         if self.q is not None and head in self.q.params:
             v = self.q.values(head, x[:self.q.params[head][0].shape[0]])  # an older, narrower model reads the first part
             if head == "throw":  # holding is worth whatever the best length of hold is worth
@@ -384,14 +397,159 @@ class Learner(Planner):
         return choice
 
     def shield(self, view: View, foe_energy: int) -> bool:
+        self.last_shield_evidence = False
         if view.me.left() == 1:  # never part of the networks' training: the rulebook decides (Planner.last_always)
             return True if self.last_always else bool(Planner.shield(self, view, foe_energy))
         if self.people is not None and self.people_add is None:
             return self.people(view)
         if self.people is not None and self.people.probability(view) >= self.people_add:
             return True
-        return bool(self._decide("shield", view, (True, True),
-                                 lambda: int(Planner.shield(self, view, foe_energy)), foe_energy))
+        forced = "shield" in self.forced
+        choice = bool(self._decide("shield", view, (True, True),
+                                  lambda: int(Planner.shield(self, view, foe_energy)), foe_energy))
+        if (not forced and self.shield_evidence and self.shield_uncertain and not self.odds
+                and self.shields == "lookahead" and self._shield_last_active(view, foe_energy)):
+            self.last_shield_evidence = True
+            return True
+        if (choice and not forced and self.shield_nonlethal_odds and not self.odds
+                and self.shields == "lookahead" and view.me.shields == 2
+                and getattr(view, "foe_energy_odds", None)):
+            energy_odds = view.foe_energy_odds
+            ceiling = max(foe_energy, max(energy_odds))
+            threats = [move for move, probability in getattr(view, "foe_move_odds", ())
+                       if probability > 0 and move.energy <= ceiling]
+            if threats and all(damage(view.foe, move, view.me.mon) < view.me.mon.hp for move in threats):
+                evidence = self.clone()
+                evidence.odds = True
+                if not evidence.shield(view, foe_energy) or not evidence._shield_at_lower_energy(
+                        view, foe_energy, threats, energy_odds):
+                    self.last_shield_evidence = True
+                    return False
+        if (not choice and not forced and self.shield_evidence and not self.odds
+                and self.shields == "lookahead" and view.me.shields > 0
+                and getattr(view, "foe_energy_odds", None)
+                and any(move.energy <= foe_energy and self._shield_risk(view, move, p)
+                        for move, p in getattr(view, "foe_move_odds", []))):
+            # Reconsider a refusal with evidence the narrow network does not see.
+            # Retain existing shields. The opt-in uncertain path lets the weighted policy
+            # evaluate lethal moves outside the guessed pair, rather than treating guesses as fact.
+            # A private clone keeps this second opinion out of concurrent searches.
+            evidence = self.clone()
+            evidence.shield_evidence, evidence.odds = False, True
+            self.last_shield_evidence = bool(evidence.shield(view, foe_energy))
+            if not self.last_shield_evidence and self.shield_uncertain:
+                self.last_shield_evidence = (evidence._shield_energy_average(view) > 0
+                                             or evidence._shield_confirmed_ko_risk(view, foe_energy))
+            return self.last_shield_evidence
+        return choice
+
+    def _shield_last_active(self, view: View, foe_energy: int) -> bool:
+        """Value the two shields on the last active Pokémon that can fight."""
+        me, foe = view.me, view.foe
+        if me.shields != 2 or me.mon.hp <= 1 or view.foe_left != 1 or sum(m.hp > 0 for m in view.foe_shown) != 1:
+            return False
+        if not getattr(view, "foe_energy_odds", None):
+            return False
+        for slot in me.bench():
+            mon = me.team[slot]
+            if (mon.hp > 2 * damage(foe, foe.build.fast, mon)
+                    or any(mon.energy >= move.energy for move in mon.build.charged)):
+                return False
+
+        weighted_gain = total = 0.
+        for move, weight in self._shield_move_weights(view):
+            if weight <= 0 or move.energy > foe_energy:
+                continue
+            hit, opponent = self._hit_state(view, move, False)
+            shielded, shielded_opponent = self._hit_state(view, move, True)
+            opponent.energy = shielded_opponent.energy = max(0, opponent.energy)
+            take = (duel(hit, opponent, me.shields, view.foe_shields) if hit.hp > 0
+                    else -opponent.hp / opponent.build.hp)
+            protect = duel(shielded, shielded_opponent, me.shields - 1, view.foe_shields)
+            weighted_gain += weight * (protect - take)
+            total += weight
+        # Require a clear increase in remaining health share in the one-on-one.
+        # The duel is a tactical second opinion, so small gains leave the team policy in charge.
+        return total > 0 and weighted_gain > .10 * total
+
+    def _shield_move_weights(self, view: View) -> list:
+        energy = view.foe_energy_odds
+        return [(move, p * sum(q for e, q in energy.items() if e >= move.energy))
+                for move, p in getattr(view, "foe_move_odds", ())]
+
+    def _shield_risk(self, view: View, move, probability: float) -> bool:
+        mon, foe = view.me.mon, view.foe
+        hit = damage(foe, move, mon)
+        if not self.shield_uncertain:
+            return probability >= 1.0 and hit >= mon.hp
+        follow_up = damage(foe, foe.build.fast, mon)
+        # A one-hit survivor may already be lost to bar error or the first fast move.
+        # With two shields, also check a confirmed move that would leave a deep red bar.
+        return probability > 0 and (hit + follow_up >= mon.hp or
+                                     (probability >= 1.0 and view.me.shields == 2 and 3 * hit >= 2 * mon.hp))
+
+    def _shield_confirmed_ko_risk(self, view: View, foe_energy: int) -> bool:
+        """With both shields, protect against a seen near-KO when shielding that hit pays off."""
+        if view.me.shields != 2:
+            return False
+        mon, foe = view.me.mon, view.foe
+        # The live bar is rounded, and the opponent can land a fast move on resumption.
+        remaining = mon.hp - damage(foe, foe.build.fast, mon) - 1
+        for move, probability in view.foe_move_odds:
+            if probability < 1 or move.energy > foe_energy or damage(foe, move, mon) < remaining:
+                continue
+            payable = sum(p for energy, p in view.foe_energy_odds.items() if energy >= move.energy)
+            if payable >= .5 and self._after_hit(view, move, True, 2) > self._after_hit(view, move, False, 2):
+                return True
+        return False
+
+    def _shield_at_lower_energy(self, view, foe_energy, threats, energy_odds) -> bool:
+        """Spend a shield on a survivable hit only if the advice survives a nearby count."""
+        current = view.foe.energy
+        first_cost = max(move.energy for move in threats)
+        lower = max((e for e, p in energy_odds.items()
+                     if p > 0 and first_cost <= e < current and current - e <= view.foe.build.fast.energy_gain),
+                    default=None)
+        if lower is None:
+            return True
+
+        class LowerEnergyView:
+            def __init__(self, original):
+                self.original = original
+                self.foe = original.foe.copy()
+                self.foe.energy = lower
+                self.foe_shown = [self.foe if mon is original.foe else mon for mon in original.foe_shown]
+
+            def __getattr__(self, key):
+                return getattr(self.original, key)
+
+        return bool(self.shield(LowerEnergyView(view), foe_energy))
+
+    def _shield_energy_average(self, view) -> float:
+        """Average the existing weighted rollout over one fast move of own-energy error.
+
+        Button fills and a landing fast move can differ by that much. A single
+        exact energy creates discrete rollout jumps; compare expected scores,
+        not a vote of actions. Copy our side so concurrent searches see no edits.
+        """
+        class EnergyView:
+            def __init__(self, original):
+                self.original, self.me = original, original.me.copy()
+            def __getattr__(self, key):
+                return getattr(self.original, key)
+        sample = EnergyView(view)
+        weights = self._shield_move_weights(view)
+        total = sum(w for _, w in weights)
+        if total <= 0:
+            return 0.
+        energy, step = view.me.mon.energy, view.me.mon.build.fast.energy_gain
+        values = []
+        for e in sorted({max(0, min(100, energy + d)) for d in (-step, 0, step)}):
+            sample.me.mon.energy = e
+            values.append(sum(w * (self._after_hit(sample, move, True, sample.me.shields)
+                                   - self._after_hit(sample, move, False, sample.me.shields))
+                              for move, w in weights if w > .02 * total) / total)
+        return sum(values) / len(values)
 
     def _pick_move(self, view: View) -> int:
         return self._bait_action(view, self._choose_move(view))

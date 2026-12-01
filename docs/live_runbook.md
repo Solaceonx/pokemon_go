@@ -45,6 +45,10 @@ Below, `PY` is the venv's python and `SC` the scrcpy folder; run from the worktr
   `POGO_SCRCPY_DIR=$SC nice $PY scripts/live/run_gbl.py --serial ZY22JPBNMW --max-battles 5 --wins 5 --cp 1500
   --account third --party-key main --media <folder for recordings> > <log> 2>&1`. Ultra League: `--cp 2500` and the
   account's UL party key; the parties are in `data/accounts/<account>.json`.
+- **Stop after the current match:** press Ctrl+C in the runner's terminal or create the file reported in its
+  `stop_control` entry. Wait for `done`. The player continues through the result once matchmaking has been
+  submitted. The controller blocks further queue taps. The runner defaults to one battle, and `--max-battles 5`
+  explicitly enables a full set.
 - **Team Leader training** (no rating at stake): `scripts/live/train_loop.py --serial ZY22JPBNMW --battles 3
   --account third --party-key main --media <folder>`; add `--practise EARTHQUAKE --stay` to throw one move again and
   again (to test a minigame stroke).
