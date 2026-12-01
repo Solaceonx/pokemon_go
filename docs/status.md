@@ -7183,7 +7183,7 @@ above, and the trained bot blind):
   the count, shields ignored)? Yes, 264: throwing is worth +4.6 ± 3.4 / +5.8 ± 3.1 / +5.6 ± 2.9. **No, 197 (43%): -3.2 ± 2.5 /
   -1.1 ± 2.2 / -2.5 ± 2.1.**
 - **The engine changing its mind** (throw, then a fast move at a later look, nothing new between): 176 of 769 spells it said
-  throw in. Their charged move came first in 38% of those against 20% of the ones it stuck to (44% and 22% in the newest
+  throw in. Their charged move came first in 38% of those against 20% of the ones it stuck to (48% and 22% in the newest
   24). The change itself is a toss-up (throw minus fast +1.4 ± 2.2 / +0.8 ± 2.4 / +1.3 ± 2.1, 197 states, some of them
   low-health throws). The 38% against 20% is not all the change's doing: slower throws are exposed for longer.
 - **Throws into a Pokémon under 30% health and two fast moves or more short of any charged move**: 29 (0.18 a battle), 17 of
