@@ -1156,6 +1156,7 @@ class Player:
             if look.replace_prompt and (self.replace_run < 2 or t - self.replace_since < 0.3):
                 continue
             if look.replace_prompt:
+                self.attack_controls_blocked_at = None  # the one coming in fights at once (fight_seen_again)
                 self.tapping = False
                 self.armed = None
                 self.fight_frames = 0
@@ -1187,7 +1188,7 @@ class Player:
                 # The move banner can overlap frames classified as fighting or a queued action.
                 self.read_used(t, rgb)
             if self.attack_controls_blocked_at is not None:
-                if not self.attack_controls_returned(t, look, rgb):
+                if not self.attack_controls_returned(t, look, rgb) and not self.fight_seen_again(t, look):
                     self.pause_clock(t)
                     self.tapping = False
                     self.read_used(t, rgb)
@@ -3134,6 +3135,7 @@ class Player:
 
     def block_attack_controls(self, t: float, *, minimum: float = 3.0) -> None:
         self.tapping = False
+        self.seen_again = 0
         if self.attack_controls_blocked_at is None:
             self.attack_controls_blocked_at = t
             if self.queued is not None and (not self.queued_retapped or self.queued_after_attack):
@@ -3157,6 +3159,24 @@ class Player:
             self.log("attack_controls_timeout", t)
             return True
         return False
+
+    def fight_seen_again(self, t: float, look) -> bool:
+        """The fast taps go on as soon as the fight is back on screen: the header with both bars, or with a button drawn,
+        three frames running (a charged move's close-ups show a lone bar and no button). The two buttons' outlines alone
+        decided it from 2026-11-28 10:38; on a dark arena the empty ones do not show, and in 20261201-015042 the taps
+        came back 11 s after our throw, 12 s after a replacement and 3 s after their moves, at 12 s timeouts, where
+        every day before it was 0.1 s (the owner: "you're not even tapping!"). Charged taps and the queued re-tap still
+        wait for the buttons, and the turn clock for their_move_until: a fast tap into an animation does nothing."""
+        buttons = bool(look.buttons) and any(look.buttons[k]["present"] for k in ("left", "right"))
+        seen = look.header and (len(look.bars) == 2 or buttons)
+        self.seen_again = getattr(self, "seen_again", 0) + 1 if seen and t >= self.attack_controls_not_before else 0
+        if self.seen_again < 3:
+            return False
+        self.seen_again = 0
+        self.attack_controls_blocked_at = None
+        self.controls_resumed_at = t
+        self.log("attack_controls_back", t, by="fight")
+        return True
 
     def queue_throw(self, k, move, tapped, target, *, retap: bool) -> None:
         self.queued = (k, move, tapped, time.time() + 40, self.now())

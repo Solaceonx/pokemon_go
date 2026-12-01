@@ -7202,3 +7202,24 @@ of mind to a fast move, in the same matchup, with no charged move since, still p
 139 s no longer goes on the low-health rule; 9 looks kept a throw the engine had dropped. First live
 check: `.session_scratch/2026-11-27_third/stalls.py` and `faults.py` against the numbers of 2026-11-27 (training first),
 since the last throw change (0ad7b343) made live taps stall three times as much.
+
+## The taps stopped after every charged move: the two-button gate (2026-12-01)
+
+Third account, Mega Catch Cup, one ranked battle on f974777a: 20261201-015042, loss to Greninja / Skeledirge / Galarian
+Stunfisk. The owner, watching: "you're not even tapping!". Seconds to the next fast tap after our minigame / their move
+named / a replacement, median: 0.1 to 0.2 / 0.1 to 0.2 / 1.0 on every day from 11-24 to 11-28 09:18; 2.5 / 2.7 / 1.0 in the
+three battles of 11-28 from 10:20; **11.3 / 3.1 / 12.0 in this one**, three 12 s timeouts, 1.24 fast taps a second against 2.5
+to 3.4. Cause: the control lock added 2026-11-28 10:38 ("Charged-animation taps") held the fast taps until both charge
+buttons' outlines read, and on a dark arena empty buttons do not. The bot was blind meanwhile too: at 113 s it believed
+Skeledirge on 1 HP (Greninja's, from before) and did not shield Flamethrower on Snorlax. It went live untested and was
+missed in the audit of 2026-11-30: `stalls.py` counts only the taps around charged taps not taken.
+
+**Fixed:** the fast taps go on once the header and both bars, or a button, show on three frames running
+(`Player.fight_seen_again`; a replacement clears the lock). Charged taps and queued re-taps still wait for the buttons.
+Replayed on the same recording: 385 fast taps (live 204; 07ff7371 453, the rest of its taps falling in animations), back 0.9 s
+after the replacement, and at 43.2 s where the controls fade in at 43.1 s. `tests/test_fight_seen_again.py`; 695 tests, PvPoke
+108 of 108. **After any change to the player, compare the taps with `.session_scratch/2026-12-01_third/taprate.py`.**
+
+Also seen: at 71 s the engine's start-of-matchup question switched Clodsire (212 of 213 HP) out of Skeledirge for Snorlax; the
+owner: "clodsire is a perfectly good matchup". Staying 31% v 10%, 14% v 10%, 8% v 5% (bot and rulebook with hindsight, bot
+blind). Not changed (task 54's check would have stopped it only with hindsight).
