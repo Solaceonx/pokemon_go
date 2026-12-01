@@ -142,10 +142,11 @@ SHIELD_RULES = _os.environ.get("POGO_SHIELD_RULES") == "1"
 SETTLE_S = 1.0  # the low-health rules wait this long after a change of who is out (settled_out)
 DEBUG_ACTIVE = _os.environ.get("POGO_DEBUG_ACTIVE") == "1"  # log what check_active sees (replays)
 LIVE_ENGINE = "judge=turn,horizon=40,shield_evidence=1,shield_uncertain=1,shield_nonlethal_odds=1"
-# The opening switch is played out against staying, in a thread, while the game takes no switch yet (Player.check_opening):
-# not made when staying wins this much more of the battles; off unless POGO_OPENING_CHECK=0.05. docs/status.md, 2026-12-01
-OPENING_CHECK = float(_os.environ.get("POGO_OPENING_CHECK", "0"))
-OPENING_CHECK_N, OPENING_CHECK_MS, OPENING_UNTIL = 40, 1200, 8.0
+# The opening switch is played out against staying, in processes of their own, while the game takes no switch yet
+# (Player.check_opening, opening_worker.py): not made when staying wins this much more of the battles; POGO_OPENING_CHECK=0
+# turns it off. docs/status.md, 2026-12-01
+OPENING_CHECK = float(_os.environ.get("POGO_OPENING_CHECK", "0.03"))
+OPENING_WORKERS, OPENING_PAIRS, OPENING_S, OPENING_UNTIL = 4, 40, 1.0, 8.0
 
 # Marco's engine lab (branch lab-best, PR 24): POGO_LAB=<a scripts/engine_versus.py spec> plays that engine instead,
 # at the live player's deadlines; POGO_LAB=P is his best one (docs/status.md, 2026-11-25: no closer to people on the
@@ -946,6 +947,15 @@ class Player:
             self.engine = lab_engine(gd, self.lab, int(time.time()) % 100000, pool=pool)
         if teams:  # their bench imagined from the real teams that hold the ones seen (pogo.engine.imagine)
             self.engine._teams, self.engine._team_builds = teams, builds
+        self.openings = None
+        if OPENING_CHECK > 0 and not self.lab and not teams:  # started now: they are ready by the first decision
+            try:
+                from opening_worker import Openings
+                self.openings = Openings(OPENING_WORKERS)
+                import atexit
+                atexit.register(self.openings.close)
+            except Exception as error:  # noqa: BLE001
+                print("no opening check:", error)
         self.names = screen.NameReader(gd)
         self.active = 0
         self.t0 = None
@@ -2074,34 +2084,32 @@ class Player:
         threading.Thread(target=run, daemon=True).start()
 
     def check_opening(self, t: float, view, slot: int) -> None:
-        """Play staying and the opening switch to the end, on a copy of the engine in a thread (Engine._stay_is_better),
-        in the second the game takes no switch. 2026-12-01: of 56 opening switches, where such play-outs, told only what
+        """Play staying and the opening switch to the end, in the workers (opening_worker.Openings), in the second the game
+        takes no switch. 2026-12-01: of 56 opening switches, where such play-outs, told only what
         the bot knew, had staying 5 points ahead or more, hindsight had it 14 ± 9 ahead, and elsewhere 7 ± 6 behind;
         with Clodsire leading Araquanid and Snorlax the opening switch lost 12 to 16 points on average (19 of them)."""
-        if OPENING_CHECK <= 0 or getattr(self, "opening", None) is not None:
+        workers = getattr(self, "openings", None)
+        if OPENING_CHECK <= 0 or workers is None or getattr(self, "opening", None) is not None:
             return
         try:
-            now = self.fast_forecast(view, 0)
-            copy = self.engine.clone()
-            ev = getattr(copy, "evaluator", None)
-            if ev is not None and hasattr(ev, "model"):
-                copy.evaluator = type(ev)(ev.model)
-            copy.swap_check, copy.swap_check_n, copy.swap_check_ms = OPENING_CHECK, OPENING_CHECK_N, OPENING_CHECK_MS
-            copy._deadline = copy.clock() + OPENING_CHECK_MS / 1000  # timed
+            seen = view_record(view)
         except Exception as error:  # noqa: BLE001
             self.log("opening_error", t, error=str(error))
             return
         op = self.opening = {"slot": slot, "active": self.active, "foe": view.foe.build.species_id, "seen": self.names.species,
-                             "done": False, "stay": False, "told": False, "ms": None}
+                             "done": False, "stay": False, "told": False, "ms": None, "gap": None, "n": 0}
 
         def run():
             t1 = time.perf_counter()
             try:
-                op["stay"] = bool(now is not None and copy._stay_is_better(now, SWITCH[0] + slot))
+                out = workers.ask(seen, slot, OPENING_S)
+                op.update(gap=round(out["gap"], 3), n=out["n"], error=out["error"],
+                          stay=out["n"] >= OPENING_PAIRS and out["gap"] >= OPENING_CHECK)
             except Exception as error:  # noqa: BLE001
                 op["error"] = str(error)
             op["ms"] = round((time.perf_counter() - t1) * 1000)
             op["done"] = True
+            workers.close()
         threading.Thread(target=run, daemon=True).start()
 
     def mind_opening(self, t: float) -> None:
@@ -2117,8 +2125,8 @@ class Player:
             return
         if op["done"] and not op["told"]:
             op["told"] = True
-            self.log("opening_check", t, to=self.team[op["slot"]].name, against=op["foe"], stay=op["stay"], ms=op["ms"],
-                     error=op.get("error"))
+            self.log("opening_check", t, to=self.team[op["slot"]].name, against=op["foe"], stay=op["stay"], gap=op.get("gap"),
+                     pairs=op.get("n"), ms=op["ms"], error=op.get("error"))
         if op["done"] and op["stay"]:
             self.switch_wanted = None
             if self.decision in SWITCH:
