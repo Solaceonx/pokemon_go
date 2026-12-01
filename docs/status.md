@@ -15,6 +15,10 @@ wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: 
 
 ## Season "Daydream Destinations": the engine's data (2026-12-01)
 
+15:50 PST: `data/` is PvPoke's released season (gamemaster 2026-12-02 00:20 UTC, merged 14:36 PST). Against the preview below:
+Synchronoise 35 energy (was 40), Pyukumuku released with Soak, Chilling Water+ (no holder), Clefable's listed moves Mystical Fire / Moonblast;
+nothing else in moves or species. `matchups.json` rebuilt (68 species). 721 tests pass, check_pvpoke 108 of 108. Not yet seen in the game.
+
 `data/` is now PvPoke's December preview (its gamemaster of 2026-11-24, the Great and Ultra Mega Edition rankings of 11-29): the 13
 changed attacks and 28 move additions match the season's published list. `data/matchups.json` rebuilt (`scripts/matchup_table.py`,
 66 species, 5 s; 563 of the 2,500 old pairs moved by more than 0.1). The old season is in `tests/data/season_2026_10/`
