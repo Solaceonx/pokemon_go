@@ -10,7 +10,8 @@ inside the look-ahead, margin 0.02). Keys: samples, horizon, edge, margin, shiel
 heads (joined by "+", for example
 "throw+swap+mid_swap+replace+shield"), opponents (bot | mix | people), profile (0 | 1), unseen (pool | teams), mix (0 | 1),
 temperature, shield_mix/throw_mix (nonnegative logit temperatures; 0 uses search argmax), shield_floor (0..0.5),
-equilibrium (0 | 1; exact bait/shield game), mix_shield (requires the shield head), mix_switch, random_hold (0 | 1), even_cost (first | best), judge (steps | turn | end), switch_edge, stay_after_replace (0 | 1), mid_swap_search (ready | hit | both), eval (path to an evaluation
+equilibrium (0 | 1; exact bait/shield game), mix_shield (requires the shield head), mix_switch, random_hold (0 | 1), even_cost (first | best), judge (steps | turn | end), switch_edge, swap_check (win share, 0.10: before a
+switch, stay if it wins that much more of swap_check_n battles played to the end, in swap_check_ms), stay_after_replace (0 | 1), mid_swap_search (ready | hit | both), eval (path to an evaluation
 .npz), q (path to the trained bot's networks, q.npz: used for the engine's own picks and inside its look-ahead; task 39),
 team_file (listed unseen-team prior), and style_file (calibrated mixture with optional human_settings
 overrides), and people_shield (shield calls copied from good players, pogo.people_shield; "bot,people_shield=PATH"
@@ -113,9 +114,10 @@ def parse(spec: str) -> dict | None:
             out[key] = tactic_setting(key, value)
         elif key == "heads":
             out[key] = tuple(value.split("+"))
-        elif key in ("samples", "horizon", "pool"):
+        elif key in ("samples", "horizon", "pool", "swap_check_n"):
             out[key] = int(value)
         elif key in ("edge", "margin", "shield_margin", "temperature", "switch_edge", "robust", "people_add",
+                     "swap_check", "swap_check_ms",
                      "shield_mix", "throw_mix", "shield_floor"):
             out[key] = float(value)
             if key in ("shield_mix", "throw_mix", "shield_floor"):
@@ -286,6 +288,7 @@ class Counted:
                     bait_opportunities=getattr(self.inner, "bait_opportunities", 0),
                     baits_thrown=getattr(self.inner, "baits_thrown", 0),
                     swap_after_throws=getattr(self.inner, "swap_after_throws", 0),
+                    swap_checks=getattr(self.inner, "swap_checks", 0), swap_vetoes=getattr(self.inner, "swap_vetoes", 0),
                     choice_probability_sum=self.choice_probability_sum, probability_choices=self.probability_choices)
 
 
@@ -380,7 +383,8 @@ def activity_summary(rows: dict, side: str = "ours") -> str:
             f"{totals['search_seconds'] / n:.3f} search seconds/battle); "
             f"mean P(chosen) {probability} ({choices} shield/throw-head choices; legacy random choices excluded); "
             f"baits {totals.get('baits_thrown', 0)} / {totals.get('bait_opportunities', 0)} mixed opportunities; "
-            f"{totals.get('swap_after_throws', 0)} throws before searched swaps")
+            f"{totals.get('swap_after_throws', 0)} throws before searched swaps; "
+            f"{totals.get('swap_vetoes', 0)} of {totals.get('swap_checks', 0)} checked switches not made")
 
 
 def estimate(values: list) -> tuple[float, float]:

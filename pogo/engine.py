@@ -100,6 +100,9 @@ def human_settings(rng: random.Random, field: list | None = None, overrides: dic
     return settings
 
 
+SWAP_CHECK_TURNS = 6
+
+
 class _First:
     """A player whose first action is fixed; after that, `inner` plays."""
 
@@ -205,9 +208,17 @@ class Engine(Learner):
                  throw_mix: float | None = None, shield_floor: float = 0.0,
                  equilibrium: bool = False, swap_after_throw: bool = False, charge_plans: bool = False,
                  charge_phase_tracking: bool = False, charge_gap_recovery: bool = False,
-                 charge_window_search: bool = False, **settings):
+                 charge_window_search: bool = False, swap_check: float | None = None, swap_check_n: int = 24,
+                 swap_check_ms: float = 300, **settings):
         super().__init__(shield_margin=shield_margin, shield_toward=shield_toward, **settings)
         self.swap_after_throw = swap_after_throw
+        if swap_check is not None and not 0 <= swap_check <= 1:
+            raise ValueError("swap_check is a win chance between 0 and 1")
+        # swap_check: before a voluntary switch is made, stay instead if staying wins by this much more of the battles
+        # played to the end (docs/status.md, 2026-12-01). None: off.
+        self.swap_check, self.swap_check_n, self.swap_check_ms = swap_check, swap_check_n, swap_check_ms
+        self.swap_checks = self.swap_vetoes = 0
+        self._vetoed = None  # the last switch not made: ((our slot, their Pokémon, switch), turn)
         self.charge_plans = charge_plans
         self.charge_phase_tracking = charge_phase_tracking
         self.charge_gap_recovery = charge_gap_recovery
@@ -701,6 +712,59 @@ class Engine(Learner):
             return choice
         finally:
             self._decision_depth -= 1
+
+    def _pick_switch(self, view: View) -> int | None:
+        """Every voluntary switch, searched or a rule's own (a sacrifice, a rescue), through the check when it is on."""
+        switch = super()._pick_switch(view)
+        if switch is None or self.swap_check is None or {"swap", "mid_swap"} & set(self.forced):
+            return switch
+        if not self._stay_is_better(view, switch):
+            return switch
+        self._searched_swap = False
+        return None
+
+    def _stay_is_better(self, view: View, switch: int) -> bool:
+        """Play staying (a fast move now) and the switch to the end of the battle, both sides the trained bot with habits
+        varied in each, their bench imagined, the same dice for both: is staying ahead by swap_check or more? Under
+        eight paired battles in swap_check_ms: no, the switch stands. A switch not made is not checked again for
+        SWAP_CHECK_TURNS in the same matchup (a rescue asks every turn)."""
+        firsts = (FAST, switch)
+        if FAST not in view.legal() or switch not in view.legal():
+            return False
+        asked = (view.me.active, view.foe.build.uid, switch)
+        if self._vetoed is not None and self._vetoed[0] == asked and 0 <= view.turn - self._vetoed[1] < SWAP_CHECK_TURNS:
+            return True
+        self.swap_checks += 1
+        rng = random.Random(self.rng.getrandbits(32))
+        timed = self._deadline is not None  # its own time, after the search's
+        stop = self.clock() + self.swap_check_ms / 1000 if timed else None
+        gap, n, spent = 0.0, 0, 0.0
+        while n < self.swap_check_n:
+            start = self.clock()
+            if timed and start + (spent / n if n else 0.0) > stop:
+                break
+            seed, points = rng.getrandbits(32), []
+            for first in firsts:
+                draw = random.Random(seed)
+                sides = [Learner(q=self.q, margin=draw.choice((0.02, 0.05)), **varied_settings(draw, self.pool)) for _ in range(2)]
+                battle = imagine(view, draw, self.pool, _First(sides[0], first), sides[1], teams=self._teams,
+                                 team_builds=self._team_builds)
+                foes = battle.sides[1]
+                if foes.mon.hp <= 0:  # fainted on the same turn: they send in someone, as in _look
+                    if not foes.bench():
+                        return False
+                    foes.active = foes.bench()[0]
+                    foes.shown.append(foes.active)
+                battle.run()
+                points.append(decisive(battle, 0))
+            gap += points[0] - points[1]
+            n += 1
+            spent += self.clock() - start
+        if n < min(8, self.swap_check_n) or gap / n < self.swap_check:
+            return False
+        self.swap_vetoes += 1
+        self._vetoed = (asked, view.turn)
+        return True
 
     def _search_decision(self, head: str, view: View, mask: tuple, planner_choice,
                          foe_energy: int | None = None) -> int:

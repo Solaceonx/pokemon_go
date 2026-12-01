@@ -7157,12 +7157,16 @@ it). Points of win chance, 95% margins. Scripts in `.session_scratch/2026-12-01_
   10 or more with all four judges, e.g. 20261128-090226 at 175 s (won anyway): Clodsire 112 of 213 out of Tinkaton, their
   last, for Araquanid, 90% to 5%; 20261127-112647 at 130 s: Snorlax out of Kingambit, 98% to 45%.
 - Not search noise: asked again 6 times each with fresh seeds, the engine makes the same switch 5 or 6 times in 382 of
-  417, and in 18 of the 19. In 13 of the 19 the question that asks is the one put once at the start of a matchup
-  ("swap"); asked as if the matchup had been judged already, it stays 6 times in 6. The two disagree on 273 of the 417
-  in this way, where switching is still level on average, so the start-of-matchup question alone is not the fault.
+  417, and in 18 of the 19.
+- By what made them (staying better by, hindsight bot / rulebook): the searched start-of-matchup question 290
+  (-1.8 ± 2.8, -1.8 ± 2.8; 13 clearly bad, 14 clearly good), the rulebook's rescue 75 (+0.6 ± 5.1, +1.8 ± 4.5; 4 and 1),
+  its sacrifice 34 (-16.2 ± 14.0, -16.5 ± 14.5; 1 and 6), not repeated 18 (1 and 1). Rescue and sacrifice are never searched
+  (the Tinkaton switch was a sacrifice). No one rule is the fault.
 - **A candidate: before a voluntary switch, play staying and the switch on to the end, and stay if it leads by 10
   points or more** (blind play-outs, the trained bot). On these logged positions it stops 63 of 417 switches, worth
   +16.4 ± 7.6 each by the hindsight rulebook, +6.3 ± 3.7 a battle (24 newest +10.4 ± 10.4; the choice of 10 points among
   5, 10 and 20 does not matter much: +6.9, +6.3, +5.0). Not yet a result: these are our own logged positions, the
   play-outs stop at one changed call, the judges are bots, and judging everything at the battle's end gained nothing in
-  fresh simulated battles (2026-11-27). Next: fresh battles with `engine_versus.py`, switches only, before any live use.
+  fresh simulated battles (2026-11-27). **Built, off by default** (`swap_check=0.10`,
+  `pogo/engine.py`, every voluntary switch, searched or a rule's; `tests/test_swap_check.py`): task 54, for Marco's PC, plays
+  it on fresh battles before any live use. A smoke run (6 pairings, 12 crowd battles) ran clean: 5 of 53 switches not made.
