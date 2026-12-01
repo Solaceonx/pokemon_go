@@ -6,6 +6,16 @@ says how to run things.
 
 Last updated 2026-10-18.
 
+## Taps frozen by false countdowns (2026-12-01)
+
+Third account, Mega Catch Cup, 20261201-081657 (loss): no fast taps from 7.0 to 21.5 s with the fight on screen and both
+buttons up. `screen.countdown` (four slate pixels) said yes to Forretress's Volt Switch flashes, 1 to 5 frames at a time, six
+times in 15 s; since 2026-11-28 10:38 each yes also blocked the controls for 3 s. False ones during their moves' animations
+(46.9 to 48.8 s) held the taps 2 to 3 s more after the move. `Player.countdown_up`: believed once it has stayed 0.25 s unbroken
+with our two buttons not both up (real ones on 11-27 recordings: 100+ frames, buttons gone). Dry run of the same recording: 274
+fast taps instead of 199, no gap from 7 to 21 s; 080857 unchanged (354 v 376, the recording's own replies differ). Also today:
+080500 win, 080857 win, taps 0.1 to 0.2 s after control returned in both.
+
 ## Goal
 
 A bot that plays Pokémon GO trainer battles (Great League, three against three). Given

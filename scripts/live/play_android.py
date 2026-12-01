@@ -1166,7 +1166,7 @@ class Player:
                 self.fight_since = None
                 self.on_replace_prompt(t, look, rgb)
                 continue
-            if look.countdown:
+            if self.countdown_up(t, look, rgb):
                 self.block_attack_controls(t)
                 self.pause_clock(t)
                 # A charged move's countdown (theirs with no prompt, or ours while they choose to shield): the fight
@@ -3133,6 +3133,18 @@ class Player:
             look.buttons[side]["present"] and screen.button_rim(rgb, slot) >= 10
             for slot, side in enumerate(("left", "right")))
 
+    def countdown_up(self, t: float, look, rgb) -> bool:
+        """A charged move's countdown, believed once it has stayed 0.25 s unbroken with our two buttons not both up. Its
+        four pixels of slate also match a flash on a frame or two (2026-12-01, 081657: Forretress's Volt Switches, six
+        times in 15 s, 1 to 5 frames each, both buttons up), and each one held the fast taps 3 s: Araquanid took 14 s
+        of them without one tap back. Real ones (11-27: 081026, 112647, 130547) stay 100 frames and more, buttons gone."""
+        if not look.countdown or self.charge_buttons_present(look, rgb):
+            self.countdown_since = None
+            return False
+        if getattr(self, "countdown_since", None) is None:
+            self.countdown_since = t
+        return t - self.countdown_since >= 0.25
+
     def block_attack_controls(self, t: float, *, minimum: float = 3.0) -> None:
         self.tapping = False
         self.seen_again = 0
@@ -3220,7 +3232,8 @@ class Player:
             self.energy_read = self._energy_raw = None
         self.clear_of_fast_taps()
         now_rgb = self.phone.frame()[0]
-        if screen.replace_prompt(now_rgb) or screen.shield_prompt(now_rgb) or screen.countdown(now_rgb):
+        countdown = screen.countdown(now_rgb) and not all(screen.button_rim(now_rgb, b) >= 10 for b in (0, 1))
+        if screen.replace_prompt(now_rgb) or screen.shield_prompt(now_rgb) or countdown:
             # A prompt came up: a tap at the button would land on it (2026-11-08: Bulldoze tapped as Vigoroth
             # fainted chose Jellicent on the replacement prompt, where Jellicent's portrait sits over the button).
             self.log("throw_cancelled", t, move=move.id, why="prompt")
