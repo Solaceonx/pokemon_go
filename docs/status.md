@@ -6,6 +6,13 @@ says how to run things.
 
 Last updated 2026-10-18.
 
+## A throw put off for its timing: one window (2026-12-01)
+
+20261201-083420 (win): Snorlax had Body Slam paid for at 121.9 s and `wait_for_charge_timing` put it off "two fast moves, one,
+two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their move came first in 3 of 5 such waits. The window
+was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
+wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
+
 ## Taps frozen by false countdowns (2026-12-01)
 
 Third account, Mega Catch Cup, 20261201-081657 (loss): no fast taps from 7.0 to 21.5 s with the fight on screen and both

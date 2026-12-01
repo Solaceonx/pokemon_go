@@ -44,6 +44,27 @@ class ChargeJudgment(unittest.TestCase):
         bot.their_hits = [t - 5]
         self.assertFalse(bot.wait_for_charge_timing(t, view, move, 55))
 
+    def waits(self, **attrs):
+        bot, view, t = self.position(0)
+        mon = view.me.mon
+        bot.hp_now = Mock(return_value=mon.hp / mon.build.hp)
+        for k, v in attrs.items():
+            setattr(bot, k, v)
+        out = []
+        for i in range(40):
+            bot.their_hits = [t + .1 * i - .1]
+            out.append(bot.wait_for_charge_timing(t + .1 * i, view, mon.build.charged[0], 55))
+        return out
+
+    def test_one_window_only(self):  # 20261201-083420: put off from window to window until their move came first
+        out = self.waits()
+        self.assertTrue(out[0])
+        self.assertFalse(out[-1])
+        self.assertLess(sum(out), 25)
+
+    def test_none_when_a_rule_wants_the_throw_now(self):
+        self.assertFalse(self.waits(throw_now_t=self.position(0)[2])[0])
+
 
 if __name__ == "__main__":
     unittest.main()

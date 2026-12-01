@@ -2305,6 +2305,7 @@ class Player:
                 self.decision = CHARGED[0] + k
                 self.armed = None
                 self.decided_for = self.active
+                self.throw_now_t = t  # no waiting for a better turn (wait_for_charge_timing)
                 if time.time() >= getattr(self, "their_move_until", 0.0) or t - getattr(self, "_tbf_logged", -9.0) > 1.0:
                     self._tbf_logged = t  # once a second while their move plays out and the throw waits
                     self.log("throw_before_fainting", t, move=mon.charged[k].id, hp=hp_share, view=view_record(view))
@@ -2329,6 +2330,7 @@ class Player:
                     self.decision = CHARGED[0] + k
                     self.armed = None
                     self.decided_for = self.active
+                    self.throw_now_t = t
                     self.log("throw_before_theirs", t, move=mon.charged[k].id, foe_energy=[foe.lo, foe.hi], hurt=hurt,
                              view=view_record(view))
         if (not search_charges and view is not None and self.decision in CHARGED
@@ -2573,7 +2575,7 @@ class Player:
         return None
 
     def wait_for_charge_timing(self, t: float, view, move, energy: float) -> bool:
-        """Delay a paid nonlethal throw when recent hits support a better timing window."""
+        """Delay a paid nonlethal throw, once, when recent hits support a better timing window."""
         us, foe = view.me.mon, view.foe
         fast, opposing = us.build.fast, foe.build.fast
         hits = getattr(self, "their_hits", ())
@@ -2585,6 +2587,18 @@ class Player:
         hp = self.hp_now(t, view) * us.build.hp
         if (not wait or turns > 4 or energy + wait * fast.energy_gain > 100
                 or self.incoming_damage(view, turns) >= hp):
+            return False
+        # One window, and none when a rule wants the throw before we faint or before theirs: worked out afresh on each
+        # look, a window no look landed in gave the next one (2026-12-01, 083420: Body Slam paid for at 121.9 s and put
+        # off "two fast moves, one, two, one" to 126 s, when Trailblaze came first; theirs first in 3 of 5 such waits).
+        if t - getattr(self, "throw_now_t", -9.0) < 0.6:
+            return False
+        key = (self.active, foe.build.species_id, move.id,
+               max(getattr(self, "their_throw_at", 0.0), getattr(self, "my_throw_at", 0.0)))
+        held = getattr(self, "_charge_wait", None)
+        if held is None or held[0] != key:
+            held = self._charge_wait = (key, t + 0.5 * turns + 0.2)
+        if t > held[1]:
             return False
         if getattr(self, "_charge_timing_turn", None) != view.turn:
             self._charge_timing_turn = view.turn
