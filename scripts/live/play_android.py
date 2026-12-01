@@ -147,6 +147,8 @@ LIVE_ENGINE = "judge=turn,horizon=40,shield_evidence=1,shield_uncertain=1,shield
 # turns it off. docs/status.md, 2026-12-01
 OPENING_CHECK = float(_os.environ.get("POGO_OPENING_CHECK", "0.03"))
 OPENING_WORKERS, OPENING_PAIRS, OPENING_S, OPENING_UNTIL = 4, 40, 1.0, 8.0
+# The later ones too, with this long to answer, the fast taps going on meanwhile (Player.switch_checked); 0: the opening only
+SWITCH_CHECK_S = float(_os.environ.get("POGO_SWITCH_CHECK_S", "0.5"))
 
 # Marco's engine lab (branch lab-best, PR 24): POGO_LAB=<a scripts/engine_versus.py spec> plays that engine instead,
 # at the live player's deadlines; POGO_LAB=P is his best one (docs/status.md, 2026-11-25: no closer to people on the
@@ -2109,8 +2111,66 @@ class Player:
                 op["error"] = str(error)
             op["ms"] = round((time.perf_counter() - t1) * 1000)
             op["done"] = True
-            workers.close()
         threading.Thread(target=run, daemon=True).start()
+
+    def switch_checked(self, t: float, view, slot: int) -> bool:
+        """May this switch be tapped now? One the engine chose after the opening is first played out against staying, in
+        the workers, for SWITCH_CHECK_S; it waits meanwhile (switch_wanted) and is not made when staying won it. Of 368
+        saved ones, 76 had blind play-outs 5 points ahead for staying, and hindsight 12 to 17 ahead; the others were
+        right by 5 to 9 (docs/status.md, 2026-12-01). Not asked: the owner's own (save_the_low_one, bad_lead), a switch
+        tapped again."""
+        workers, now = getattr(self, "openings", None), time.time()
+        if OPENING_CHECK <= 0 or SWITCH_CHECK_S <= 0 or workers is None or view is None:
+            return True
+        if slot == getattr(self, "rule_switch", (None, 0.0))[0] and now - self.rule_switch[1] < 3.0:
+            return True
+        if slot == getattr(self, "switch_tapped_to", None) and now - self.switch_last_tap < 8.0:
+            return True
+        op = getattr(self, "opening", None)
+        if op is not None and (not op["done"] or (t < OPENING_UNTIL and op["slot"] == slot and op["active"] == self.active)):
+            return True  # mind_opening has it
+        key, c = (self.active, self.names.species, slot), getattr(self, "switch_check", None)
+        if c is None or c["key"] != key or now - c["at"] > 4.0:
+            if c is not None and not c["done"]:
+                return True  # the workers are on the last one
+            try:
+                seen = view_record(view)
+            except Exception as error:  # noqa: BLE001
+                self.log("switch_check_error", t, error=str(error))
+                return True
+            c = self.switch_check = {"key": key, "at": now, "done": False, "stay": False, "told": False, "error": None}
+
+            def run():
+                try:
+                    out = workers.ask(seen, slot, SWITCH_CHECK_S)
+                    c.update(gap=round(out["gap"], 3), n=out["n"], error=out["error"],
+                             stay=out["n"] >= OPENING_PAIRS and out["gap"] >= OPENING_CHECK)
+                except Exception as error:  # noqa: BLE001
+                    c["error"] = str(error)
+                c["ms"] = round((time.time() - now) * 1000)
+                c["done"] = True
+            threading.Thread(target=run, daemon=True).start()
+        if not c["done"] and now - c["at"] < SWITCH_CHECK_S + 0.4:
+            self.switch_wanted, self.decision = slot, FAST
+            return False
+        if c["done"] and not c["told"]:
+            c["told"] = True
+            self.log("switch_check", t, to=self.team[slot].name, against=key[1], stay=c["stay"], gap=c.get("gap"),
+                     pairs=c.get("n"), ms=c.get("ms"), error=c["error"])
+        if c["stay"]:
+            self.switch_wanted = None
+            self.decision = FAST
+            return False
+        return True
+
+    def drop_stale_wish(self) -> None:
+        """A switch waiting for its check is let go once 2 s have passed or the matchup has changed (a throw, a prompt)."""
+        c = getattr(self, "switch_check", None)
+        if self.switch_wanted is None or c is None or self.switch_wanted != c["key"][2] or c.get("over"):
+            return
+        if time.time() - c["at"] > 2.0 or c["key"][:2] != (self.active, self.names.species):
+            c["over"] = True
+            self.switch_wanted = None
 
     def mind_opening(self, t: float) -> None:
         """The opening switch waits for its check (check_opening) to 2 s, and is not made when staying won it: for the
@@ -2423,6 +2483,7 @@ class Player:
             slot = self.save_the_low_one(t, view, mon, have)
             if slot is not None:
                 self.switch_wanted, self.decision, self.armed = slot, SWITCH[0] + slot, None
+                self.rule_switch = (slot, time.time())
         if self.switching is not None:
             return  # which of ours is out is not settled: no charged tap until it is
         if self.decision in CHARGED and self.practise:
@@ -2526,6 +2587,7 @@ class Player:
                 self.log("bad_lead", t, out=self.team[self.active].name, to=self.team[to].name,
                          against=view.foe.build.species_id, scores={self.team[k].name: round(v, 2) for k, v in scores.items()})
                 self.decision = SWITCH[0] + to
+                self.rule_switch = (to, time.time())
         # Not before 1.5 s: until then "GO!" is on the screen and the game takes no switch (2026-11-08: the opening
         # switch to Stunfisk at 0.8 s and 0.97 s was ignored both times).
         if self.open_with is not None and (self.open_with == self.active or self.tracker.me.team[self.open_with].hp <= 0):
@@ -2545,10 +2607,12 @@ class Player:
             self.switch_wanted = None
         if self.decision in SWITCH and self.switch_wanted is None and (t < 1.5 or self.switching is not None):
             self.switch_wanted = self.decision - SWITCH[0]
-            if t < 1.5 and view is not None and self.open_with is None:
+            if t < 1.5 and view is not None and self.open_with is None \
+                    and getattr(self, "rule_switch", (None, 0.0))[0] != self.switch_wanted:
                 self.check_opening(t, view, self.switch_wanted)
         self.mind_opening(t)
         checking = getattr(self, "opening", None) is not None and not self.opening["done"] and t < 2.0
+        self.drop_stale_wish()
         if self.switch_wanted is not None and self.switching is None and self.decision == FAST and t >= 1.5 and not checking:
             self.decision = SWITCH[0] + self.switch_wanted  # still wanted: tap it now
         if getattr(self, "replace_unconfirmed", False) and (self.header_says() == self.active
@@ -2560,7 +2624,7 @@ class Player:
             order = [j for j in range(len(self.team)) if j != self.active and self.tracker.me.team[j].hp > 0]
             if slot not in order:
                 self.switch_wanted = None
-            if slot in order and rgb is not None:
+            if slot in order and rgb is not None and self.switch_checked(t, view, slot):
                 before = screen.bench_strip(rgb)
                 self.clear_of_fast_taps()
                 self.touch(BENCH[order.index(slot)], f"switch to {self.team[slot].name}")

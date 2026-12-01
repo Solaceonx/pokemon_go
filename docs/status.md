@@ -13,6 +13,17 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## Later switches, checked too (2026-12-01)
+
+Of 368 saved switches after the opening (11-24 to 11-28), blind play-outs had staying 5 points ahead or more in 76, and
+hindsight (bot and rulebook judges averaged) had it ahead by 12.3 ± 7.8 (ours at 40 % health or more, 41), 16.8 ± 11.3 (10 to
+40 %, 24) and 17.5 ± 16.3 (under 10 %, 11); the other 292 were right by 9.1 ± 3.8, 6.7 ± 4.1 and 4.6 ± 4.7. The judge is the
+trained bot in all of them but the rulebook's half, so part of the agreement is its own. `Player.switch_checked` asks the opening
+workers for 0.5 s (about 80 to 100 pairs) before an engine switch is tapped, the fast taps going on; POGO_SWITCH_CHECK_S=0
+leaves the opening only. Not asked: save_the_low_one, bad_lead (the owner's rules), a switch tapped again. Not yet measured live
+or in the simulator (task 54). 111038 (loss, Tinkaton left on 9 %): the bad_lead switch was stopped by the opening check (staying
++17); it is exempt now (8 bad_lead switches in all, 6 wins). Today 16-9 and a disconnect.
+
 ## Opening switches, checked (2026-12-01)
 
 Clodsire leading Araquanid and Snorlax, the engine's opening switch (first 1.5 s) lost 15.6 ± 13.7 (bot, hindsight), 12.2 ± 10.9
