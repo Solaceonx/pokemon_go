@@ -178,6 +178,34 @@ when first needed). At the season's end stop when ahead, to keep the rating.
 **Done when:** ongoing. `status.md` gets a line per day: rating before and after, record, mechanics errors by kind (goal:
 none in 25 battles), and each loss's deciding call, which goes to tasks 50 to 52.
 
+## 54. A play-out check before every switch: does it win fresh battles? — open, for Marco's PC (the owner, 2026-12-01)
+
+**Why.** The owner: "i feel like the engine is still so stupid sometimes". Of our 417 voluntary switches in the ranked battles
+of 2026-11-24 to 28, played out both ways, 19 were wrong by 10 points or more to all four judges (Clodsire leaving Tinkaton,
+their last, for Araquanid: 90% to 5%). Staying when the play-outs say so by 10 points would have stopped 63 of them, worth
++6.3 ± 3.7 points a battle on those logged positions (`docs/status.md` on `ultra-league`, 2026-12-01). That is our own logged
+positions with bots judging; judging everything at the battle's end gained nothing on fresh battles (2026-11-27).
+
+**What is built** (branch `ultra-league`, a296a26f; off by default): `swap_check=0.10`, with `swap_check_n` (24 paired battles)
+and `swap_check_ms` (300): before any voluntary switch, searched or a rule's own, the engine plays staying and the
+switch to the end, the trained bot with varied habits on both sides, and stays if staying is ahead by that much.
+`engine_versus.py` takes the three settings and reports how many switches were not made.
+
+**Run** (about half an hour on 14 workers; the run picks up where it stopped):
+
+    git fetch && git checkout ultra-league && git pull
+    python3 scripts/engine_versus.py --tag swap-check --baseline "website,judge=turn,horizon=40" \
+        --candidates "website,judge=turn,horizon=40,swap_check=0.10" "website,judge=turn,horizon=40,swap_check=0.20" \
+        --pairings 2000 --crowd 2000 --people 1000 --pvpoke 0 --workers 14 --seed 5401
+
+Then, if a candidate looks better, the one best candidate only on a fresh seed (`--tag swap-check-confirm --seed 5402`).
+If neither does, say so and stop; do not tune the margin further on the same seed.
+
+**Done when** (numbers in `status.md`): head to head, crowd and people-like with margins, switches not made, and search time
+(median and 99th percentile) for both candidates, and the confirmation if there was one. Adopt only if it gains beyond the
+margin on the confirmation and loses on no opponent beyond the margin. It does not go live before the owner says so, and
+then only after a dry run (`scripts/live/replay.py`).
+
 ## 49. Team GO Rocket grunts with the phone player — for the owner's other agent (the owner, 2026-11-25)
 
 **Why.** The owner wants the live player's swiping and shielding used against Team GO Rocket grunts, easier
