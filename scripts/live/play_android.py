@@ -123,6 +123,18 @@ PREFER: dict[str, str] = {}
 # them from 1.8 to 5.2 (docs/status.md). POGO_PAID_FLOOR=1 turns it back on.
 PAID_FLOOR = _os.environ.get("POGO_PAID_FLOOR") == "1"
 
+# A low one throws a paid move over the engine's fast move only when it could faint in the next DANGER_TURNS (at least
+# one of our fast moves; about the 2 s from deciding to the throw): their fast moves and the hardest charged move in
+# reach by the count's top. Until 2026-12-01 any health under 35% did it (the owner: "waste all of our energy into a low
+# health low energy pokemon"): over 162 ranked battles 43% of 461 such throws were in no danger and gave up 1 to 3
+# points each, the rest gained 5 to 6 (docs/status.md). POGO_LOW_THROW=any is the old rule.
+LOW_THROW_ANY = _os.environ.get("POGO_LOW_THROW") == "any"
+DANGER_TURNS = 4
+# A throw the engine chose stands for this long against its own change of mind to a fast move, while nothing has happened
+# in between: in the same battles such changes were toss-ups (+1 +/- 2 points for throwing), and their charged move came
+# first in 38% of those throws (66 of 176) against 20% of the ones it stuck to. POGO_KEEP_THROW=0 turns it off.
+KEEP_THROW_S = float(_os.environ.get("POGO_KEEP_THROW", "1.5"))
+
 # The shields added over the engine's call (shield_saves_the_matchup, players_shield), off since 2026-12-01 (the owner:
 # "remove them for now"): over 162 ranked battles they fired alone 50 times and gave up 11 points (the trained bot
 # judging) or 7 (the rulebook) each time (docs/status.md). POGO_SHIELD_RULES=1 turns them back on.
@@ -2168,6 +2180,8 @@ class Player:
             if search_charges and getattr(self.engine, "last_charge_plan", None) is not None:
                 extra["charge_plan"] = self.engine.last_charge_plan
             self.log("decision", t, action=self.name(self.decision), ms=round((time.perf_counter() - t0) * 1000), **extra)
+            if not search_charges:
+                self.keep_throw(t, view)
             if self.decision == FAST and self.slow_pause is None:
                 self.pause_hold_until = 0.0  # decided on the energy as it is: the fast taps go on
             if self.decision == FAST:
@@ -2284,6 +2298,7 @@ class Player:
                 self.better_charge = (self.active, view.foe.build.species_id, stronger)
                 self.decision, self.armed = FAST, None
             elif ((self.decision == FAST or self.armed is not None) and hp_share < 0.35 and affordable
+                  and (LOW_THROW_ANY or self.could_faint(view, hp_share))
                   and not self.farm_down(view, mon, have, t, self.hardest(view, mon, affordable))):
                 k = mon.charged.index(self.hardest(view, mon, affordable))
                 self.decision = CHARGED[0] + k
@@ -2487,6 +2502,47 @@ class Player:
         reach = min(100, start + hits * fast.energy_gain)
         threats = (m for m in foe.build.charged if m.energy <= reach)
         return hurt + max((damage(foe, move, us) for move in threats), default=0)
+
+    def could_faint(self, view, hp_share: float) -> bool:
+        """Could ours faint within DANGER_TURNS or one of its fast moves, shields or not: their fast moves and the
+        hardest charged move in reach by the top of the count (a shield is ours to spend, and may not be)?"""
+        foe, us = view.foe, view.me.mon
+        fast = foe.build.fast
+        turns = max(DANGER_TURNS, us.build.fast.turns)
+        hits = -(-turns // fast.turns)
+        start = self.tracker.foe.hi if self.tracker.foe is not None else foe.energy
+        reach = min(100, start + hits * fast.energy_gain)
+        hurt = hits * damage(foe, fast, us) + max((damage(foe, m, us) for m in foe.build.charged if m.energy <= reach), default=0)
+        return hurt >= hp_share * us.build.hp
+
+    def keep_throw(self, t: float, view) -> None:
+        """The engine's throw stands against its own change of mind to a fast move (KEEP_THROW_S): the same matchup, no
+        charged move by either side since, the move still paid for, and our fast move does not finish theirs."""
+        now = time.time()
+        if self.decision in CHARGED:
+            k = self.decision - CHARGED[0]
+            key = (self.active, view.foe.build.species_id, k)
+            held = getattr(self, "engine_throw", None)
+            if held is None or held[0] != key or now - held[1] > KEEP_THROW_S:
+                self.engine_throw = (key, now)
+            return
+        held = getattr(self, "engine_throw", None)
+        if held is None or self.decision != FAST:
+            self.engine_throw = None
+            return
+        (slot, foe, k), since = held
+        mon = self.team[self.active]
+        have = self.energy()
+        if have is None:
+            have = self.tracker.me.mon.energy
+        if (now - since > KEEP_THROW_S or slot != self.active or foe != view.foe.build.species_id
+                or max(getattr(self, "their_throw_at", 0.0), getattr(self, "my_throw_at", 0.0)) > since
+                or now < getattr(self, "their_move_until", 0.0) or have < mon.charged[k].energy
+                or damage(view.me.mon, mon.fast, view.foe) >= view.foe.hp):
+            self.engine_throw = None
+            return
+        self.decision = CHARGED[0] + k
+        self.log("kept_throw", t, move=mon.charged[k].id, held=round(now - since, 2))
 
     def better_soon(self, t: float, view, mon, have: float, affordable: list, hp_share: float) -> int | None:
         """Keep farming a much more efficient move while there is a safe next fast attack."""

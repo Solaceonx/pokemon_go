@@ -7170,3 +7170,35 @@ it). Points of win chance, 95% margins. Scripts in `.session_scratch/2026-12-01_
   fresh simulated battles (2026-11-27). **Built, off by default** (`swap_check=0.10`,
   `pogo/engine.py`, every voluntary switch, searched or a rule's; `tests/test_swap_check.py`): task 54, for Marco's PC, plays
   it on fresh battles before any live use. A smoke run (6 pairings, 12 crowd battles) ran clean: 5 of 53 switches not made.
+
+## Throw timing and wasted throws (2026-12-01)
+
+The owner: "a lot of the throwing is absolutely horrendous too. terrible timing like you wait too long and then have to eat
+another move, or waste all of our energy into a low health low energy pokemon". The throw play-outs above scored only throws
+that were made. Measured on the 162 ranked battles of 2026-11-24 to 28 (points of win chance, 95% margins; two judges as
+above, and the trained bot blind):
+
+- **The low-health rule** (`throw_before_fainting`, under 35% health with a move paid, over the engine's fast move): 461
+  firings, 2.85 a battle. Could ours have fainted in our next fast move (their fast moves and any charged move in reach by
+  the count, shields ignored)? Yes, 264: throwing is worth +4.6 ± 3.4 / +5.8 ± 3.1 / +5.6 ± 2.9. **No, 197 (43%): -3.2 ± 2.5 /
+  -1.1 ± 2.2 / -2.5 ± 2.1.**
+- **The engine changing its mind** (throw, then a fast move at a later look, nothing new between): 176 of 769 spells it said
+  throw in. Their charged move came first in 38% of those against 20% of the ones it stuck to (44% and 22% in the newest
+  24). The change itself is a toss-up (throw minus fast +1.4 ± 2.2 / +0.8 ± 2.4 / +1.3 ± 2.1, 197 states, some of them
+  low-health throws). The 38% against 20% is not all the change's doing: slower throws are exposed for longer.
+- **Throws into a Pokémon under 30% health and two fast moves or more short of any charged move**: 29 (0.18 a battle), 17 of
+  them by the low-health rule; throw minus fast -3.3 ± 9.9 / -5.1 ± 6.8, too few to settle. Where 6 fast moves or fewer would
+  do (15): -7.1 ± 17.2 / -10.4 ± 9.4.
+- **Holds while paid** that ate a charged move before the engine said throw: 115 spells, 74 with a logged view; waiting
+  was right on average there (throw minus fast -4.9 ± 4.0 / -3.9 ± 3.7).
+- Their charged moves while ours was paid: 2.17 a battle in the newest 24, 1.25 of them after the engine had said
+  throw. (A shield prompt is the mark, so hits with no shields left are not counted.)
+
+**Changed on `ultra-league`, on by default, not yet played live:** the low-health rule needs danger in the next 2 s
+(`could_faint`; `POGO_LOW_THROW=any` is the old rule), and a throw the engine chose stands for 1.5 s against its own change
+of mind to a fast move, in the same matchup, with no charged move since, still paid, and unless our fast move finishes theirs
+(`keep_throw`; `POGO_KEEP_THROW=0` turns it off). `tests/test_throw_commit.py`; 689 tests, PvPoke 108 of 108; dry runs of
+20261128-071253 and 20261128-090802 without errors or taps sent. In 090802 the Stone Edge into Houndoom on 21 of 118 at
+139 s no longer goes on the low-health rule; 9 looks kept a throw the engine had dropped. First live
+check: `.session_scratch/2026-11-27_third/stalls.py` and `faults.py` against the numbers of 2026-11-27 (training first),
+since the last throw change (0ad7b343) made live taps stall three times as much.
