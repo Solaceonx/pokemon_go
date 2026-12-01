@@ -13,6 +13,13 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## Names read upside down (2026-12-01)
+
+20261201-094143 (win): the lead Sudowoodo was not named for 11.6 s: RapidOCR's angle classifier turned it round ("opoomopns"),
+Clodsire ran to 97 energy with a move paid for from 5.7 s, and their energy was counted from nothing. `NameReader` now has
+`use_angle_cls` off (the per-call option does nothing in this version). On 726 readings of today's recordings 13 differ: Sudowoodo
+twice, 11 button labels that had read blank; none worse. Dry run: named at 0.2 s, Earthquake tapped at 7.7 s. 10-5 today.
+
 ## With one left, the others have fainted (2026-12-01)
 
 20261201-093104 (loss): Clodsire fainted at 137 s and the counter fell to 1; the type icons, read up to 3 s before, said Clodsire

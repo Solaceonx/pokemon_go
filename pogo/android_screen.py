@@ -667,7 +667,12 @@ class NameReader:
     @staticmethod
     def _new_ocr():
         from rapidocr_onnxruntime import RapidOCR
-        return RapidOCR()
+        engine = RapidOCR()
+        # No turning of text it takes for upside down: ours never is (2026-12-01, 094143: the lead Sudowoodo, read
+        # "opoomopns" for 11.6 s, was not named; Clodsire ran to 97 energy with a move paid for from 5.7 s, and their
+        # count began at nothing; the labels under the buttons were lost now and then to the same)
+        engine.use_angle_cls = False
+        return engine
 
     def ocr(self, img):
         """The text recogniser, rebuilt after five failures running (2026-11-18: in two replays run four at a time
