@@ -38,6 +38,10 @@ Melmetal without Double Iron Bash 53.2, Clefable with Swift / Draining Kiss 63.1
 The four losses we were ahead in (015042, 091203, 105256, 100057): no decision error common to them (each decision priced on separate seeds).
 Correction to the entry below: 105256's six cancelled Mirror Coats were right, the button 82 % full and Araquanid fainting. Their energy
 was counted more than 9 below the move thrown at 21 of 134 prompts on 12-01 from 08:05 against 11 of 387 on 11-27 and 28 (before 10:20).
+That is the count before FOE_MARGIN; with it, as the bot decides, short at 9 of 134 (6.7 %), 6 of 119 (5.0 %) since the countdown fix,
+against 5 of 387 (1.3 %). In 112029 the clock starts 0.9 s late and nothing is counted from the last look to the prompt: two turns in the
+first 10 s. Known-good code is no answer: on the same recording it reads 100 at four prompts of six. Not changed; our own energy read off
+the buttons over the same stretch would be a clock to check it by.
 
 ## The day on the third account, and the switch checks off again (2026-12-01)
 
