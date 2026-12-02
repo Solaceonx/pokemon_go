@@ -603,12 +603,7 @@ def choreography(move_id: str, move_type: str = "") -> list:
 # 3 in 91. Its icons come up in place for 0.7 s along a band at 0.64 to 0.77 of the height, 0.12 to 0.92 of the width
 # (data/minigame/android/type_ground.json): a flat oval 0.08 widths across passes within an icon's radius of all of
 # it, each point twice a loop. In team-leader training, Clodsire's Earthquake with it: Excellent 14 times in 14.
-# Fairy (2026-12-01): Moonblast Excellent 7 times in 14 with the chase and Play Rough's pattern, 3 in 10 with a pattern
-# learnt on its own; its icons come up on a ring round (0.50, 0.73), 0.1 to 0.9 of the width and 0.57 to 0.90 of the
-# height (scratch icon_map of the 14). A near-round oval along it, 0.35 s a loop: Excellent 18 times in 18 in two
-# team-leader battles (214703, 214928, Kim's Clefable).
-OVALS = {"rock": (0.62, 0.62, 0.43, 0.12, 121.0, 0.30, -1), "ground": (0.52, 0.715, 0.42, 0.08, 0.0, 0.30, 1),
-         "fairy": (0.50, 0.73, 0.38, 0.36, 0.0, 0.35, 1)}
+OVALS = {"rock": (0.62, 0.62, 0.43, 0.12, 121.0, 0.30, -1), "ground": (0.52, 0.715, 0.42, 0.08, 0.0, 0.30, 1)}
 OVAL_SPEED = 15.0
 # Ovals to try in training, as POGO_OVALS="water=...;..." (the numbers as above).
 for _spec in filter(None, __import__("os").environ.get("POGO_OVALS", "").split(";")):

@@ -13,12 +13,13 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
-## Moonblast swiped as an oval: 18 of 18 Excellent (2026-12-01)
+## Correction: the "Moonblast oval 18 of 18" was Mystical Fire (2026-12-01)
 
-Moonblast's icons (14 minigames, scripts/live/icon_map.py) come up on a ring round (0.50, 0.73) of the screen, 0.1 to 0.9 across
-and 0.57 to 0.90 down. `OVALS["fairy"] = (0.50, 0.73, 0.38, 0.36, 0, 0.35, 1)`: a near-round oval along it, 0.35 s a loop. Two
-team-leader battles on the third account, Clefable throwing Moonblast only (214703, 214928): Excellent 18 times in 18, against
-7 in 14 with the chase and Play Rough's pattern. Play Rough (fairy too) now gets the oval; not yet tried on it.
+3b71015b put a fairy oval (0.50, 0.73, 0.38, 0.36, 0, 0.35, 1) in OVALS on "Moonblast 18 of 18 Excellent" in training (214703,
+214928). The frames show fire icons in all of them: Kim's Clefable has Moonblast on the left button and Mystical Fire on the right,
+the team file had them the other way, so the practised "Moonblast" taps threw Mystical Fire, swiped with the fairy oval. Taken
+out of OVALS again (training only, POGO_OVALS) until tried on Moonblast; team files fixed. The ring of Moonblast's icons (14
+minigames, icon_map): round (0.50, 0.73), 0.1 to 0.9 across and 0.57 to 0.90 down.
 
 ## The fourth account's first day (2026-12-01): 13-12
 
