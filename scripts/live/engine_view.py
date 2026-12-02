@@ -30,6 +30,14 @@ from pogo.learner import QNet  # noqa: E402
 from pogo.realtime import WEBSITE, RealTime  # noqa: E402
 
 
+def live_settings() -> dict:
+    """The live engine's settings over the website's, as play_android.Player builds it (2026-12-01: this tool built
+    the website's engine alone, which waited for Moonblast where the live one, 40 turns ahead, threw Mystical Fire)."""
+    import os
+    from play_android import LIVE_ENGINE, engine_settings
+    return {**WEBSITE, **engine_settings(os.environ.get("POGO_ENGINE", LIVE_ENGINE))}
+
+
 def build_mon(gd: GameData, r: dict) -> Mon:
     b = gd.build(r["species"], [r["fast"], *r["charged"]], level=r["level"], ivs=tuple(r["ivs"]))
     m = Mon(b, hp=int(r["hp"]), energy=int(r["energy"]))
@@ -70,7 +78,7 @@ def engine(gd: GameData, seed: int) -> RealTime:
     """As scripts/live/play_android.Player builds it."""
     ev = Evaluator.load(ROOT / __import__("os").environ.get("POGO_EVAL", "runs/eval/eval.npz"))
     return RealTime(Evaluator(ev.model), gd.meta(50), q=QNet.load(str(ROOT / "runs" / "general-decide" / "q.npz")),
-                    seed=seed, **WEBSITE, turn_ms=500, cap_ms=300, clock=time.perf_counter)
+                    seed=seed, **live_settings(), turn_ms=500, cap_ms=300, clock=time.perf_counter)
 
 
 def name(view: LoggedView, action: int) -> str:
@@ -94,8 +102,10 @@ def main() -> None:
     q = QNet.load(str(ROOT / "runs" / "general-decide" / "q.npz"))
     meta = gd.meta(50)
 
+    settings = live_settings()
+
     def fresh(seed: int) -> RealTime:
-        return RealTime(Evaluator(ev.model), meta, q=q, seed=seed, **WEBSITE, turn_ms=500, cap_ms=300,
+        return RealTime(Evaluator(ev.model), meta, q=q, seed=seed, **settings, turn_ms=500, cap_ms=300,
                         clock=time.perf_counter)
     for r in rows:
         rec = r.get("view")

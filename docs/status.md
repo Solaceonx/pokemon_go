@@ -13,6 +13,18 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## The fourth account's first ranked battle, and engine_view fixed (2026-12-01)
+
+164142 (loss; Victini, Indeedee, Alolan Golem): Clefable threw Mystical Fire three times at Alolan Golem and Victini, where
+Moonblast (67 damage against 23) would have finished Golem on 43 HP. The owner asked why. The tracker had Alolan Golem right. The
+live engine (`judge=turn,horizon=40`) picks Mystical Fire on those views 6 times in 6; `scripts/live/engine_view.py` built the
+website's engine instead and said "wait for Moonblast", so it misreported the live engine since LIVE_ENGINE changed. Fixed: it now
+builds the engine as the player does (POGO_ENGINE over LIVE_ENGINE), and it agrees with every live pick in 164142. Played out
+(play_out.py, their team as it turned out, 100 to 150 a choice): from Clefable alone on, every choice loses (0 %), so those throws
+cost nothing here. Where it was lost: the opening switch, Clefable leading into Victini: Vigoroth 40.2 ± 4.8 %, Melmetal 57.8 ± 4.8,
+staying 25.2; at 74.8 s Melmetal on 40 HP threw Double Iron Bash into Indeedee on 16 HP: 32.0 ± 4.6 % against a switch to Clefable
+54.0 ± 4.9 and Dynamic Punch 47.5 ± 4.9. Both are the engine's choices (hindsight on their team); not changed.
+
 ## The fourth account's party in Team Leader training (2026-12-01)
 
 Clefable 1498 / Vigoroth 1499 / Melmetal 1499, the second Great League party (the first, with Jellicent, shows the same CPs, so
