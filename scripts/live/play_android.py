@@ -3727,11 +3727,13 @@ class Player:
             with self.touch_lock:  # a fast tap under way ends first; none starts during the stroke
                 trace = []
                 # to 6.6 s after Get Ready! (icons show until 6.25 s; the rating is final by 6.8 s)
-                others = {}  # our other moves' types, in case the icons say the minigame is one of theirs
-                for b in self.team:
-                    for m in b.charged:
-                        if m.type != move.type and m.type not in others:
-                            others[m.type] = m
+                # The one out's other move, in case the icons say the minigame is that one's (a button taken the wrong
+                # way round). Not the whole team's: 2026-12-01, 220125, Rillaboom's Earth Power (orange ground icons)
+                # was "corrected" to Clefable's Mystical Fire (orange fire ones) and swiped as fire.
+                others = {}
+                for m in self.team[self.active].charged:
+                    if m.type != move.type and m.type not in others:
+                        others[m.type] = m
                 switched = []
                 hunted = minigame_stroke(self.phone, seconds=path[-1][0] + 0.9, colour=icon_colour(move.type),
                                          zone=icon_zone(move.type), move_type=move.type, trace=trace,
