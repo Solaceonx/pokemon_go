@@ -18,6 +18,19 @@ Talonflame shielded both Stone Edges and beat all three (under 20% won from 35 s
 charge_timing_wait, better_soon and throw_waits until it fainted, the position already lost); a Drum Beating tapped on a
 count of 35 when the buttons read 31 (not taken).
 
+## The engine shields like people: people_add=0.5 on (2026-12-02)
+
+The owner: "make the engine shield more against people". Live: the people we meet shield 43% of our throws with two
+shields up and 44% with one; the engine shielded 26% and 32% of its prompts (1,414 live prompts with a shield in hand,
+before our last Pokémon), and used no shield in 22% of our losses (32% kept at least one). The engine's own option, the
+shield calls fitted on good players (pogo.people_shield, task 46's records: 560 calls, 41% shielded), is now in
+LIVE_ENGINE with people_add=0.5: a shield is added where those players shield at least half the time. On the same
+prompts that gives 41% with two and 51% with one. Dry run of 014004 (Cramorant's Dive taken four times): shields at
+52 and 73 s, both declined live. In 015353 it changes nothing (the players' model said 14-30% at every prompt but one).
+Judged by bots shielding more costs (task 41: shield_margin 0.1 and 1 at -2 to -4; 2026-12-01: players_shield -2 to
+-3.5 a battle), and those judges are too sure against people (above); the live record decides. Off: drop the two
+settings from LIVE_ENGINE, or POGO_ENGINE=... without them.
+
 ## A form named plainly in "X used Y" is the form that is out (2026-12-02)
 
 013518 (loss): "Hypno used Ice Punch", with Shadow Hypno out, was logged `charged_actor_unresolved` 11 times and its move

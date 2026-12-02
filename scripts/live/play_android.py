@@ -150,7 +150,14 @@ KEEP_THROW_S = float(_os.environ.get("POGO_KEEP_THROW", "1.5"))
 SHIELD_RULES = _os.environ.get("POGO_SHIELD_RULES") == "1"
 SETTLE_S = 1.0  # the low-health rules wait this long after a change of who is out (settled_out)
 DEBUG_ACTIVE = _os.environ.get("POGO_DEBUG_ACTIVE") == "1"  # log what check_active sees (replays)
-LIVE_ENGINE = "judge=turn,horizon=40,shield_evidence=1,shield_uncertain=1,shield_nonlethal_odds=1"
+# Shields like people (the owner, 2026-12-02: "make the engine shield more against people"): the engine adds a shield
+# where the good players of task 46's records (pogo.people_shield, 560 shield calls) shield at least half the time.
+# On the 1,414 live prompts with a shield in hand, before our last Pokémon, the engine shielded 26% with two and 32%
+# with one; with this, 41% and 51%. The people we meet shield 43% of our throws with two and 44% with one, and in 22%
+# of our losses we used no shield. Judged by bots, shielding more costs (docs/status.md, task 41 and 2026-12-01): the
+# test is the live record.
+LIVE_ENGINE = ("judge=turn,horizon=40,shield_evidence=1,shield_uncertain=1,shield_nonlethal_odds=1,"
+               "people_shield=runs/people-shield/shield.npz,people_add=0.5")
 # The opening switch is played out against staying, in processes of their own, while the game takes no switch yet
 # (Player.check_opening, opening_worker.py): not made when staying wins this much more of the battles. Off, waiting for
 # the test on Marco's PC (task 54); POGO_OPENING_CHECK=0.03 turns it and SWITCH_CHECK_S on. docs/status.md, 2026-12-01
