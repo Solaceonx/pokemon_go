@@ -13,6 +13,13 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## Moonblast swiped as an oval: 18 of 18 Excellent (2026-12-01)
+
+Moonblast's icons (14 minigames, scripts/live/icon_map.py) come up on a ring round (0.50, 0.73) of the screen, 0.1 to 0.9 across
+and 0.57 to 0.90 down. `OVALS["fairy"] = (0.50, 0.73, 0.38, 0.36, 0, 0.35, 1)`: a near-round oval along it, 0.35 s a loop. Two
+team-leader battles on the third account, Clefable throwing Moonblast only (214703, 214928): Excellent 18 times in 18, against
+7 in 14 with the chase and Play Rough's pattern. Play Rough (fairy too) now gets the oval; not yet tried on it.
+
 ## The fourth account's first day (2026-12-01): 13-12
 
 25 ranked battles (Great League: Mega Edition) from 16:41 to 20:15 PST, to the daily limit: sets 4-1, 3-2, 4-1, 1-4, 1-4. Fixed between
