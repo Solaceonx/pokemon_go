@@ -94,6 +94,10 @@ SWITCH_SPAM_S = 3.0  # 9 in 10 switches showed within 3 s of the tap (2026-11-08
 SWITCH_PAUSE_S = 3.5
 PROMPT_PAUSE_S = 6.0
 NAMED_PAUSE_S = 2.0
+# A shield prompt back within this long of their move's name is that move's close-up, not their next move: since 11-01 the
+# 33 real second prompts came 4.4 s or more after the move before was named, and 5 of 15 false ones within 1.6 s (2026-12-02,
+# 002536: the false one at 32.0 s, 1.4 s after Flamethrower, held Drum Beating, paid for, 4 s while Rillaboom lost 32 HP)
+SAME_MOVE_S = 3.0
 # After their charged move (its prompt, countdown or name) the screen is not to be trusted for this long
 # (2026-11-25, 121525: Hydreigon's Brutal Swing, shielded at 179.0 s, played out to its "BLOCKED!" at 188 s; through it
 # the turn clock ran on the header and bars, our count went 39 to 67, Play Rough was tapped on the count at 185.0 s,
@@ -1440,10 +1444,12 @@ class Player:
                 # The words of a throw whose shield prompt the tracker has already had (the fight showed between):
                 # the same throw, not another.
                 self.log("their_charged_named", t, move=move, text=text[:40], counted_already=True)
+                self.their_named_at = time.time()
                 self.pause_switch(NAMED_PAUSE_S)
                 self.late_move = move  # its name still tells the move, and the form (given at the next look)
                 return
             self.foe_move_seen = move
+            self.their_named_at = time.time()
             self.pause_switch(NAMED_PAUSE_S)
             self.log("their_charged_named", t, move=move, text=text[:40], prompted=self.pending_theirs)
             self.pending_theirs = True
@@ -3759,6 +3765,13 @@ class Player:
 
     def on_shield_prompt(self, t: float, look) -> None:
         if self.prompt_answered and time.time() - self.prompt_seen > 1.5:
+            if time.time() - getattr(self, "their_named_at", -99.0) < SAME_MOVE_S:
+                # their move named just now: this is its close-up, not their next move (SAME_MOVE_S)
+                self.prompt_seen = time.time()
+                if t - getattr(self, "_again_ignored_t", -9.0) > 1.0:
+                    self._again_ignored_t = t
+                    self.log("prompt_again_ignored", t, since_named=round(time.time() - self.their_named_at, 2))
+                return
             # Gone for 1.5 s and back: their next charged move, not this one fading (2026-11-07: Garbodor's second
             # Seed Bomb in a row went unanswered, its prompt taken for the first's).
             self.prompt_answered = False

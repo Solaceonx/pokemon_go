@@ -6,6 +6,18 @@ says how to run things.
 
 Last updated 2026-10-18.
 
+## A shield prompt seen again just after their move named: the same move (2026-12-02)
+
+002536 (loss): 1.4 s after "Altaria used Flamethrower" the prompt was seen again (its close-up), taken for their next move
+(`prompt_again`): a shield tap into the field and charged taps held 6 s (PROMPT_PAUSE_S); Drum Beating, paid for at 33.8 s
+with the whole fight back, waited to 38.5 s while Rillaboom went from 76 to 44 HP. Also at 15.0 s after Double Iron Bash.
+Since 11-01: the 33 real second prompts came 4.4 s or more after the move before was named; of 15 false ones, 5 within
+1.6 s. Now a prompt back within 3 s of their move's name (SAME_MOVE_S) is that move's. Dry run of 002536: both ignored
+(1.22 and 1.35 s after the names), Drum Beating tapped at 34.3 s, no `throw_waits`. Also in the day's losses: 002207, one
+Talonflame shielded both Stone Edges and beat all three (under 20% won from 35 s on; Clefable's Mystical Fire held by
+charge_timing_wait, better_soon and throw_waits until it fainted, the position already lost); a Drum Beating tapped on a
+count of 35 when the buttons read 31 (not taken).
+
 ## Open: waiting for a better move while theirs is paid for (2026-12-02)
 
 235808 (loss, Melmetal / Toucannon / Clefable): Rillaboom (24 HP, 1 shield) against Melmetal on 72-81 energy. The engine

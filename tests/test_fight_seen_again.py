@@ -78,3 +78,34 @@ class TheirMoveOverEarly(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PromptAgainAfterTheirMove(unittest.TestCase):
+    """20261202-002536: the shield prompt seen again 1.4 s after "Altaria used Flamethrower" was its close-up, and taken
+    for a new move it held a paid Drum Beating for 4 s. Real second prompts came 4.4 s or more after the move named."""
+
+    def setUp(self):
+        import time
+        self.time = time
+        self.p = player()
+        self.p.prompt_answered, self.p.prompt_shield = True, True
+        self.p.prompt_seen = self.p.prompt_tapped = self.p.prompt_first = time.time() - 6.0
+
+    def test_within_three_seconds_of_the_name_is_the_same_move(self):
+        self.p.their_named_at = self.time.time() - 1.4
+        self.p.on_shield_prompt(32.0, None)
+        self.assertTrue(self.p.prompt_answered)
+        self.assertIn("prompt_again_ignored", self.p.logged)
+        self.assertNotIn("prompt_again", self.p.logged)
+
+    def test_later_it_is_their_next_move(self):
+        self.p.their_named_at = self.time.time() - 4.4
+        self.p._prompt_call = lambda *a: self.p.logged.append("call")
+        self.p.foe_now = lambda *a: None
+        self.p.tracker = NS(foe=None)
+        self.p.at_their_throw = lambda margin: __import__("contextlib").nullcontext()
+        try:
+            self.p.on_shield_prompt(32.0, None)
+        except AttributeError:
+            pass  # the stub lacks the rest of the prompt's handling; the decision is made before it
+        self.assertIn("prompt_again", self.p.logged)
