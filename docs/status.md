@@ -13,6 +13,12 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## Moonblast swiped as an oval: 9 of 9 Excellent, real this time (2026-12-01)
+
+With Clefable's buttons right, two team-leader battles throwing Moonblast only (215622, 215813), POGO_OVALS fairy as below: 9 of 9
+Excellent, pink fairy icons on every frame checked (7 of 14 before with the chase). `OVALS["fairy"]` in again. Play Rough (fairy)
+now gets it too, untried.
+
 ## Correction: the "Moonblast oval 18 of 18" was Mystical Fire (2026-12-01)
 
 3b71015b put a fairy oval (0.50, 0.73, 0.38, 0.36, 0, 0.35, 1) in OVALS on "Moonblast 18 of 18 Excellent" in training (214703,
