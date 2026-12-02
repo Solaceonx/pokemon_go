@@ -6,6 +6,15 @@ says how to run things.
 
 Last updated 2026-10-18.
 
+## Rillaboom's buttons the other way; type correction only among the active Pokemon's moves (2026-12-01)
+
+The third account's new party (Clodsire, Rillaboom, Clefable). In training Rillaboom's left button showed ground icons, so its
+buttons are Earth Power left, Drum Beating right (the team file had them swapped, so each move got the other's stroke). The type
+correction also turned ground minigames into Clefable's Mystical Fire (both orange); it now looks only at the active Pokemon's
+moves (d77cb32c). Two team-leader battles after (220747, 220917, both won): Earth Power 4 of 4, Drum Beating 3 of 3, Mystical
+Fire 1 of 1 Excellent, icons checked on the frames; no correction rows. Party reordered on the phone to Clodsire, Rillaboom,
+Clefable (party key `rilla`).
+
 ## A throw put off for its timing: one window (2026-12-01)
 
 20261201-083420 (win): Snorlax had Body Slam paid for at 121.9 s and `wait_for_charge_timing` put it off "two fast moves, one,
