@@ -13,6 +13,17 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## A paid button's outline read as a second fill (2026-12-01)
+
+180011 (win): a Rock Slide tapped on 52 counted was not taken, the buttons showing 4; 163126 (training) the same with Brick Break.
+Vigoroth's two buttons, each paid once, read 1.97 throws (88.5 energy) before each throw: the disc's top two rows carry a paid
+button's light outline (244 and 208 against 170 for Rock Slide's colour, 122 for Brick Break's), and the boundary search took
+them for "one throw paid, the darker shade below toward a second". The 88.5 set the count, 40 came off at the throw, and 52 was
+left. `android_screen._button_parts` now leaves out the disc's top three rows. Checked on every throw tonight (10 battles, 57
+throws): the buttons read just before the tap and once the controls are back should differ by the move's cost; old reader 18
+pairs read, 9 off by more than 12 (two by +40 and +41, both Vigoroth), new 27 read, 9 off, all 8 to 20 short (fast moves between
+the two looks), none over. Tests in tests/test_android_bars.py (PaidButtonOutline; the old reader gives 1.98 there).
+
 ## Fast taps back sooner after their move; Melmetal has Superpower (2026-12-01)
 
 170913 (win; Raboot, Regirock, Girafarig): 8.3 s of the fight on screen without a tap, in spells at 115.0 to 116.9 and 146.8 to 149.0.

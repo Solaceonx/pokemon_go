@@ -191,3 +191,34 @@ class OneButtonEnergy(unittest.TestCase):
         a = np.zeros((1200, 540, 3), np.uint8)
         a[:] = (90, 140, 70)  # grass
         self.assertIsNone(screen.my_energy_one(a, [40, 65]))
+
+
+class PaidButtonOutline(unittest.TestCase):
+    """A button paid for once is one colour but for its light outline at the top (2026-12-01, 180011: Vigoroth's Rock
+    Slide and Brick Break read 1.97 throws each, 88.5 energy, from the outline's two rows)."""
+
+    def frame(self, colour, outline=True):
+        h, w = 2400, 1080
+        a = np.zeros((h, w, 3), np.uint8)
+        a[:] = (40, 50, 60)
+        yy, xx = np.mgrid[0:h, 0:w]
+        r = int(screen.BUTTON_INSIDE * w)
+        for cx, cy in screen.BUTTONS:
+            cx, cy = int(cx * w), int(cy * h)
+            disc = (xx - cx) ** 2 + (yy - cy) ** 2 <= r * r
+            a[disc] = colour
+            if outline:
+                a[disc & (yy <= cy - r + 4)] = (244, 240, 235)
+        return a
+
+    def test_the_outline_is_not_a_second_fill(self):
+        a = self.frame((202, 190, 140))
+        self.assertEqual([screen.button_level(a, k) for k in (0, 1)], ["uniform", "uniform"])
+
+    def test_a_real_boundary_is_still_read(self):
+        a = self.frame((202, 190, 140), outline=False)
+        h, w = a.shape[:2]
+        a[int(0.893 * h) - int(screen.BUTTON_INSIDE * w):int(0.893 * h)] //= 3  # the upper half dark: half paid
+        level = screen.button_level(a, 0)
+        self.assertIsInstance(level, float)
+        self.assertAlmostEqual(level, 0.5, delta=0.1)

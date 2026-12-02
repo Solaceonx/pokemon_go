@@ -392,7 +392,10 @@ def button_level(a: np.ndarray, k: int):
 
 def _button_parts(a: np.ndarray, k: int):
     """(level as button_level gives it, colour of the part above the boundary, colour below, the whole disc's)."""
-    prof = _button_profile(a, k)
+    # Without the disc's top three rows: a paid button's light outline shows there (2026-12-01, 180011: Vigoroth's
+    # Rock Slide and Brick Break, each paid once, had rows of 244 and 208 above 170 and 122, read as 1.97 throws
+    # each; the 88.5 read set the count, a Rock Slide later was tapped on 52 counted with 4 there, and not taken)
+    prof = _button_profile(a, k)[3:]
     n = len(prof)
     cs, cs2 = np.cumsum(prof, 0), np.cumsum(prof ** 2, 0)
     best, s = None, None
