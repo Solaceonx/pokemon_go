@@ -2797,10 +2797,13 @@ class Player:
         if have - move.energy >= min(m.energy for m in mon.charged):
             return False  # another charged move is paid for after this one: throwing keeps nothing back
         hit = damage(me, mon.fast, foe)
-        if hit <= 0 or hit < 0.02 * foe.build.hp:
-            return False  # our fast move barely scratches it
+        if hit <= 0:
+            return False
         n = -(-foe.hp // hit)  # our fast moves to finish it
-        if n > 3:
+        # At most 3 s of fast moves (three of two turns, six Scratches), not three moves and 2% of their bar a hit at
+        # least: 2026-12-01, 192518 (the owner: "why did you throw into a 0 hp corsola"): Vigoroth threw Rock Slide into
+        # Galarian Corsola on 4 HP, four Scratches of 1 away (2 s), 1 being under 2% of 139
+        if n * mon.fast.turns > 6:
             return False
         sid = foe.build.species_id
         if self.farm_for != sid:

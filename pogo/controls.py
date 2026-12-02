@@ -20,7 +20,11 @@ from dataclasses import dataclass, field
 
 from .battle import CHARGED, FAST, SWITCH
 
-FIELD = (0.50, 0.45)  # open field above the Pokémon, below the health bars
+# Open field, below their health bar however small their Pokémon: at 0.45 the ring each tap draws lay over the left end
+# of a small Pokémon's bar (2026-12-01, 192518: Galarian Corsola's bar, its top at 0.50 of the height, read 3% for 15 s
+# when 66 to 74%, and a Rock Slide went into it). Clear of our bar (the left third), the bench (x 0.915), the shield
+# button (0.815) and the charged buttons (0.893).
+FIELD = (0.50, 0.58)
 CHARGED_BUTTONS = ((0.3093, 0.893), (0.6907, 0.893))
 BENCH = ((0.915, 0.585), (0.915, 0.67))  # portraits at the right edge, earlier team slot on top
 SHIELD_YES, SHIELD_NO = (0.50, 0.815), (0.50, 0.952)

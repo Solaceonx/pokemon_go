@@ -47,5 +47,29 @@ class FarmDown(unittest.TestCase):
         self.assertFalse(farms(0, 20, shields=0))
 
 
+VIGOROTH = GD.build("vigoroth", ["SCRATCH", "ROCK_SLIDE", "BRICK_BREAK"])
+CORSOLA = GD.build("corsola_galarian", ["ASTONISH", "NIGHT_SHADE", "POWER_GEM"])
+
+
+class FarmDownWithScratch(unittest.TestCase):
+    """192518: Scratch does 1 to Galarian Corsola (139): four of them on 4 HP are 2 s, farmed; ten on 10 are 5 s, not."""
+
+    def farms(self, hp):
+        p = object.__new__(pa.Player)
+        p.tracker = types.SimpleNamespace(foe=types.SimpleNamespace(lo=0, hi=0))
+        p.farm_for, p.farm_since, p.farm_checked = None, 0.0, 0.0
+        p.logged = []
+        p.log = lambda kind, t, **kw: p.logged.append(kind)
+        p.now = lambda: 1.0
+        view = types.SimpleNamespace(foe=Mon(CORSOLA, hp=hp), me=types.SimpleNamespace(mon=Mon(VIGOROTH), shields=1))
+        return p.farm_down(view, VIGOROTH, 40, 1.0, VIGOROTH.charged[0])
+
+    def test_four_scratches_farmed(self):
+        self.assertTrue(self.farms(4))
+
+    def test_ten_scratches_not(self):
+        self.assertFalse(self.farms(10))
+
+
 if __name__ == "__main__":
     unittest.main()
