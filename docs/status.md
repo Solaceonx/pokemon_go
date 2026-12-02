@@ -13,6 +13,17 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## The fourth account's first day (2026-12-01): 13-12
+
+25 ranked battles (Great League: Mega Edition) from 16:41 to 20:15 PST, to the daily limit: sets 4-1, 3-2, 4-1, 1-4, 1-4. Fixed between
+battles: engine_view built the website's engine (75fc78b1); Melmetal's Superpower entered as Dynamic Punch (d1f19485); fast taps
+held 3 s after their move with no close-up (d1f19485); a paid button's outline read as a second fill (3cd08b66); fast taps at
+(0.5, 0.45) covering a small Pokémon's bar, and farm-down refusing 1-damage Scratches (6746d684; hits landed per 100 s the same
+after, 15 to 19). Minigames: all moves Excellent but a few Greats, Moonblast about half (open). Losses: three against a Melmetal
+lead (193553, 194917, 195815): Clefable led, the engine switched to Vigoroth and let Melmetal's first Dynamic Punch through
+unshielded (70 to 77% each time); a strategy call for the owner (shield rules are off at their wish). Open as well: a minigame with
+no Get Ready! goes unswiped (182126); precomputed answers that a full search would not give (183921, 184443).
+
 ## Moonblast's own pattern: worse, switched off (2026-12-01)
 
 Moonblast on the fairy pattern (Play Rough's): 7 of 14 Excellent tonight, ranked and training. A pattern learnt on those 14
