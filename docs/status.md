@@ -18,6 +18,16 @@ Talonflame shielded both Stone Edges and beat all three (under 20% won from 35 s
 charge_timing_wait, better_soon and throw_waits until it fainted, the position already lost); a Drum Beating tapped on a
 count of 35 when the buttons read 31 (not taken).
 
+## The third account's first Daydream day (2026-12-01 23:26 to 12-02 02:20): 14-11
+
+Clodsire / Rillaboom / Clefable (party `rilla`), the owner's sets from another time zone. Sets 5-0, 2-3, 1-4, 2-3, 4-1.
+Minigames: about 122 of 124 Excellent (a Stone Edge and a Moonblast Great). After the engine began shielding like people
+(1ce4caa8, before set 5's second battle): 4 won, 0 lost, both shields used in each. Fixed on the way: a shield prompt
+seen again within 3 s of their move's name (47b918f7), better_soon off (b6b37b05), a form named plainly (1444d4cd).
+Open: unprompted faints put on the wrong one (32 of 114), counts of our energy ahead of the buttons (two taps not taken),
+set_end.py stops when the 1-win card is half off the strip's left (tapped by hand three times). Records, reviews and
+the battle page (393 league battles) are on main and the site.
+
 ## The engine shields like people: people_add=0.5 on (2026-12-02)
 
 The owner: "make the engine shield more against people". Live: the people we meet shield 43% of our throws with two
