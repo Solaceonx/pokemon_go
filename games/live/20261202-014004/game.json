@@ -1,0 +1,778 @@
+{
+ "schema": "game-record-v1",
+ "variant": "live-log",
+ "variant_version": 2,
+ "game": "live-20261202-014004",
+ "source": {
+  "kind": "live_bot",
+  "mode": "league",
+  "device": "android phone",
+  "account": "third",
+  "team": "third/rilla",
+  "league": "Great League: Mega",
+  "season": null,
+  "context_from": null,
+  "log": "games/live/20261202-014004/log.jsonl",
+  "recording": "battle-20261202-014004.h264 / .mp4 with .times (not in git)",
+  "epoch": 1796204417.852,
+  "started_utc": "2026-12-02T09:40:17+00:00",
+  "started_from": "epoch",
+  "bot": {
+   "commit": "4e53e03996bb7d6230de7d21ec1def06ae393962",
+   "dirty": false,
+   "version_error": null
+  }
+ },
+ "standing": {
+  "before": null,
+  "after": null
+ },
+ "result": {
+  "value": "loss",
+  "from": "result screen"
+ },
+ "seconds": 159.103,
+ "teams": {
+  "mine": [
+   {
+    "species": "clodsire",
+    "name": "Clodsire",
+    "known_from": "team_sheet",
+    "cp": 1499,
+    "fast_move": {
+     "id": "POISON_STING",
+     "name": "Poison Sting",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "STONE_EDGE",
+      "name": "Stone Edge",
+      "energy": 55,
+      "known_from": "team_sheet",
+      "times_used": 0
+     },
+     {
+      "id": "EARTHQUAKE",
+      "name": "Earthquake",
+      "energy": 65,
+      "known_from": "team_sheet",
+      "times_used": 1
+     }
+    ],
+    "fainted": false,
+    "level": 30.5,
+    "ivs": [
+     0,
+     14,
+     13
+    ],
+    "cp_on_screen": 1499
+   },
+   {
+    "species": "rillaboom",
+    "name": "Rillaboom",
+    "known_from": "team_sheet",
+    "cp": 1500,
+    "fast_move": {
+     "id": "SCRATCH",
+     "name": "Scratch",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "EARTH_POWER",
+      "name": "Earth Power",
+      "energy": 50,
+      "known_from": "team_sheet",
+      "times_used": 1
+     },
+     {
+      "id": "DRUM_BEATING",
+      "name": "Drum Beating",
+      "energy": 35,
+      "known_from": "team_sheet",
+      "times_used": 2
+     }
+    ],
+    "fainted": false,
+    "level": 17.0,
+    "ivs": [
+     0,
+     12,
+     13
+    ],
+    "cp_on_screen": 1500
+   },
+   {
+    "species": "clefable",
+    "name": "Clefable",
+    "known_from": "team_sheet",
+    "cp": 1500,
+    "fast_move": {
+     "id": "FAIRY_WIND",
+     "name": "Fairy Wind",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "MOONBLAST",
+      "name": "Moonblast",
+      "energy": 50,
+      "known_from": "team_sheet",
+      "times_used": 0
+     },
+     {
+      "id": "MYSTICAL_FIRE",
+      "name": "Mystical Fire",
+      "energy": 45,
+      "known_from": "team_sheet",
+      "times_used": 1
+     }
+    ],
+    "fainted": true,
+    "level": 23.5,
+    "ivs": [
+     0,
+     13,
+     15
+    ],
+    "cp_on_screen": 1500
+   }
+  ],
+  "theirs": [
+   {
+    "species": "cramorant",
+    "name": "Cramorant",
+    "known_from": "seen",
+    "charged_moves": [
+     {
+      "id": "DIVE",
+      "name": "Dive",
+      "energy": 40,
+      "known_from": "seen",
+      "times_used": 4
+     }
+    ],
+    "fast_move": {
+     "id": "PECK",
+     "name": "Peck",
+     "known_from": "inferred"
+    },
+    "fainted": false
+   },
+   {
+    "species": "ninetales",
+    "name": "Ninetales",
+    "known_from": "seen",
+    "charged_moves": [],
+    "fast_move": {
+     "id": "EMBER",
+     "name": "Ember",
+     "known_from": "guessed"
+    },
+    "fainted": false
+   },
+   {
+    "species": "marowak",
+    "name": "Marowak",
+    "known_from": "seen",
+    "charged_moves": [
+     {
+      "id": "BONE_CLUB",
+      "name": "Bone Club",
+      "energy": 35,
+      "known_from": "seen",
+      "times_used": 1
+     }
+    ],
+    "fast_move": {
+     "id": "MUD_SLAP",
+     "name": "Mud Slap",
+     "known_from": "inferred"
+    },
+    "fainted": false
+   }
+  ]
+ },
+ "summary": {
+  "charged": {
+   "mine": 5,
+   "theirs": 5
+  },
+  "we_shielded": 0,
+  "shield_prompts": 5,
+  "fast_taps": 246,
+  "looks": 85
+ },
+ "bot": {
+  "armed": 3,
+  "armed_expired": 2,
+  "throw_beaten": 2,
+  "decision_dropped": 1,
+  "throw_cancelled": 1,
+  "throw_before_fainting": 2,
+  "active_corrected": 1
+ },
+ "notes": {
+  "result": "loss",
+  "went_wrong": "Cramorant / Ninetales / Marowak: five prompts, none shielded; Cramorant's Dive taken four times; lost with both shields (the dry run with people-like shields uses both).",
+  "fixed": "1ce4caa8: the engine shields like people (people_add=0.5)"
+ },
+ "actions": [
+  {
+   "kind": "start",
+   "t": 0.0,
+   "mine": "clodsire",
+   "theirs": "cramorant"
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 8.092,
+   "pokemon": "cramorant",
+   "move": "Dive",
+   "move_id": "DIVE",
+   "move_known_from": "seen",
+   "shielded": false,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    48,
+    56
+   ],
+   "state": {
+    "look_t": 6.468,
+    "mine": {
+     "active": "clodsire",
+     "hp_share": 0.862,
+     "shields": 2,
+     "left": 3,
+     "energy": 52,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "cramorant",
+     "hp_share": 0.869,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      40,
+      40
+     ],
+     "fast_move": "PECK"
+    }
+   },
+   "cost": 40
+  },
+  {
+   "kind": "switch",
+   "side": "mine",
+   "t": 17.3,
+   "from": "clodsire",
+   "to": "clefable",
+   "seconds_after_tap": 0.73,
+   "state": {
+    "look_t": 17.3,
+    "mine": {
+     "active": "clefable",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": 0,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "cramorant",
+     "hp_share": 0.828,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      16,
+      16
+     ],
+     "fast_move": "PECK"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 24.087,
+   "pokemon": "cramorant",
+   "move": "Dive",
+   "move_id": "DIVE",
+   "move_known_from": "seen",
+   "shielded": false,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    56,
+    64
+   ],
+   "state": {
+    "look_t": 21.902,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.835,
+     "shields": 2,
+     "left": 3,
+     "energy": 35,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "cramorant",
+     "hp_share": 0.66,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      48,
+      48
+     ],
+     "fast_move": "PECK"
+    }
+   },
+   "cost": 40
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 34.189,
+   "pokemon": "clefable",
+   "move": "Mystical Fire",
+   "move_id": "MYSTICAL_FIRE",
+   "cost": 45,
+   "seen_by": "queued",
+   "seconds_after_tap": 11.85,
+   "state": {
+    "look_t": 21.902,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.835,
+     "shields": 2,
+     "left": 3,
+     "energy": 35,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "cramorant",
+     "hp_share": 0.66,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      48,
+      48
+     ],
+     "fast_move": "PECK"
+    }
+   },
+   "icons_chased": 91
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 52.004,
+   "pokemon": "cramorant",
+   "move": "Dive",
+   "move_id": "DIVE",
+   "move_known_from": "seen",
+   "shielded": false,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    40,
+    48
+   ],
+   "state": {
+    "look_t": 50.205,
+    "mine": {
+     "active": "clefable",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": 26,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "cramorant",
+     "hp_share": 0.384,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      32,
+      32
+     ],
+     "fast_move": "PECK"
+    }
+   },
+   "cost": 40
+  },
+  {
+   "kind": "faint",
+   "side": "mine",
+   "t": 61.594,
+   "pokemon": "clefable",
+   "next": "rillaboom",
+   "state": {
+    "look_t": 50.205,
+    "mine": {
+     "active": "clefable",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": 26,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "cramorant",
+     "hp_share": 0.384,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      32,
+      32
+     ],
+     "fast_move": "PECK"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 73.109,
+   "pokemon": "cramorant",
+   "move": "Dive",
+   "move_id": "DIVE",
+   "move_known_from": "seen",
+   "shielded": false,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    56,
+    64
+   ],
+   "state": {
+    "look_t": 70.803,
+    "mine": {
+     "active": "rillaboom",
+     "hp_share": 0.579,
+     "shields": 2,
+     "left": 2,
+     "energy": 57,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "cramorant",
+     "hp_share": 0.013,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      56,
+      56
+     ],
+     "fast_move": "PECK"
+    }
+   },
+   "cost": 40
+  },
+  {
+   "kind": "switch",
+   "t": 83.183,
+   "side": "theirs",
+   "from": "cramorant",
+   "to": "ninetales",
+   "known_from": "seen",
+   "state": {
+    "look_t": 83.183,
+    "mine": {
+     "active": "rillaboom",
+     "hp_share": 0.38,
+     "shields": 2,
+     "left": 2,
+     "energy": 57,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "ninetales",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "EMBER"
+    }
+   }
+  },
+  {
+   "kind": "switch",
+   "side": "mine",
+   "t": 84.072,
+   "from": "rillaboom",
+   "to": "clodsire",
+   "seconds_after_tap": 0.68,
+   "state": {
+    "look_t": 83.686,
+    "mine": {
+     "active": "rillaboom",
+     "hp_share": null,
+     "shields": 2,
+     "left": 2,
+     "energy": 61,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "ninetales",
+     "hp_share": 0.983,
+     "shields": 2,
+     "left": 2,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "EMBER"
+    }
+   }
+  },
+  {
+   "kind": "switch",
+   "t": 85.603,
+   "side": "theirs",
+   "from": "ninetales",
+   "to": "marowak",
+   "known_from": "seen",
+   "state": {
+    "look_t": 85.603,
+    "mine": {
+     "active": "clodsire",
+     "hp_share": 0.525,
+     "shields": 2,
+     "left": 2,
+     "energy": 66,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "marowak",
+     "hp_share": null,
+     "shields": 2,
+     "left": 2,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "MUD_SLAP"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 88.017,
+   "pokemon": "clodsire",
+   "move": "Earthquake",
+   "move_id": "EARTHQUAKE",
+   "cost": 65,
+   "seen_by": "queued",
+   "seconds_after_tap": 2.52,
+   "state": {
+    "look_t": 87.166,
+    "mine": {
+     "active": "clodsire",
+     "hp_share": 0.471,
+     "shields": 2,
+     "left": 2,
+     "energy": 85,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "marowak",
+     "hp_share": 0.963,
+     "shields": 2,
+     "left": 2,
+     "energy": [
+      10,
+      10
+     ],
+     "fast_move": "MUD_SLAP"
+    }
+   },
+   "icons_chased": 91
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 103.527,
+   "pokemon": "marowak",
+   "move": "Bone Club",
+   "move_id": "BONE_CLUB",
+   "move_known_from": "seen",
+   "shielded": false,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    60,
+    70
+   ],
+   "state": {
+    "look_t": 101.485,
+    "mine": {
+     "active": "clodsire",
+     "hp_share": 0.283,
+     "shields": 2,
+     "left": 2,
+     "energy": 50,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "marowak",
+     "hp_share": 0.377,
+     "shields": 2,
+     "left": 2,
+     "energy": [
+      50,
+      50
+     ],
+     "fast_move": "MUD_SLAP"
+    }
+   },
+   "cost": 35
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 115.22,
+   "pokemon": "rillaboom",
+   "move": "Earth Power",
+   "move_id": "EARTH_POWER",
+   "cost": 50,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.35,
+   "state": {
+    "look_t": 113.721,
+    "mine": {
+     "active": "rillaboom",
+     "hp_share": 0.343,
+     "shields": 2,
+     "left": 1,
+     "energy": 62,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "marowak",
+     "hp_share": 0.391,
+     "shields": 2,
+     "left": 2,
+     "energy": [
+      15,
+      15
+     ],
+     "fast_move": "MUD_SLAP"
+    }
+   },
+   "icons_chased": 93
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 127.633,
+   "pokemon": "rillaboom",
+   "move": "Drum Beating",
+   "move_id": "DRUM_BEATING",
+   "cost": 35,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.44,
+   "state": {
+    "look_t": 125.939,
+    "mine": {
+     "active": "rillaboom",
+     "hp_share": 0.242,
+     "shields": 2,
+     "left": 1,
+     "energy": 29,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "marowak",
+     "hp_share": 0.316,
+     "shields": 1,
+     "left": 2,
+     "energy": [
+      35,
+      35
+     ],
+     "fast_move": "MUD_SLAP"
+    }
+   },
+   "icons_chased": 81
+  },
+  {
+   "kind": "switch",
+   "t": 139.535,
+   "side": "theirs",
+   "from": "marowak",
+   "to": "ninetales",
+   "known_from": "seen",
+   "state": {
+    "look_t": 139.535,
+    "mine": {
+     "active": "rillaboom",
+     "hp_share": 0.189,
+     "shields": 2,
+     "left": 1,
+     "energy": 8,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "ninetales",
+     "hp_share": 0.983,
+     "shields": 1,
+     "left": 2,
+     "energy": [
+      18,
+      18
+     ],
+     "fast_move": "EMBER"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 145.381,
+   "pokemon": "rillaboom",
+   "move": "Drum Beating",
+   "move_id": "DRUM_BEATING",
+   "cost": 35,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.69,
+   "state": {
+    "look_t": 143.133,
+    "mine": {
+     "active": "rillaboom",
+     "hp_share": 0.054,
+     "shields": 2,
+     "left": 1,
+     "energy": 30,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "ninetales",
+     "hp_share": 0.875,
+     "shields": 1,
+     "left": 1,
+     "energy": [
+      45,
+      45
+     ],
+     "fast_move": "EMBER"
+    }
+   },
+   "icons_chased": 87
+  },
+  {
+   "kind": "end",
+   "t": 159.103,
+   "result": "loss",
+   "result_from": "result screen"
+  }
+ ],
+ "built_from": [
+  "games/live/20261202-014004/log.jsonl"
+ ]
+}

@@ -1,0 +1,34 @@
+live-20261202-014004 . league . LOSS . 159 s
+What went wrong: Cramorant / Ninetales / Marowak: five prompts, none shielded; Cramorant's Dive taken four times; lost with both shields (the dry run with people-like shields uses both).
+Fixed: 1ce4caa8: the engine shields like people (people_add=0.5)
+
+Mine
+  Clodsire       Poison Sting | Stone Edge x0, Earthquake x1
+  Rillaboom      Scratch | Earth Power x1, Drum Beating x2
+  Clefable       Fairy Wind | Moonblast x0, Mystical Fire x1  [fainted]
+Theirs
+  Cramorant      Peck* | Dive x4
+  Ninetales      Ember? | 
+  Marowak        Mud Slap* | Bone Club x1
+
+Charged moves: ours 5, theirs 5; shield prompts 5, shielded 0; fast taps 246
+Player events: active_corrected 1, armed 3, armed_expired 2, decision_dropped 1, throw_beaten 2, throw_before_fainting 2, throw_cancelled 1
+
+    0.0  start: Clodsire v Cramorant
+    8.1  theirs Cramorant Dive (not shielded; their energy believed [48, 56]; our health 86%)
+   17.3  mine   switch Clodsire -> Clefable
+   24.1  theirs Cramorant Dive (not shielded; their energy believed [56, 64]; our health 84%)
+   34.2  ours   Clefable Mystical Fire (cost 45; energy 35 by buttons; theirs believed [48, 48]), swipe chased icons 91, seen queued
+   52.0  theirs Cramorant Dive (not shielded; their energy believed [40, 48]; our health ?)
+   61.6  mine   Clefable fainted -> Rillaboom
+   73.1  theirs Cramorant Dive (not shielded; their energy believed [56, 64]; our health 58%)
+   83.2  theirs switch Cramorant -> Ninetales
+   84.1  mine   switch Rillaboom -> Clodsire
+   85.6  theirs switch Ninetales -> Marowak
+   88.0  ours   Clodsire Earthquake (cost 65; energy 85 by count; theirs believed [10, 10]), swipe chased icons 91, seen queued
+  103.5  theirs Marowak Bone Club (not shielded; their energy believed [60, 70]; our health 28%)
+  115.2  ours   Rillaboom Earth Power (cost 50; energy 62 by buttons; theirs believed [15, 15]), swipe chased icons 93
+  127.6  ours   Rillaboom Drum Beating (cost 35; energy 29 by buttons; theirs believed [35, 35]), swipe chased icons 81
+  139.5  theirs switch Marowak -> Ninetales
+  145.4  ours   Rillaboom Drum Beating (cost 35; energy 30 by buttons; theirs believed [45, 45]), swipe chased icons 87
+  159.1  end: loss
