@@ -6,6 +6,16 @@ says how to run things.
 
 Last updated 2026-10-18.
 
+## Open: an unprompted faint put on the wrong one of ours, 32 of 114 times (2026-12-01)
+
+234825 (win): Clodsire, out on 30 HP after a switch, took Rock Slide and fainted (bar 0.007 at 226.8 s, none after); the
+count of ours fell at 228.5 s, and `give_look` took the type icons read in the 3 s before (Clodsire's, from before it
+fainted) for the one out now, so put Clefable at 0 and Clodsire out on 82 HP, until the button labels corrected it 2.1 s
+later. Since 11-22, 32 of 114 `fainted_unprompted` rows were followed by an `active_corrected` within 8 s (31 by types),
+the wrong belief lasting 0.0-2.2 s (25 of 32 under 0.6 s); in one (183921) the bot tapped a charged move in it. A bar
+of ours read at or under 0.05 before the fall always belonged to the one that fainted (37 of 37 such cases), but 11 of
+the 32 had no such reading. Not fixed yet: a fix needs dry runs on recordings with falls of both kinds.
+
 ## Rillaboom's buttons the other way; type correction only among the active Pokemon's moves (2026-12-01)
 
 The third account's new party (Clodsire, Rillaboom, Clefable). In training Rillaboom's left button showed ground icons, so its
