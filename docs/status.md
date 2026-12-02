@@ -6,6 +6,18 @@ says how to run things.
 
 Last updated 2026-10-18.
 
+## Open: waiting for a better move while theirs is paid for (2026-12-02)
+
+235808 (loss, Melmetal / Toucannon / Clefable): Rillaboom (24 HP, 1 shield) against Melmetal on 72-81 energy. The engine
+chose Drum Beating at 110.0 s (36 energy read), but `better_soon` held it for Earth Power (37 damage now, 118 three fast
+moves on): with a shield in hand `incoming_damage` leaves their charged moves out. Double Iron Bash came at 113 s, the last
+shield went on Rillaboom at 17%, and the Drum Beating was beaten by the next one. In all logs since 11-08, 151 waits: their
+charged move came before our throw in 51. Where a view was logged within 1.5 s: with their charged move paid for (their
+energy at its cost), theirs came first in 8 of 13; without, 3 of 19. Proposed (not made, a change to play: the owner's
+call): no waiting while their energy covers one of their charged moves. Also in 235808: our Earthquake knocked Clefable
+out as Melmetal came in, and its damage was put on Melmetal (126 to 37 HP) until the bar corrected it 3 s later; the
+engine asked again on the corrected view picks the same switch (to Rillaboom, to take the hit), so it cost nothing.
+
 ## Open: an unprompted faint put on the wrong one of ours, 32 of 114 times (2026-12-01)
 
 234825 (win): Clodsire, out on 30 HP after a switch, took Rock Slide and fainted (bar 0.007 at 226.8 s, none after); the
