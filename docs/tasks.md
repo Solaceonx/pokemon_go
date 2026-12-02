@@ -575,7 +575,7 @@ stops improving after about 10 games, so expect a small change at first. **The d
 decisions), each with its teams, dice and both sides' decisions, so every position replays exactly as in
 `scripts/exam_positions.py` (`scripts/export_people.py` made it and checks the replay). **Never fit on a game's
 `held_out` decisions:** they are the exam's 40 positions, and the owner answered many of them as played. The two exams'
-answers stay private. Task 40's live games will add real opponents' decisions; refit then.
+answers stay private. Task 40's live games will add real opponents' decisions; refit then. **2026-12-02: 381 live league battles are now in `games/live/` (logs, records, reviews); people shield 43-44% of our throws (our bot 28% at its first shield), and 21% of their charged moves were not among the two the tracker assumed (docs/status.md on `ultra-league`, "Why we lose to people").**
 
 **Fit.** The rulebook's settings (task 30's genes) chosen to play what the people played, on four fifths of the games, by
 how often the rulebook's pick is theirs; scored on the held-back fifth against the rulebook, the trained bot and the
