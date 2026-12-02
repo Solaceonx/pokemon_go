@@ -581,8 +581,11 @@ def choreography(move_id: str, move_type: str = "") -> list:
     (data/minigame/android/type_<type>.json, learnt on every move of the type: moves of one type share it, Foul Play's
     covering 96% of Dark Pulse's held-out icons against 93% for Dark Pulse's own), else the move's own."""
     folder = ROOT / "data" / "minigame" / "android"
-    path = next((p for p in (folder / f"type_{move_type.lower()}.json", folder / f"{move_id.lower()}.json")
-                 if p.name != "type_.json" and p.exists()), None)
+    own = folder / f"{move_id.lower()}.json"
+    # A move's own pattern marked over_type goes first (2026-12-01: Moonblast, 7 of 14 Excellent on Play Rough's)
+    first = own.exists() and bool(json.loads(own.read_text(encoding="utf-8")).get("over_type"))
+    order = (own, folder / f"type_{move_type.lower()}.json") if first else (folder / f"type_{move_type.lower()}.json", own)
+    path = next((p for p in order if p.name != "type_.json" and p.exists()), None)
     if path is None:
         return []
     return [tuple(x) for x in json.loads(path.read_text(encoding="utf-8"))["icons"]]
