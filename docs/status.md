@@ -13,6 +13,17 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## The fourth account's party in Team Leader training (2026-12-01)
+
+Clefable 1498 / Vigoroth 1499 / Melmetal 1499, the second Great League party (the first, with Jellicent, shows the same CPs, so
+the party check also wants Clefable's nickname, `marks` in `data/accounts/fourth.json`; the reader gives ".gl2" as GL2 or G12).
+Moves from the owner after TMs: Vigoroth Scratch / Rock Slide / Brick Break, Clefable Fairy Wind / Moonblast / Mystical Fire, Melmetal
+Thunder Shock / Double Iron Bash / Dynamic Punch; IVs assumed (top-5 spreads with those CPs). Five training battles (162640 to 163706),
+5 wins. Melmetal's buttons are Dynamic Punch left, Double Iron Bash right: in 162913 the minigames showed fists for the one meant as
+Double Iron Bash and nuts for Dynamic Punch; fixed (24552f20), and 163426 had no type corrections. Minigames, 30: Excellent for Brick
+Break 7/7, Rock Slide 5/5, Dynamic Punch 5/5, Double Iron Bash 5/5, Mystical Fire 2/2, Moonblast 4/6 (the last two of one battle Great).
+No stalls, no taps out of the game, one Brick Break not taken (163126, count 52 against 11 read off the buttons).
+
 ## Season "Daydream Destinations": the engine's data (2026-12-01)
 
 15:50 PST: `data/` is PvPoke's released season (gamemaster 2026-12-02 00:20 UTC, merged 14:36 PST). Against the preview below:
