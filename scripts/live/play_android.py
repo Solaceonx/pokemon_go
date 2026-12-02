@@ -98,6 +98,11 @@ NAMED_PAUSE_S = 2.0
 # 33 real second prompts came 4.4 s or more after the move before was named, and 5 of 15 false ones within 1.6 s (2026-12-02,
 # 002536: the false one at 32.0 s, 1.4 s after Flamethrower, held Drum Beating, paid for, 4 s while Rillaboom lost 32 HP)
 SAME_MOVE_S = 3.0
+# better_soon (hold the engine's throw, low on health, for a far better move a few fast moves on) is off: the owner,
+# 2026-12-02, "that should be something the engine decides". On 16 logged positions where it overrode the engine's throw,
+# throwing was +6 points a position by play-out (one, 20261109-124247, 100 to 0 by waiting; elsewhere about even), and in
+# 235808 it held Drum Beating while Melmetal's Double Iron Bash was paid for, which took the last shield.
+BETTER_SOON = _os.environ.get("POGO_BETTER_SOON") == "1"
 # After their charged move (its prompt, countdown or name) the screen is not to be trusted for this long
 # (2026-11-25, 121525: Hydreigon's Brutal Swing, shielded at 179.0 s, played out to its "BLOCKED!" at 188 s; through it
 # the turn clock ran on the header and bars, our count went 39 to 67, Play Rough was tapped on the count at 185.0 s,
@@ -2448,7 +2453,7 @@ class Player:
             recent = sorted(v for at, v in self.my_bar_seen if t - at < 0.4 and at > self.active_changed_at + 0.3)
             hp_share = recent[len(recent) // 2] if len(recent) >= 3 else view.me.mon.hp / view.me.mon.build.hp
             affordable = [k for k, m in enumerate(mon.charged) if have >= m.energy]
-            stronger = self.better_soon(t, view, mon, have, affordable, hp_share) if hp_share < 0.35 and affordable else None
+            stronger = self.better_soon(t, view, mon, have, affordable, hp_share) if BETTER_SOON and hp_share < 0.35 and affordable else None
             if stronger is not None:
                 self.better_charge = (self.active, view.foe.build.species_id, stronger)
                 self.decision, self.armed = FAST, None

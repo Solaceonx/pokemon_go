@@ -18,7 +18,13 @@ Talonflame shielded both Stone Edges and beat all three (under 20% won from 35 s
 charge_timing_wait, better_soon and throw_waits until it fainted, the position already lost); a Drum Beating tapped on a
 count of 35 when the buttons read 31 (not taken).
 
-## Open: waiting for a better move while theirs is paid for (2026-12-02)
+## Waiting for a better move while theirs is paid for: rule off (2026-12-02)
+
+Decided: the owner, "that should be something the engine decides": `better_soon` is off (BETTER_SOON, on with
+`POGO_BETTER_SOON=1`). On 16 logged positions where it had overridden the engine's throw (the engine's decision row with
+its view just before the wait), play-outs (40 a style) put the engine's throw +6 points a position against a fast move:
+about even in 12, one 100 to 0 (20261109-124247), +8.8, +3.1, +2.5, and once waiting better (-14.4, 001023 at 57.9 s).
+Dry run of 235808 with it off: no waits, no crash; tests pass.
 
 235808 (loss, Melmetal / Toucannon / Clefable): Rillaboom (24 HP, 1 shield) against Melmetal on 72-81 energy. The engine
 chose Drum Beating at 110.0 s (36 energy read), but `better_soon` held it for Earth Power (37 damage now, 118 three fast
