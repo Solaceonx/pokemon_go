@@ -13,6 +13,15 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## Open: a minigame with no Get Ready! goes unswiped; Moonblast's stroke (2026-12-01)
+
+182126 (win): Double Iron Bash tapped at 177.6 s, the game took it at 178.7 (buttons gone; Clodsire's fast move first), a long
+close-up, then the minigame from about 181 to 188 s with no Get Ready! and our bar shown above Melmetal. The wait ended at 181.7
+(4 s, `throw_not_taken`), the fast taps came back and landed in the minigame ("Nice"), and the count kept the 35 for 9 s. Only
+Normal's minigames are found by their icons (`minigame_on`); the single bar there (bar_places 'theirs' at about x 360, y 220)
+also shows 102 times outside minigames tonight, so it cannot tell one. Not changed: 1 of about 60 throws tonight.
+Moonblast: 6 of 10 Excellent tonight (the fairy stroke was learnt on Play Rough); the rest 47 of 47 Excellent but one Great.
+
 ## A paid button's outline read as a second fill (2026-12-01)
 
 180011 (win): a Rock Slide tapped on 52 counted was not taken, the buttons showing 4; 163126 (training) the same with Brick Break.
