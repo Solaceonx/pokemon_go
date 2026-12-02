@@ -1406,6 +1406,14 @@ class Player:
                       and any(i in self.gd.species[sid].get("chargedMoves", []) for i in ids)}
         if len(candidates) == 1:
             sid = candidates.pop()
+            out = self.tracker.foe.mon.build.species_id if self.tracker.foe is not None else None
+            if out is not None and out != sid and out.startswith(sid + "_") \
+                    and any(i in self.gd.species[out].get("chargedMoves", []) for i in ids):
+                # The game names a form by its plain name: "Hypno used Ice Punch" for Shadow Hypno, "Marowak used Bone
+                # Club" for Alolan Marowak. With that form out, the move is its (2026-12-02, 013518: 11 such lines
+                # were thrown away as another species', and 87 in the logs since 11-07: Marowak 44, Hydreigon 22)
+                with self.names._lock:
+                    self.names.resolved[sid] = out
             resolved = self.names.resolved.get(sid, sid)
             if self.names.read_at is not None and t < self.names.read_at and self.names.species != resolved:
                 self.log("charged_actor_stale", t, actor=sid, newer=self.names.species)

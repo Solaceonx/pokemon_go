@@ -119,3 +119,34 @@ class FormCorrection(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FormNamedPlainly(unittest.TestCase):
+    """20261202-013518: "Hypno used Ice Punch" with Shadow Hypno out was logged charged_actor_unresolved 11 times and its
+    move never reached the tracker; the game names a form by its plain name."""
+
+    def bot(self, out):
+        bot = player(out, out)
+        bot.gd = GD
+        bot.team = [GD.default("rillaboom")]
+        bot.names.names = species_lookup(GD)
+        bot.names._lock = threading.Lock()
+        bot.names.resolved = {}
+        bot.my_move_names = {"DRUMBEATING"}
+        bot.my_throw_at = 0
+        bot.used_names = {"ICEPUNCH": ["ICE_PUNCH"]}
+        bot.used_last = (None, 0)
+        bot.pending_lock = threading.Lock()
+        bot.pending_theirs = False
+        bot.prompt_seen = bot.their_throw_at = 0.0
+        bot.pause_switch = lambda seconds: None
+        bot.foe_now = lambda t, why: None
+        return bot
+
+    def test_shadow_form_takes_its_plain_name(self):
+        bot = self.bot("hypno_shadow")
+        bot._used_text(5, [(None, "Hypno used Ice Punch", .9)])
+        kinds = [kind for kind, _ in bot.logged]
+        self.assertNotIn("charged_actor_unresolved", kinds)
+        self.assertIn("their_charged_named", kinds)
+        self.assertEqual(bot.names.resolved.get("hypno"), "hypno_shadow")

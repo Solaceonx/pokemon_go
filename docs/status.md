@@ -18,6 +18,15 @@ Talonflame shielded both Stone Edges and beat all three (under 20% won from 35 s
 charge_timing_wait, better_soon and throw_waits until it fainted, the position already lost); a Drum Beating tapped on a
 count of 35 when the buttons read 31 (not taken).
 
+## A form named plainly in "X used Y" is the form that is out (2026-12-02)
+
+013518 (loss): "Hypno used Ice Punch", with Shadow Hypno out, was logged `charged_actor_unresolved` 11 times and its move
+never reached the tracker; the game names a form by its plain name. 87 such lines in the logs since 11-07 (Marowak 44,
+Hydreigon 22, Hypno 11, Melmetal 10). Now when the one out is a form of the named species (its id starts with the name's
+plus "_") and has the move, the move is its. Test FormNamedPlainly; dry run of 013518: none unresolved, the 111.7 s Ice
+Punch named. 014004 (loss, Cramorant / Ninetales / Marowak): five prompts, none shielded, four Dives taken, lost with
+both shields: the shielding finding above.
+
 ## Why we lose to people: the engine's model of them (2026-12-02, all 381 league battles to 01:10)
 
 The owner asked for a real account of the losses, to improve the engine. Measured on the records on `main` (games/live,
