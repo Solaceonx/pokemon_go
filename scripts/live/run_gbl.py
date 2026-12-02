@@ -45,6 +45,7 @@ class Runner:
         self.last_why, self.same = None, 0  # the last menu tap, and how many times running
         self.cp = 1500  # the league: 1500 Great (whatever cup holds the words GREAT LEAGUE), 2500 Ultra
         self.expect: list = []  # words the party screen must show before USE THIS PARTY (the party's names)
+        self.marks: list = []  # nicknames it must show too, read strictly (data/accounts: a party's "marks")
         self.team = None  # the team file passed to play_android
         self.party_swipes = 0
         # for the record (task 45): the account and team, the league and season as read, the standing last read
@@ -222,6 +223,8 @@ class Runner:
                 digits = lambda x: "".join(ch for ch in x if ch.isdigit())
                 # by the CPs' digits too: on Ultra League cards the reader drops letters of 'CP' (2026-11-22)
                 missing = [w for w in self.expect if w not in flat and digits(w) not in digits(flat)]
+                import accounts  # scripts/live, on the path from main()
+                missing += [w for w in self.marks if accounts.mark_form(w) not in accounts.mark_form(flat)]  # nicknames, strictly
                 if missing:
                     self.log("party_check", missing=missing, text=text[:200])
                     if self.party_swipes >= 3:
@@ -320,11 +323,12 @@ def main() -> None:
     import accounts
     chosen = accounts.party(a.account, a.party_key)
     runner.expect = [w.upper() for w in a.expect] or [chosen["expect"]]
+    runner.marks = [] if a.expect else chosen["marks"]
     runner.cp = a.cp
     runner.team = a.team or chosen["team"]
     runner.account = a.account or accounts.current()
     runner.team_key = f"{runner.account}/{chosen['key']}"
-    log("account", account=a.account or accounts.current(), party=chosen["key"], team=runner.team, expect=runner.expect)
+    log("account", account=a.account or accounts.current(), party=chosen["key"], team=runner.team, expect=runner.expect, marks=runner.marks)
     try:
         why = runner.run()
     except RuntimeError as error:  # a refused tap: stop touching anything

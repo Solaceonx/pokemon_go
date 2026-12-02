@@ -146,7 +146,13 @@ def digits(text: str) -> str:
     return "".join(ch for ch in text if ch.isdigit())
 
 
-def find_party(adb: str, serial: str, shot, expect: str, swipes: int = 6, save: Path | None = None) -> bool:
+def mark_form(text: str) -> str:
+    sys.path.insert(0, str(ROOT / "scripts" / "live"))
+    import accounts
+    return accounts.mark_form(text)
+
+
+def find_party(adb: str, serial: str, shot, expect: str, swipes: int = 6, save: Path | None = None, marks=()) -> bool:
     """On the party screen, swipe left until the middle card shows the party's CPs in order (the cards show
     nicknames, not species; 2026-11-08: each account keeps several Great League parties). False if none does."""
     for k in range(swipes + 1):
@@ -155,7 +161,8 @@ def find_party(adb: str, serial: str, shot, expect: str, swipes: int = 6, save: 
         if save is not None:  # --survey: every card kept and its words printed, none chosen
             im.save(save / f"party-{k}.png")
             print(json.dumps({"party_card": k, "words": words}), flush=True)
-        elif expect in words or digits(expect) in digits(words):  # the reader drops some of the C and P letters
+        elif (expect in words or digits(expect) in digits(words)) and all(mark_form(m) in mark_form(words) for m in marks):
+            # the reader drops some of the C and P letters; nicknames (marks) are read strictly
             return True
         if k < swipes:
             if not game_in_front(adb, serial):
@@ -244,7 +251,7 @@ def main() -> None:
             find_party(adb, a.serial, shot, "", save=media)
             print(json.dumps({"stopped": "survey: the party cards are saved, none chosen"}), flush=True)
             break
-        if expect is not None and not find_party(adb, a.serial, shot, expect):
+        if expect is not None and not find_party(adb, a.serial, shot, expect, marks=chosen["marks"]):
             path = media / f"stopped-{time.strftime('%H%M%S')}.png"
             shot().save(path)
             print(json.dumps({"stopped": f"no party showing {expect}", "frame": str(path)}), flush=True)

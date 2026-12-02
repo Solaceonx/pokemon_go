@@ -38,14 +38,23 @@ def expect_words(cps) -> str:
     return "".join(f"CP{c}" for c in cps)
 
 
+def mark_form(text: str) -> str:
+    """Text for the nickname check, with the letters the reader mixes up with digits made digits: ".gl2" reads GL2 or
+    G12 (2026-12-01: G12 on the whole screen, GL2 on the card alone)."""
+    return text.upper().replace("L", "1").replace("I", "1").replace("O", "0")
+
+
 def party(name: str | None = None, key: str | None = None) -> dict:
-    """{"key", "team" (an absolute path), "expect", "cps", "species"} for the account's party (default: the league's)."""
+    """{"key", "team" (an absolute path), "expect", "marks", "cps", "species"} for the account's party (default: the league's)."""
     account = load(name)
     key = key or account["league"]
     p = dict(account["parties"][key])
     p["key"] = key
     p["team"] = str(ROOT / p["team"])
     p["expect"] = expect_words(p["cps"])
+    # nicknames the party's card must show too, read strictly (no digits-only match), for two parties with the same
+    # CPs (the fourth account, 2026-12-01: Clefable's ".gl2" is in one of them only)
+    p["marks"] = [m.upper() for m in p.get("marks", [])]
     return p
 
 
