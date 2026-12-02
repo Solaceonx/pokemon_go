@@ -1,11 +1,13 @@
 {
- "version": 1,
+ "version": 3,
  "stamp": "20261124-202109",
  "playouts": 24,
  "result": "win",
  "sides": {
   "mine": {
    "accuracy": 100.0,
+   "provisional": true,
+   "uncertain_decisions": 1,
    "decisions": 1,
    "inaccuracy": 0,
    "mistake": 0,
@@ -14,6 +16,8 @@
   },
   "theirs": {
    "accuracy": null,
+   "provisional": true,
+   "uncertain_decisions": 0,
    "decisions": 0,
    "inaccuracy": 0,
    "mistake": 0,
@@ -29,13 +33,40 @@
    "chosen": "switch to snorlax",
    "best": "switch to snorlax",
    "win": {
-    "fast moves": 29,
-    "switch to thievul": 38,
-    "switch to snorlax": 42
+    "fast moves": 25,
+    "switch to thievul": 25,
+    "switch to snorlax": 44
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    41.7
+   ],
+   "accuracy_interval": [
+    13.6,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   }
+ ],
+ "coverage": {
+  "candidates": 3,
+  "scored": 1,
+  "skipped": 2
+ },
+ "method": "hindsight simulated decision score; not validated playing accuracy",
+ "limitations": [
+  "Tracked states may be wrong",
+  "Uses later-revealed teams and moves",
+  "Holds, replacements, missed inputs and unextracted decisions are not scored",
+  "No significant measured loss does not prove an optimal decision",
+  "Intervals cover Monte Carlo error per decision, not model or state error",
+  "Match averages are provisional; intervals are not simultaneous across the whole match",
+  "The best-alternative point estimate can be optimistic; use the interval for mistake labels"
  ]
 }

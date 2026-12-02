@@ -1,12 +1,14 @@
 {
- "version": 1,
+ "version": 3,
  "stamp": "20261125-005123",
  "playouts": 24,
  "result": "win",
  "sides": {
   "mine": {
    "accuracy": 100.0,
-   "decisions": 2,
+   "provisional": true,
+   "uncertain_decisions": 1,
+   "decisions": 1,
    "inaccuracy": 0,
    "mistake": 0,
    "blunder": 0,
@@ -14,6 +16,8 @@
   },
   "theirs": {
    "accuracy": null,
+   "provisional": true,
+   "uncertain_decisions": 0,
    "decisions": 0,
    "inaccuracy": 0,
    "mistake": 0,
@@ -29,28 +33,40 @@
    "chosen": "switch to stunfisk",
    "best": "fast moves",
    "win": {
-    "fast moves": 96,
-    "switch to vigoroth": 90,
-    "switch to stunfisk": 92
+    "fast moves": 100,
+    "switch to vigoroth": 96,
+    "switch to stunfisk": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
-  },
-  {
-   "t": 26.1,
-   "side": "mine",
-   "kind": "throw",
-   "chosen": "Mud Bomb",
-   "best": "Mud Bomb",
-   "win": {
-    "fast moves": 88,
-    "Discharge": 88,
-    "Mud Bomb": 100
-   },
-   "lost": 0.0,
-   "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    60.4
+   ],
+   "accuracy_interval": [
+    4.3,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   }
+ ],
+ "coverage": {
+  "candidates": 2,
+  "scored": 1,
+  "skipped": 1
+ },
+ "method": "hindsight simulated decision score; not validated playing accuracy",
+ "limitations": [
+  "Tracked states may be wrong",
+  "Uses later-revealed teams and moves",
+  "Holds, replacements, missed inputs and unextracted decisions are not scored",
+  "No significant measured loss does not prove an optimal decision",
+  "Intervals cover Monte Carlo error per decision, not model or state error",
+  "Match averages are provisional; intervals are not simultaneous across the whole match",
+  "The best-alternative point estimate can be optimistic; use the interval for mistake labels"
  ]
 }

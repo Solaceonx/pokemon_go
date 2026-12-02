@@ -1,11 +1,13 @@
 {
- "version": 1,
+ "version": 3,
  "stamp": "20261124-235732",
  "playouts": 24,
  "result": "win",
  "sides": {
   "mine": {
    "accuracy": 100.0,
+   "provisional": true,
+   "uncertain_decisions": 5,
    "decisions": 5,
    "inaccuracy": 0,
    "mistake": 0,
@@ -14,6 +16,8 @@
   },
   "theirs": {
    "accuracy": null,
+   "provisional": true,
+   "uncertain_decisions": 0,
    "decisions": 0,
    "inaccuracy": 0,
    "mistake": 0,
@@ -29,13 +33,25 @@
    "chosen": "switch to stunfisk",
    "best": "switch to vigoroth",
    "win": {
-    "fast moves": 71,
+    "fast moves": 75,
     "switch to vigoroth": 92,
     "switch to stunfisk": 92
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 16.7,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    60.4
+   ],
+   "accuracy_interval": [
+    4.3,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 42.2,
@@ -48,8 +64,20 @@
     "shield": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 70.3,
@@ -62,8 +90,20 @@
     "shield": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 119.7,
@@ -76,8 +116,20 @@
     "shield": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 134.2,
@@ -91,8 +143,35 @@
     "Body Slam": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    60.4
+   ],
+   "accuracy_interval": [
+    4.3,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   }
+ ],
+ "coverage": {
+  "candidates": 9,
+  "scored": 5,
+  "skipped": 4
+ },
+ "method": "hindsight simulated decision score; not validated playing accuracy",
+ "limitations": [
+  "Tracked states may be wrong",
+  "Uses later-revealed teams and moves",
+  "Holds, replacements, missed inputs and unextracted decisions are not scored",
+  "No significant measured loss does not prove an optimal decision",
+  "Intervals cover Monte Carlo error per decision, not model or state error",
+  "Match averages are provisional; intervals are not simultaneous across the whole match",
+  "The best-alternative point estimate can be optimistic; use the interval for mistake labels"
  ]
 }

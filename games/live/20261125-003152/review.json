@@ -1,11 +1,13 @@
 {
- "version": 1,
+ "version": 3,
  "stamp": "20261125-003152",
  "playouts": 24,
  "result": "win",
  "sides": {
   "mine": {
    "accuracy": 100.0,
+   "provisional": true,
+   "uncertain_decisions": 3,
    "decisions": 3,
    "inaccuracy": 0,
    "mistake": 0,
@@ -14,6 +16,8 @@
   },
   "theirs": {
    "accuracy": 100.0,
+   "provisional": true,
+   "uncertain_decisions": 4,
    "decisions": 4,
    "inaccuracy": 0,
    "mistake": 0,
@@ -31,11 +35,23 @@
    "win": {
     "fast moves": 96,
     "switch to vigoroth": 100,
-    "switch to stunfisk": 100
+    "switch to stunfisk": 92
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    56.3
+   ],
+   "accuracy_interval": [
+    5.7,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 8.4,
@@ -48,8 +64,20 @@
     "shield": 0
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 20.9,
@@ -62,8 +90,20 @@
     "shield": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 20.9,
@@ -77,8 +117,20 @@
     "Sludge Bomb": 0
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    60.4
+   ],
+   "accuracy_interval": [
+    4.3,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 32.9,
@@ -91,8 +143,20 @@
     "shield": 0
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 54.9,
@@ -105,8 +169,20 @@
     "shield": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 64.0,
@@ -119,8 +195,35 @@
     "switch to excadrill": 0
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   }
+ ],
+ "coverage": {
+  "candidates": 10,
+  "scored": 7,
+  "skipped": 3
+ },
+ "method": "hindsight simulated decision score; not validated playing accuracy",
+ "limitations": [
+  "Tracked states may be wrong",
+  "Uses later-revealed teams and moves",
+  "Holds, replacements, missed inputs and unextracted decisions are not scored",
+  "No significant measured loss does not prove an optimal decision",
+  "Intervals cover Monte Carlo error per decision, not model or state error",
+  "Match averages are provisional; intervals are not simultaneous across the whole match",
+  "The best-alternative point estimate can be optimistic; use the interval for mistake labels"
  ]
 }

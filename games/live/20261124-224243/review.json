@@ -1,11 +1,13 @@
 {
- "version": 1,
+ "version": 3,
  "stamp": "20261124-224243",
  "playouts": 24,
  "result": "win",
  "sides": {
   "mine": {
    "accuracy": 100.0,
+   "provisional": true,
+   "uncertain_decisions": 6,
    "decisions": 6,
    "inaccuracy": 0,
    "mistake": 0,
@@ -14,6 +16,8 @@
   },
   "theirs": {
    "accuracy": 100.0,
+   "provisional": true,
+   "uncertain_decisions": 3,
    "decisions": 3,
    "inaccuracy": 0,
    "mistake": 0,
@@ -29,12 +33,24 @@
    "chosen": "no shield",
    "best": "no shield",
    "win": {
-    "no shield": 96,
-    "shield": 92
+    "no shield": 100,
+    "shield": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 19.5,
@@ -47,8 +63,20 @@
     "Stone Edge": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 19.5,
@@ -61,8 +89,20 @@
     "shield": 0
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 36.0,
@@ -75,8 +115,20 @@
     "shield": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 36.0,
@@ -90,8 +142,20 @@
     "Wild Charge": 0
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    60.4
+   ],
+   "accuracy_interval": [
+    4.3,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 47.0,
@@ -105,8 +169,20 @@
     "Earthquake": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    60.4
+   ],
+   "accuracy_interval": [
+    4.3,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 66.4,
@@ -119,8 +195,20 @@
     "shield": 0
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 78.4,
@@ -133,8 +221,20 @@
     "shield": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 91.4,
@@ -147,8 +247,35 @@
     "Stone Edge": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   }
+ ],
+ "coverage": {
+  "candidates": 13,
+  "scored": 9,
+  "skipped": 4
+ },
+ "method": "hindsight simulated decision score; not validated playing accuracy",
+ "limitations": [
+  "Tracked states may be wrong",
+  "Uses later-revealed teams and moves",
+  "Holds, replacements, missed inputs and unextracted decisions are not scored",
+  "No significant measured loss does not prove an optimal decision",
+  "Intervals cover Monte Carlo error per decision, not model or state error",
+  "Match averages are provisional; intervals are not simultaneous across the whole match",
+  "The best-alternative point estimate can be optimistic; use the interval for mistake labels"
  ]
 }

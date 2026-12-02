@@ -1,15 +1,17 @@
 {
- "version": 1,
+ "version": 3,
  "stamp": "20261109-120903",
  "playouts": 24,
  "result": "loss",
  "sides": {
   "mine": {
-   "accuracy": 80.4,
+   "accuracy": 75.6,
+   "provisional": true,
+   "uncertain_decisions": 5,
    "decisions": 5,
    "inaccuracy": 0,
    "mistake": 0,
-   "blunder": 1,
+   "blunder": 0,
    "worst": {
     "t": 10.4,
     "side": "mine",
@@ -17,21 +19,61 @@
     "chosen": "Night Slash",
     "best": "fast moves",
     "win": {
-     "fast moves": 73,
-     "Night Slash": 4
+     "fast moves": 48,
+     "Night Slash": 0
     },
-    "lost": 68.8,
-    "accuracy": 2.0,
-    "grade": "blunder"
+    "lost": 47.9,
+    "raw_loss": 47.9,
+    "paired_margin": 20.0,
+    "accuracy": 9.6,
+    "grade": "uncertain",
+    "loss_interval": [
+     0.0,
+     100.0
+    ],
+    "accuracy_interval": [
+     0.0,
+     100.0
+    ],
+    "confidence": 0.95,
+    "provisional": true
    }
   },
   "theirs": {
-   "accuracy": 100.0,
+   "accuracy": 87.9,
+   "provisional": true,
+   "uncertain_decisions": 4,
    "decisions": 4,
    "inaccuracy": 0,
    "mistake": 0,
    "blunder": 0,
-   "worst": null
+   "worst": {
+    "t": 50.1,
+    "side": "theirs",
+    "kind": "throw",
+    "chosen": "Liquidation",
+    "best": "Close Combat",
+    "win": {
+     "fast moves": 21,
+     "Liquidation": 33,
+     "Close Combat": 42
+    },
+    "lost": 8.3,
+    "raw_loss": 8.3,
+    "paired_margin": 11.3,
+    "accuracy": 68.6,
+    "grade": "uncertain",
+    "loss_interval": [
+     0.0,
+     68.8
+    ],
+    "accuracy_interval": [
+     2.0,
+     100.0
+    ],
+    "confidence": 0.95,
+    "provisional": true
+   }
   }
  },
  "decisions": [
@@ -42,27 +84,51 @@
    "chosen": "switch to thievul",
    "best": "fast moves",
    "win": {
-    "fast moves": 54,
-    "switch to thievul": 33,
-    "switch to snorlax": 8
+    "fast moves": 50,
+    "switch to thievul": 42,
+    "switch to snorlax": 12
    },
-   "lost": 0.0,
-   "accuracy": 100.0,
-   "grade": ""
+   "lost": 8.3,
+   "raw_loss": 8.3,
+   "paired_margin": 28.7,
+   "accuracy": 68.6,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    68.8
+   ],
+   "accuracy_interval": [
+    2.0,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 7.6,
    "side": "theirs",
    "kind": "switch",
    "chosen": "switch to quaquaval",
-   "best": "switch to quaquaval",
+   "best": "fast moves",
    "win": {
-    "fast moves": 29,
-    "switch to quaquaval": 33
+    "fast moves": 33,
+    "switch to quaquaval": 29
    },
-   "lost": 0.0,
-   "accuracy": 100.0,
-   "grade": ""
+   "lost": 4.2,
+   "raw_loss": 4.2,
+   "paired_margin": 27.6,
+   "accuracy": 82.9,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    59.6
+   ],
+   "accuracy_interval": [
+    4.5,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 10.4,
@@ -71,12 +137,24 @@
    "chosen": "Night Slash",
    "best": "fast moves",
    "win": {
-    "fast moves": 73,
-    "Night Slash": 4
+    "fast moves": 48,
+    "Night Slash": 0
    },
-   "lost": 68.8,
-   "accuracy": 2.0,
-   "grade": "blunder"
+   "lost": 47.9,
+   "raw_loss": 47.9,
+   "paired_margin": 20.0,
+   "accuracy": 9.6,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    100.0
+   ],
+   "accuracy_interval": [
+    0.0,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 36.1,
@@ -85,56 +163,104 @@
    "chosen": "Night Slash",
    "best": "Night Slash",
    "win": {
-    "fast moves": 12,
+    "fast moves": 17,
     "Night Slash": 25
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    47.1
+   ],
+   "accuracy_interval": [
+    10.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 36.1,
    "side": "theirs",
    "kind": "shield",
    "chosen": "shield",
-   "best": "no shield",
+   "best": "shield",
    "win": {
-    "no shield": 29,
-    "shield": 25
+    "no shield": 12,
+    "shield": 38
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    30.4
+   ],
+   "accuracy_interval": [
+    24.2,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 50.1,
    "side": "theirs",
    "kind": "throw",
    "chosen": "Liquidation",
-   "best": "fast moves",
+   "best": "Close Combat",
    "win": {
-    "fast moves": 42,
-    "Liquidation": 38,
+    "fast moves": 21,
+    "Liquidation": 33,
     "Close Combat": 42
    },
-   "lost": 0.0,
-   "accuracy": 100.0,
-   "grade": ""
+   "lost": 8.3,
+   "raw_loss": 8.3,
+   "paired_margin": 11.3,
+   "accuracy": 68.6,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    68.8
+   ],
+   "accuracy_interval": [
+    2.0,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 72.2,
    "side": "mine",
    "kind": "throw",
    "chosen": "Stone Edge",
-   "best": "Earthquake",
+   "best": "fast moves",
    "win": {
-    "fast moves": 96,
-    "Stone Edge": 96,
+    "fast moves": 100,
+    "Stone Edge": 100,
     "Earthquake": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    60.4
+   ],
+   "accuracy_interval": [
+    4.3,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 90.4,
@@ -148,8 +274,20 @@
     "Earthquake": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    60.4
+   ],
+   "accuracy_interval": [
+    4.3,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 103.1,
@@ -162,8 +300,35 @@
     "Triple Axel": 25
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   }
+ ],
+ "coverage": {
+  "candidates": 11,
+  "scored": 9,
+  "skipped": 2
+ },
+ "method": "hindsight simulated decision score; not validated playing accuracy",
+ "limitations": [
+  "Tracked states may be wrong",
+  "Uses later-revealed teams and moves",
+  "Holds, replacements, missed inputs and unextracted decisions are not scored",
+  "No significant measured loss does not prove an optimal decision",
+  "Intervals cover Monte Carlo error per decision, not model or state error",
+  "Match averages are provisional; intervals are not simultaneous across the whole match",
+  "The best-alternative point estimate can be optimistic; use the interval for mistake labels"
  ]
 }

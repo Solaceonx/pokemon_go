@@ -1,38 +1,79 @@
 {
- "version": 1,
+ "version": 3,
  "stamp": "20261127-085653",
  "playouts": 24,
  "result": "loss",
  "sides": {
   "mine": {
-   "accuracy": 87.8,
+   "accuracy": 94.4,
+   "provisional": true,
+   "uncertain_decisions": 10,
    "decisions": 10,
    "inaccuracy": 0,
-   "mistake": 1,
-   "blunder": 1,
+   "mistake": 0,
+   "blunder": 0,
    "worst": {
-    "t": 18.9,
+    "t": 30.4,
     "side": "mine",
-    "kind": "throw",
-    "chosen": "Shadow Ball",
-    "best": "fast moves",
+    "kind": "switch",
+    "chosen": "switch to stunfisk",
+    "best": "switch to vigoroth",
     "win": {
-     "fast moves": 83,
-     "Shadow Ball": 58,
-     "Surf": 69
+     "fast moves": 10,
+     "switch to vigoroth": 42,
+     "switch to stunfisk": 33
     },
-    "lost": 25.0,
-    "accuracy": 31.6,
-    "grade": "blunder"
+    "lost": 8.3,
+    "raw_loss": 8.3,
+    "paired_margin": 20.1,
+    "accuracy": 68.6,
+    "grade": "uncertain",
+    "loss_interval": [
+     0.0,
+     68.8
+    ],
+    "accuracy_interval": [
+     2.0,
+     100.0
+    ],
+    "confidence": 0.95,
+    "provisional": true
    }
   },
   "theirs": {
-   "accuracy": 100.0,
+   "accuracy": 86.3,
+   "provisional": true,
+   "uncertain_decisions": 7,
    "decisions": 7,
    "inaccuracy": 0,
    "mistake": 0,
    "blunder": 0,
-   "worst": null
+   "worst": {
+    "t": 18.9,
+    "side": "theirs",
+    "kind": "shield",
+    "chosen": "no shield",
+    "best": "shield",
+    "win": {
+     "no shield": 4,
+     "shield": 38
+    },
+    "lost": 33.3,
+    "raw_loss": 33.3,
+    "paired_margin": 22.6,
+    "accuracy": 21.0,
+    "grade": "uncertain",
+    "loss_interval": [
+     0.0,
+     88.8
+    ],
+    "accuracy_interval": [
+     0.0,
+     100.0
+    ],
+    "confidence": 0.95,
+    "provisional": true
+   }
   }
  },
  "decisions": [
@@ -43,27 +84,51 @@
    "chosen": "no shield",
    "best": "no shield",
    "win": {
-    "no shield": 67,
-    "shield": 29
+    "no shield": 62,
+    "shield": 33
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    26.3
+   ],
+   "accuracy_interval": [
+    29.7,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 18.9,
    "side": "mine",
    "kind": "throw",
    "chosen": "Shadow Ball",
-   "best": "fast moves",
+   "best": "Surf",
    "win": {
-    "fast moves": 83,
-    "Shadow Ball": 58,
-    "Surf": 69
+    "fast moves": 71,
+    "Shadow Ball": 73,
+    "Surf": 79
    },
-   "lost": 25.0,
-   "accuracy": 31.6,
-   "grade": "blunder"
+   "lost": 6.2,
+   "raw_loss": 6.2,
+   "paired_margin": 25.2,
+   "accuracy": 75.4,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    66.7
+   ],
+   "accuracy_interval": [
+    2.5,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 18.9,
@@ -73,26 +138,50 @@
    "best": "shield",
    "win": {
     "no shield": 4,
-    "shield": 21
+    "shield": 38
    },
-   "lost": 0.0,
-   "accuracy": 100.0,
-   "grade": ""
+   "lost": 33.3,
+   "raw_loss": 33.3,
+   "paired_margin": 22.6,
+   "accuracy": 21.0,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    88.8
+   ],
+   "accuracy_interval": [
+    0.0,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 30.4,
    "side": "mine",
    "kind": "switch",
    "chosen": "switch to stunfisk",
-   "best": "switch to stunfisk",
+   "best": "switch to vigoroth",
    "win": {
     "fast moves": 10,
-    "switch to vigoroth": 50,
-    "switch to stunfisk": 54
+    "switch to vigoroth": 42,
+    "switch to stunfisk": 33
    },
-   "lost": 0.0,
-   "accuracy": 100.0,
-   "grade": ""
+   "lost": 8.3,
+   "raw_loss": 8.3,
+   "paired_margin": 20.1,
+   "accuracy": 68.6,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    68.8
+   ],
+   "accuracy_interval": [
+    2.0,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 37.8,
@@ -101,41 +190,76 @@
    "chosen": "no shield",
    "best": "no shield",
    "win": {
-    "no shield": 17,
-    "shield": 10
+    "no shield": 25,
+    "shield": 19
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    49.2
+   ],
+   "accuracy_interval": [
+    8.9,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 48.9,
    "side": "mine",
    "kind": "throw",
    "chosen": "Discharge",
-   "best": "fast moves",
+   "best": "Discharge",
    "win": {
-    "fast moves": 33,
-    "Discharge": 17,
-    "Mud Bomb": 21
+    "fast moves": 29,
+    "Discharge": 33
    },
-   "lost": 16.7,
-   "accuracy": 46.8,
-   "grade": "mistake"
+   "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
+   "accuracy": 100.0,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    51.3
+   ],
+   "accuracy_interval": [
+    7.9,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 48.9,
    "side": "theirs",
    "kind": "shield",
    "chosen": "no shield",
-   "best": "no shield",
+   "best": "shield",
    "win": {
-    "no shield": 88,
-    "shield": 85
+    "no shield": 71,
+    "shield": 75
    },
-   "lost": 0.0,
-   "accuracy": 100.0,
-   "grade": ""
+   "lost": 4.2,
+   "raw_loss": 4.2,
+   "paired_margin": 25.0,
+   "accuracy": 82.9,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    59.6
+   ],
+   "accuracy_interval": [
+    4.5,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 66.9,
@@ -144,12 +268,24 @@
    "chosen": "no shield",
    "best": "no shield",
    "win": {
-    "no shield": 12,
+    "no shield": 8,
     "shield": 4
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    51.3
+   ],
+   "accuracy_interval": [
+    7.9,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 66.9,
@@ -159,12 +295,24 @@
    "best": "Shadow Sneak",
    "win": {
     "fast moves": 88,
-    "Shadow Sneak": 92,
+    "Shadow Sneak": 96,
     "Play Rough": 92
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    56.3
+   ],
+   "accuracy_interval": [
+    5.7,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 78.9,
@@ -177,8 +325,20 @@
     "switch to vigoroth": 0
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 79.8,
@@ -191,8 +351,20 @@
     "switch to dragonair": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 84.8,
@@ -205,8 +377,20 @@
     "shield": 0
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 99.9,
@@ -219,8 +403,20 @@
     "shield": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 137.1,
@@ -233,8 +429,20 @@
     "switch to jellicent": 0
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 162.9,
@@ -248,8 +456,20 @@
     "Body Slam": 0
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    60.4
+   ],
+   "accuracy_interval": [
+    4.3,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 162.9,
@@ -262,8 +482,20 @@
     "shield": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    55.4
+   ],
+   "accuracy_interval": [
+    6.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 195.7,
@@ -277,8 +509,35 @@
     "Play Rough": 100
    },
    "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
    "accuracy": 100.0,
-   "grade": ""
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    60.4
+   ],
+   "accuracy_interval": [
+    4.3,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   }
+ ],
+ "coverage": {
+  "candidates": 20,
+  "scored": 17,
+  "skipped": 3
+ },
+ "method": "hindsight simulated decision score; not validated playing accuracy",
+ "limitations": [
+  "Tracked states may be wrong",
+  "Uses later-revealed teams and moves",
+  "Holds, replacements, missed inputs and unextracted decisions are not scored",
+  "No significant measured loss does not prove an optimal decision",
+  "Intervals cover Monte Carlo error per decision, not model or state error",
+  "Match averages are provisional; intervals are not simultaneous across the whole match",
+  "The best-alternative point estimate can be optimistic; use the interval for mistake labels"
  ]
 }

@@ -1,49 +1,79 @@
 {
- "version": 1,
+ "version": 3,
  "stamp": "20261127-025728",
  "playouts": 24,
  "result": "win",
  "sides": {
   "mine": {
-   "accuracy": 28.7,
+   "accuracy": 84.3,
+   "provisional": true,
+   "uncertain_decisions": 2,
    "decisions": 2,
    "inaccuracy": 0,
    "mistake": 0,
-   "blunder": 2,
+   "blunder": 0,
    "worst": {
-    "t": 19.3,
+    "t": 28.8,
     "side": "mine",
-    "kind": "shield",
-    "chosen": "no shield",
-    "best": "shield",
+    "kind": "switch",
+    "chosen": "switch to stunfisk",
+    "best": "fast moves",
     "win": {
-     "no shield": 29,
-     "shield": 58
+     "fast moves": 21,
+     "switch to vigoroth": 12,
+     "switch to stunfisk": 12
     },
-    "lost": 29.2,
-    "accuracy": 25.8,
-    "grade": "blunder"
+    "lost": 8.3,
+    "raw_loss": 8.3,
+    "paired_margin": 20.1,
+    "accuracy": 68.6,
+    "grade": "uncertain",
+    "loss_interval": [
+     0.0,
+     68.8
+    ],
+    "accuracy_interval": [
+     2.0,
+     100.0
+    ],
+    "confidence": 0.95,
+    "provisional": true
    }
   },
   "theirs": {
-   "accuracy": 56.8,
+   "accuracy": 75.8,
+   "provisional": true,
+   "uncertain_decisions": 2,
    "decisions": 2,
    "inaccuracy": 0,
    "mistake": 0,
-   "blunder": 1,
+   "blunder": 0,
    "worst": {
-    "t": 7.4,
+    "t": 19.3,
     "side": "theirs",
-    "kind": "shield",
-    "chosen": "shield",
-    "best": "no shield",
+    "kind": "throw",
+    "chosen": "Iron Head",
+    "best": "Sacred Sword",
     "win": {
-     "no shield": 54,
-     "shield": 12
+     "fast moves": 42,
+     "Sacred Sword": 54,
+     "Iron Head": 46
     },
-    "lost": 41.7,
-    "accuracy": 13.6,
-    "grade": "blunder"
+    "lost": 8.3,
+    "raw_loss": 8.3,
+    "paired_margin": 28.7,
+    "accuracy": 68.6,
+    "grade": "uncertain",
+    "loss_interval": [
+     0.0,
+     68.8
+    ],
+    "accuracy_interval": [
+     2.0,
+     100.0
+    ],
+    "confidence": 0.95,
+    "provisional": true
    }
   }
  },
@@ -56,25 +86,49 @@
    "best": "no shield",
    "win": {
     "no shield": 54,
-    "shield": 12
+    "shield": 50
    },
-   "lost": 41.7,
-   "accuracy": 13.6,
-   "grade": "blunder"
+   "lost": 4.2,
+   "raw_loss": 4.2,
+   "paired_margin": 32.3,
+   "accuracy": 82.9,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    59.6
+   ],
+   "accuracy_interval": [
+    4.5,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 19.3,
    "side": "mine",
    "kind": "shield",
    "chosen": "no shield",
-   "best": "shield",
+   "best": "no shield",
    "win": {
-    "no shield": 29,
+    "no shield": 67,
     "shield": 58
    },
-   "lost": 29.2,
-   "accuracy": 25.8,
-   "grade": "blunder"
+   "lost": 0.0,
+   "raw_loss": 0.0,
+   "paired_margin": 0.0,
+   "accuracy": 100.0,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    47.1
+   ],
+   "accuracy_interval": [
+    10.1,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 19.3,
@@ -83,13 +137,25 @@
    "chosen": "Iron Head",
    "best": "Sacred Sword",
    "win": {
-    "fast moves": 33,
-    "Sacred Sword": 38,
-    "Iron Head": 33
+    "fast moves": 42,
+    "Sacred Sword": 54,
+    "Iron Head": 46
    },
-   "lost": 0.0,
-   "accuracy": 100.0,
-   "grade": ""
+   "lost": 8.3,
+   "raw_loss": 8.3,
+   "paired_margin": 28.7,
+   "accuracy": 68.6,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    68.8
+   ],
+   "accuracy_interval": [
+    2.0,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   },
   {
    "t": 28.8,
@@ -98,13 +164,40 @@
    "chosen": "switch to stunfisk",
    "best": "fast moves",
    "win": {
-    "fast moves": 42,
-    "switch to vigoroth": 25,
-    "switch to stunfisk": 17
+    "fast moves": 21,
+    "switch to vigoroth": 12,
+    "switch to stunfisk": 12
    },
-   "lost": 25.0,
-   "accuracy": 31.6,
-   "grade": "blunder"
+   "lost": 8.3,
+   "raw_loss": 8.3,
+   "paired_margin": 20.1,
+   "accuracy": 68.6,
+   "grade": "uncertain",
+   "loss_interval": [
+    0.0,
+    68.8
+   ],
+   "accuracy_interval": [
+    2.0,
+    100.0
+   ],
+   "confidence": 0.95,
+   "provisional": true
   }
+ ],
+ "coverage": {
+  "candidates": 5,
+  "scored": 4,
+  "skipped": 1
+ },
+ "method": "hindsight simulated decision score; not validated playing accuracy",
+ "limitations": [
+  "Tracked states may be wrong",
+  "Uses later-revealed teams and moves",
+  "Holds, replacements, missed inputs and unextracted decisions are not scored",
+  "No significant measured loss does not prove an optimal decision",
+  "Intervals cover Monte Carlo error per decision, not model or state error",
+  "Match averages are provisional; intervals are not simultaneous across the whole match",
+  "The best-alternative point estimate can be optimistic; use the interval for mistake labels"
  ]
 }
