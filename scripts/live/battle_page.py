@@ -136,6 +136,20 @@ def pct(w: int, n: int) -> str:
     return f"{100 * w / n:.0f}%" if n else ""
 
 
+SHRINK = 8  # decisions' worth of the side's average added to each battle's accuracy (2026-12-02)
+
+
+def shrunk(side: dict | None, prior: float | None) -> str:
+    """A battle's accuracy for one side, pulled toward that side's average over all reviewed battles by SHRINK decisions'
+    worth: few scored decisions say little (the opponent's median is 6, and with 6 that agree with our bot the mean is
+    100 in a quarter of battles; the owner, 2026-12-02: "no way our opponents are always playing with 100% accuracy"),
+    with the number of decisions scored."""
+    if not side or side.get("accuracy") is None or prior is None:
+        return ""
+    n = side.get("decisions") or 0
+    return f"{(n * side['accuracy'] + SHRINK * prior) / (n + SHRINK):.1f} ({n})"
+
+
 def worst(side: dict | None) -> str:
     d = (side or {}).get("worst")
     if not d:
@@ -223,8 +237,16 @@ def build() -> str:
                  "nothing given up is 100, 10 points about 62, 20 points about 39; a side's accuracy is the mean over its "
                  "decisions. Blunder: 20 points or more given up; mistake: 10 to 20. Both teams are judged as known at the "
                  "battle's end, so the review knows what neither player knew at the time. Not yet scored: holding energy "
-                 "and replacements after a faint (the opponent's holds cannot be seen). An estimated rating per side will "
-                 "follow once we have rated battles to calibrate it.</p>")
+                 "and replacements after a faint (the opponent's holds cannot be seen).</p>"
+                 "<p><b>What it measures, and its limits (2026-12-02).</b> The judge is our own bot, so accuracy is how "
+                 "often a side chose what our bot would have, on the decisions we can see: about 9 of ours a battle and 6 "
+                 "of theirs. It says little about who plays better: where it rated them more than 5 points better we "
+                 "still won 47% of battles, and where it rated us more than 5 better, 63%. The judge's win chances are "
+                 "too sure of themselves against people: at its 90-99% we won 83%, at its 0-9%, 22%. In the table of "
+                 "battles each side's accuracy is pulled toward its average over all battles by " + str(SHRINK) + " "
+                 "decisions' worth (decisions scored in brackets), so a battle with a few decisions that agree with our "
+                 "bot no longer shows 100. The next step is a judge whose imagined opponents play like the people we "
+                 "meet.</p>")
     if reviewed:
         srows = []
         for league in sorted({b["league"] for b in reviewed}):
@@ -250,6 +272,10 @@ def build() -> str:
                  "300 battles of two equally good bots (<code>scripts/live/odds.py</code>). Above the expected: we "
                  "played better than the bots, or met weaker players; below: the reverse.</p>"
                  + table(["League", "Battles with odds", "Wins expected", "Wins", "Difference"], erows, {1, 2, 3, 4}))
+    def side_mean(k):
+        acc = [b["review"]["sides"][k]["accuracy"] for b in reviewed if b["review"]["sides"].get(k, {}).get("accuracy") is not None]
+        return sum(acc) / len(acc) if acc else None
+    prior_mine, prior_theirs = side_mean("mine"), side_mean("theirs")
     rows = []
     for b in sorted(battles, key=when, reverse=True):
         rv = b["review"] or {}
@@ -257,10 +283,10 @@ def build() -> str:
         rows.append([f"{when(b):%m-%d %H:%M}", esc(b["league"]), esc(b["rec"]["source"].get("account")),
                      esc(b["rank"] if b["rank"] else ""), esc(names(b["rec"]["teams"]["theirs"])), esc(result(b)),
                      esc(f"{100 * b['chance']:.0f}%" if b["chance"] is not None else ""),
-                     esc(m.get("accuracy", "")), esc(t.get("accuracy", "")),
+                     esc(shrunk(m, prior_mine)), esc(shrunk(t, prior_theirs)),
                      esc(f"{m.get('blunder', '')}/{t.get('blunder', '')}" if rv else ""), worst(m), worst(t)])
-    parts.append(table(["Date (PT)", "League", "Account", "Rank", "Their team", "Result", "Chance before", "Our accuracy",
-                        "Their accuracy", "Blunders (ours/theirs)", "Our worst moment", "Their worst moment"], rows, {3, 6, 7, 8}))
+    parts.append(table(["Date (PT)", "League", "Account", "Rank", "Their team", "Result", "Chance before", "Our accuracy (decisions)",
+                        "Their accuracy (decisions)", "Blunders (ours/theirs)", "Our worst moment", "Their worst moment"], rows, {3, 6, 7, 8}))
     # 4. the creators' battles (scripts/lab/creator_accuracy.py on ultra-league, copied to data/creator_accuracy.json)
     ca = ROOT / "data" / "creator_accuracy.json"
     if ca.exists():
