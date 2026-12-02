@@ -1,0 +1,471 @@
+{
+ "schema": "game-record-v1",
+ "variant": "live-log",
+ "variant_version": 2,
+ "game": "live-20261201-193345",
+ "source": {
+  "kind": "live_bot",
+  "mode": "training",
+  "device": "android phone",
+  "account": "fourth",
+  "team": "fourth/great",
+  "league": null,
+  "season": null,
+  "context_from": null,
+  "log": "runs/live/20261201-193345.jsonl",
+  "recording": "battle-20261201-193345.h264 / .mp4 with .times (not in git)",
+  "epoch": 1796182434.152,
+  "started_utc": "2026-12-02T03:33:54+00:00",
+  "started_from": "epoch",
+  "bot": {
+   "commit": "6746d684eb6d264a0575127740594250262182c6",
+   "dirty": false,
+   "version_error": null
+  }
+ },
+ "standing": {
+  "before": null,
+  "after": null
+ },
+ "result": {
+  "value": "win",
+  "from": "result screen"
+ },
+ "seconds": 82.824,
+ "teams": {
+  "mine": [
+   {
+    "species": "clefable",
+    "name": "Clefable",
+    "known_from": "team_sheet",
+    "cp": 1498,
+    "fast_move": {
+     "id": "FAIRY_WIND",
+     "name": "Fairy Wind",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "MOONBLAST",
+      "name": "Moonblast",
+      "energy": 50,
+      "known_from": "team_sheet",
+      "times_used": 0
+     },
+     {
+      "id": "MYSTICAL_FIRE",
+      "name": "Mystical Fire",
+      "energy": 45,
+      "known_from": "team_sheet",
+      "times_used": 0
+     }
+    ],
+    "fainted": false,
+    "level": 23.5,
+    "ivs": [
+     0,
+     14,
+     13
+    ],
+    "cp_on_screen": 1498
+   },
+   {
+    "species": "vigoroth",
+    "name": "Vigoroth",
+    "known_from": "team_sheet",
+    "cp": 1499,
+    "fast_move": {
+     "id": "SCRATCH",
+     "name": "Scratch",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "ROCK_SLIDE",
+      "name": "Rock Slide",
+      "energy": 45,
+      "known_from": "team_sheet",
+      "times_used": 3
+     },
+     {
+      "id": "BRICK_BREAK",
+      "name": "Brick Break",
+      "energy": 40,
+      "known_from": "team_sheet",
+      "times_used": 2
+     }
+    ],
+    "fainted": false,
+    "level": 29.5,
+    "ivs": [
+     0,
+     13,
+     13
+    ],
+    "cp_on_screen": 1499
+   },
+   {
+    "species": "melmetal",
+    "name": "Melmetal",
+    "known_from": "team_sheet",
+    "cp": 1499,
+    "fast_move": {
+     "id": "THUNDER_SHOCK",
+     "name": "Thunder Shock",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "SUPER_POWER",
+      "name": "Superpower",
+      "energy": 40,
+      "known_from": "team_sheet",
+      "times_used": 0
+     },
+     {
+      "id": "DOUBLE_IRON_BASH",
+      "name": "Double Iron Bash",
+      "energy": 35,
+      "known_from": "team_sheet",
+      "times_used": 0
+     }
+    ],
+    "fainted": false,
+    "level": 15.5,
+    "ivs": [
+     1,
+     15,
+     14
+    ],
+    "cp_on_screen": 1499
+   }
+  ],
+  "theirs": [
+   {
+    "species": "sneasel",
+    "name": "Sneasel",
+    "known_from": "seen",
+    "charged_moves": [],
+    "fast_move": {
+     "id": "ICE_SHARD",
+     "name": "Ice Shard",
+     "known_from": "guessed"
+    },
+    "fainted": false
+   },
+   {
+    "species": "sealeo",
+    "name": "Sealeo",
+    "known_from": "seen",
+    "charged_moves": [],
+    "fast_move": {
+     "id": "POWDER_SNOW",
+     "name": "Powder Snow",
+     "known_from": "guessed"
+    },
+    "fainted": true
+   },
+   {
+    "species": "vaporeon",
+    "name": "Vaporeon",
+    "known_from": "seen",
+    "charged_moves": [],
+    "fast_move": {
+     "id": "WATER_GUN",
+     "name": "Water Gun",
+     "known_from": "inferred"
+    },
+    "fainted": false
+   }
+  ]
+ },
+ "summary": {
+  "charged": {
+   "mine": 5,
+   "theirs": 0
+  },
+  "we_shielded": 0,
+  "shield_prompts": 0,
+  "fast_taps": 164,
+  "looks": 58
+ },
+ "bot": {},
+ "notes": null,
+ "actions": [
+  {
+   "kind": "start",
+   "t": 0.0,
+   "mine": "clefable",
+   "theirs": "sneasel"
+  },
+  {
+   "kind": "switch",
+   "side": "mine",
+   "t": 2.42,
+   "from": "clefable",
+   "to": "vigoroth",
+   "seconds_after_tap": 0.72,
+   "state": {
+    "look_t": 2.274,
+    "mine": {
+     "active": "clefable",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": 17,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "sneasel",
+     "hp_share": 0.889,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      10,
+      10
+     ],
+     "fast_move": "ICE_SHARD"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 10.216,
+   "pokemon": "vigoroth",
+   "move": "Brick Break",
+   "move_id": "BRICK_BREAK",
+   "cost": 40,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.1,
+   "state": {
+    "look_t": 8.712,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.875,
+     "shields": 2,
+     "left": 3,
+     "energy": 43,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "sneasel",
+     "hp_share": 0.606,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      50,
+      50
+     ],
+     "fast_move": "ICE_SHARD"
+    }
+   },
+   "icons_chased": 56
+  },
+  {
+   "kind": "switch",
+   "t": 20.305,
+   "side": "theirs",
+   "from": "sneasel",
+   "to": "sealeo",
+   "known_from": "seen",
+   "state": {
+    "look_t": 20.305,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.875,
+     "shields": 2,
+     "left": 3,
+     "energy": 11,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "sealeo",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "POWDER_SNOW"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 25.176,
+   "pokemon": "vigoroth",
+   "move": "Brick Break",
+   "move_id": "BRICK_BREAK",
+   "cost": 40,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 0.87,
+   "state": {
+    "look_t": 24.179,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.848,
+     "shields": 2,
+     "left": 3,
+     "energy": 40,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "sealeo",
+     "hp_share": 0.875,
+     "shields": 2,
+     "left": 2,
+     "energy": [
+      24,
+      24
+     ],
+     "fast_move": "POWDER_SNOW"
+    }
+   },
+   "icons_chased": 57
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 39.847,
+   "pokemon": "vigoroth",
+   "move": "Rock Slide",
+   "move_id": "ROCK_SLIDE",
+   "cost": 45,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.21,
+   "state": {
+    "look_t": 38.321,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.781,
+     "shields": 2,
+     "left": 3,
+     "energy": 40,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "sealeo",
+     "hp_share": 0.283,
+     "shields": 2,
+     "left": 2,
+     "energy": [
+      64,
+      64
+     ],
+     "fast_move": "POWDER_SNOW"
+    }
+   },
+   "icons_chased": 97
+  },
+  {
+   "kind": "faint",
+   "t": 49.531,
+   "side": "theirs",
+   "pokemon": "sealeo",
+   "next": "vaporeon",
+   "known_from": "seen",
+   "state": {
+    "look_t": 49.531,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.741,
+     "shields": 2,
+     "left": 3,
+     "energy": 4,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "vaporeon",
+     "hp_share": null,
+     "shields": 2,
+     "left": 1,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "WATER_GUN"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 55.137,
+   "pokemon": "vigoroth",
+   "move": "Rock Slide",
+   "move_id": "ROCK_SLIDE",
+   "cost": 45,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.27,
+   "state": {
+    "look_t": 53.685,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.714,
+     "shields": 2,
+     "left": 3,
+     "energy": 40,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "vaporeon",
+     "hp_share": 0.828,
+     "shields": 2,
+     "left": 1,
+     "energy": [
+      24,
+      24
+     ],
+     "fast_move": "WATER_GUN"
+    }
+   },
+   "icons_chased": 96
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 69.566,
+   "pokemon": "vigoroth",
+   "move": "Rock Slide",
+   "move_id": "ROCK_SLIDE",
+   "cost": 45,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.03,
+   "state": {
+    "look_t": 68.322,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.599,
+     "shields": 2,
+     "left": 3,
+     "energy": 40,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "vaporeon",
+     "hp_share": 0.279,
+     "shields": 2,
+     "left": 1,
+     "energy": [
+      57,
+      57
+     ],
+     "fast_move": "WATER_GUN"
+    }
+   },
+   "icons_chased": 97
+  },
+  {
+   "kind": "end",
+   "t": 82.824,
+   "result": "win",
+   "result_from": "result screen"
+  }
+ ],
+ "built_from": [
+  "runs/live/20261201-193345.jsonl"
+ ]
+}

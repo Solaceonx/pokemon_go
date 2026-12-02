@@ -1,0 +1,43 @@
+live-20261202-002536 . league . LOSS . 217 s
+What went wrong: Both shields went on Rillaboom in the first 25 s; a false second shield prompt 1.4 s after Altaria's Flamethrower held a paid Drum Beating 4 s while Rillaboom lost 32 HP.
+Fixed: 47b918f7: a prompt within 3 s of their move's name is that move's
+
+Mine
+  Clodsire       Poison Sting | Stone Edge x2, Earthquake x0
+  Rillaboom      Scratch | Earth Power x0, Drum Beating x3  [fainted]
+  Clefable       Fairy Wind | Moonblast x0, Mystical Fire x1
+Theirs
+  Melmetal       Thunder Shock* | Double Iron Bash x6
+  Altaria        Peck* | Flamethrower x2
+  Mimikyu        Shadow Claw? | Shadow Sneak x1
+
+Charged moves: ours 6, theirs 11; shield prompts 4, shielded 4; fast taps 369
+Player events: active_corrected 1, queued_dropped 1, their_charged_unprompted 1, throw_beaten 2, throw_cancelled 1, throw_not_taken 1
+
+    0.0  start: Clodsire v Melmetal
+    2.4  mine   switch Clodsire -> Rillaboom
+    8.3  theirs Melmetal Double Iron Bash (we shielded; their energy believed [45, 54]; our health 95%)
+   15.0  theirs Melmetal (move not named) (we shielded; their energy believed [45, 54]; our health 95%)
+   16.9  theirs switch Melmetal -> Altaria
+   25.4  theirs Altaria Flamethrower (we shielded; their energy believed [20, 28]; our health 64%)
+   31.9  theirs Altaria (move not named) (we shielded; their energy believed [20, 28]; our health 64%)
+   39.4  ours   Rillaboom Drum Beating (cost 35; energy 83 by count; theirs believed [4, 4]), swipe chased icons 80
+   50.2  mine   switch Rillaboom -> Clodsire
+   57.7  theirs Altaria Flamethrower (not shielded; their energy believed [16, 16]; our health ?)
+   66.9  ours   Clodsire Stone Edge (cost 55; energy 60 by buttons; theirs believed [40, 40]), swipe chased icons 95
+   82.8  theirs switch Altaria -> Melmetal
+   92.2  theirs Melmetal Double Iron Bash (not shielded; their energy believed [63, 63]; our health 66%)
+   96.8  mine   switch Clodsire -> Rillaboom
+   99.2  ours   Rillaboom Drum Beating (cost 35; energy 64 by count; theirs believed [46, 46]), swipe chased icons 78
+  109.4  ours   Rillaboom Drum Beating (cost 35; energy 37 by count; theirs believed [64, 64]), swipe chased icons 75
+  128.9  theirs Melmetal Double Iron Bash (not shielded; their energy believed [37, 47]; our health ?)
+  133.1  mine   Rillaboom fainted -> Clodsire
+  143.3  theirs Melmetal Double Iron Bash (not shielded; their energy believed [65, 65]; our health 37%)
+  147.9  ours   Clodsire Stone Edge (cost 55; energy 60 by count; theirs believed [30, 30]), swipe chased icons 95
+  166.7  theirs Melmetal Double Iron Bash (not shielded; their energy believed [57, 57]; our health 18%)
+  169.7  mine   switch Clodsire -> Clefable
+  180.8  theirs Melmetal Double Iron Bash (not shielded; their energy believed [58, 58]; our health 94%)
+  183.9  theirs switch Melmetal -> Mimikyu
+  185.8  ours   Clefable Mystical Fire (cost 45; energy 45 by count; theirs believed [0, 0]), swipe chased icons 89
+  206.6  theirs Mimikyu Shadow Sneak (not shielded; their energy believed [32, 32]; our health 32%)
+  217.4  end: loss

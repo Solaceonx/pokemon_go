@@ -1,0 +1,558 @@
+{
+ "schema": "game-record-v1",
+ "variant": "live-log",
+ "variant_version": 2,
+ "game": "live-20261201-214703",
+ "source": {
+  "kind": "live_bot",
+  "mode": "training",
+  "device": "android phone",
+  "account": "third",
+  "team": "third/rilla_clef",
+  "league": null,
+  "season": null,
+  "context_from": null,
+  "log": "runs/live/20261201-214703.jsonl",
+  "recording": "battle-20261201-214703.h264 / .mp4 with .times (not in git)",
+  "epoch": 1796190433.011,
+  "started_utc": "2026-12-02T05:47:13+00:00",
+  "started_from": "epoch",
+  "bot": {
+   "commit": "926cdf5e63c2c59437f9212d9303d70c9fbfcbaf",
+   "dirty": true,
+   "version_error": null
+  }
+ },
+ "standing": {
+  "before": null,
+  "after": null
+ },
+ "result": {
+  "value": "win",
+  "from": "result screen"
+ },
+ "seconds": 113.892,
+ "teams": {
+  "mine": [
+   {
+    "species": "clefable",
+    "name": "Clefable",
+    "known_from": "team_sheet",
+    "cp": 1500,
+    "fast_move": {
+     "id": "FAIRY_WIND",
+     "name": "Fairy Wind",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "MYSTICAL_FIRE",
+      "name": "Mystical Fire",
+      "energy": 45,
+      "known_from": "team_sheet",
+      "times_used": 0
+     },
+     {
+      "id": "MOONBLAST",
+      "name": "Moonblast",
+      "energy": 50,
+      "known_from": "team_sheet",
+      "times_used": 7
+     }
+    ],
+    "fainted": false,
+    "level": 23.5,
+    "ivs": [
+     0,
+     13,
+     15
+    ],
+    "cp_on_screen": 1500
+   },
+   {
+    "species": "clodsire",
+    "name": "Clodsire",
+    "known_from": "team_sheet",
+    "cp": 1499,
+    "fast_move": {
+     "id": "POISON_STING",
+     "name": "Poison Sting",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "STONE_EDGE",
+      "name": "Stone Edge",
+      "energy": 55,
+      "known_from": "team_sheet",
+      "times_used": 0
+     },
+     {
+      "id": "EARTHQUAKE",
+      "name": "Earthquake",
+      "energy": 65,
+      "known_from": "team_sheet",
+      "times_used": 0
+     }
+    ],
+    "fainted": false,
+    "level": 30.5,
+    "ivs": [
+     0,
+     14,
+     13
+    ],
+    "cp_on_screen": 1499
+   },
+   {
+    "species": "rillaboom",
+    "name": "Rillaboom",
+    "known_from": "team_sheet",
+    "cp": 1500,
+    "fast_move": {
+     "id": "SCRATCH",
+     "name": "Scratch",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "DRUM_BEATING",
+      "name": "Drum Beating",
+      "energy": 35,
+      "known_from": "team_sheet",
+      "times_used": 0
+     },
+     {
+      "id": "EARTH_POWER",
+      "name": "Earth Power",
+      "energy": 50,
+      "known_from": "team_sheet",
+      "times_used": 0
+     }
+    ],
+    "fainted": false,
+    "level": 17.0,
+    "ivs": [
+     0,
+     12,
+     13
+    ],
+    "cp_on_screen": 1500
+   }
+  ],
+  "theirs": [
+   {
+    "species": "plusle",
+    "name": "Plusle",
+    "known_from": "seen",
+    "charged_moves": [
+     {
+      "id": "SWIFT",
+      "name": "Swift",
+      "energy": 35,
+      "known_from": "seen",
+      "times_used": 1
+     }
+    ],
+    "fast_move": {
+     "id": "QUICK_ATTACK",
+     "name": "Quick Attack",
+     "known_from": "guessed"
+    },
+    "fainted": false
+   },
+   {
+    "species": "electrode",
+    "name": "Electrode",
+    "known_from": "seen",
+    "charged_moves": [],
+    "fast_move": {
+     "id": "VOLT_SWITCH",
+     "name": "Volt Switch",
+     "known_from": "guessed"
+    },
+    "fainted": false
+   },
+   {
+    "species": "jolteon",
+    "name": "Jolteon",
+    "known_from": "seen",
+    "charged_moves": [],
+    "fast_move": {
+     "id": "THUNDER_SHOCK",
+     "name": "Thunder Shock",
+     "known_from": "guessed"
+    },
+    "fainted": false
+   }
+  ]
+ },
+ "summary": {
+  "charged": {
+   "mine": 7,
+   "theirs": 1
+  },
+  "we_shielded": 1,
+  "shield_prompts": 1,
+  "fast_taps": 215,
+  "looks": 73
+ },
+ "bot": {
+  "armed": 1,
+  "armed_expired": 1
+ },
+ "notes": null,
+ "actions": [
+  {
+   "kind": "start",
+   "t": 0.0,
+   "mine": "clefable",
+   "theirs": "plusle"
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 7.525,
+   "pokemon": "clefable",
+   "move": "Moonblast",
+   "move_id": "MOONBLAST",
+   "cost": 50,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.25,
+   "state": {
+    "look_t": 5.855,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.862,
+     "shields": 2,
+     "left": 3,
+     "energy": 50,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "plusle",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      40,
+      40
+     ],
+     "fast_move": "QUICK_ATTACK"
+    }
+   },
+   "icons_chased": 98
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 21.427,
+   "pokemon": "plusle",
+   "move": "Swift",
+   "move_id": "SWIFT",
+   "move_known_from": "seen",
+   "shielded": true,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    88,
+    96
+   ],
+   "state": {
+    "look_t": 19.354,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.835,
+     "shields": 2,
+     "left": 3,
+     "energy": 30,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "plusle",
+     "hp_share": 0.337,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      80,
+      80
+     ],
+     "fast_move": "QUICK_ATTACK"
+    }
+   },
+   "cost": 35
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 28.989,
+   "pokemon": "clefable",
+   "move": "Moonblast",
+   "move_id": "MOONBLAST",
+   "cost": 50,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.29,
+   "state": {
+    "look_t": 27.42,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.835,
+     "shields": 1,
+     "left": 3,
+     "energy": 50,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "plusle",
+     "hp_share": 0.229,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      45,
+      45
+     ],
+     "fast_move": "QUICK_ATTACK"
+    }
+   },
+   "icons_chased": 98
+  },
+  {
+   "kind": "switch",
+   "t": 39.294,
+   "side": "theirs",
+   "from": "plusle",
+   "to": "electrode",
+   "known_from": "seen",
+   "state": {
+    "look_t": 39.294,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.801,
+     "shields": 1,
+     "left": 3,
+     "energy": 0,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "electrode",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "VOLT_SWITCH"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 42.927,
+   "pokemon": "clefable",
+   "move": "Moonblast",
+   "move_id": "MOONBLAST",
+   "cost": 50,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 0.89,
+   "state": {
+    "look_t": 41.862,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.801,
+     "shields": 1,
+     "left": 3,
+     "energy": 59,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "electrode",
+     "hp_share": 0.916,
+     "shields": 2,
+     "left": 2,
+     "energy": [
+      16,
+      16
+     ],
+     "fast_move": "VOLT_SWITCH"
+    }
+   },
+   "icons_chased": 96
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 56.478,
+   "pokemon": "clefable",
+   "move": "Moonblast",
+   "move_id": "MOONBLAST",
+   "cost": 50,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.02,
+   "state": {
+    "look_t": 55.223,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.741,
+     "shields": 1,
+     "left": 3,
+     "energy": 53,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "electrode",
+     "hp_share": 0.492,
+     "shields": 2,
+     "left": 2,
+     "energy": [
+      48,
+      48
+     ],
+     "fast_move": "VOLT_SWITCH"
+    }
+   },
+   "icons_chased": 98
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 71.958,
+   "pokemon": "clefable",
+   "move": "Moonblast",
+   "move_id": "MOONBLAST",
+   "cost": 50,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.36,
+   "state": {
+    "look_t": 70.356,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.62,
+     "shields": 1,
+     "left": 3,
+     "energy": 50,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "electrode",
+     "hp_share": 0.04,
+     "shields": 2,
+     "left": 2,
+     "energy": [
+      100,
+      100
+     ],
+     "fast_move": "VOLT_SWITCH"
+    }
+   },
+   "icons_chased": 98
+  },
+  {
+   "kind": "switch",
+   "t": 81.365,
+   "side": "theirs",
+   "from": "electrode",
+   "to": "jolteon",
+   "known_from": "seen",
+   "state": {
+    "look_t": 81.365,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.613,
+     "shields": 1,
+     "left": 3,
+     "energy": 17,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "jolteon",
+     "hp_share": null,
+     "shields": 2,
+     "left": 1,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "THUNDER_SHOCK"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 86.516,
+   "pokemon": "clefable",
+   "move": "Moonblast",
+   "move_id": "MOONBLAST",
+   "cost": 50,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.37,
+   "state": {
+    "look_t": 84.962,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.62,
+     "shields": 1,
+     "left": 3,
+     "energy": 50,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "jolteon",
+     "hp_share": 0.862,
+     "shields": 2,
+     "left": 1,
+     "energy": [
+      27,
+      27
+     ],
+     "fast_move": "THUNDER_SHOCK"
+    }
+   },
+   "icons_chased": 100
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 101.334,
+   "pokemon": "clefable",
+   "move": "Moonblast",
+   "move_id": "MOONBLAST",
+   "cost": 50,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.31,
+   "state": {
+    "look_t": 99.834,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.377,
+     "shields": 1,
+     "left": 3,
+     "energy": 53,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "jolteon",
+     "hp_share": 0.189,
+     "shields": 2,
+     "left": 1,
+     "energy": [
+      81,
+      81
+     ],
+     "fast_move": "THUNDER_SHOCK"
+    }
+   },
+   "icons_chased": 100
+  },
+  {
+   "kind": "end",
+   "t": 113.892,
+   "result": "win",
+   "result_from": "result screen"
+  }
+ ],
+ "built_from": [
+  "runs/live/20261201-214703.jsonl"
+ ]
+}

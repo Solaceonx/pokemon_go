@@ -1,0 +1,41 @@
+live-20261201-235808 . league . LOSS . 204 s
+What went wrong: Rillaboom (24 HP, one shield) against Melmetal with Double Iron Bash paid for: the engine chose Drum Beating at 110.0 s, but the better_soon rule held it for Earth Power. Double Iron Bash came first, the last shield went on Rillaboom at 17%, and the Drum Beating was beaten by the next one. Lost from 157 s (0 of 40 play-outs). Also: our Earthquake's damage was put on Melmetal as it came in (cost nothing).
+Fixed: better_soon off from 2026-12-02 (the owner: the engine decides)
+
+Mine
+  Clodsire       Poison Sting | Stone Edge x2, Earthquake x1
+  Rillaboom      Scratch | Earth Power x0, Drum Beating x2  [fainted]
+  Clefable       Fairy Wind | Moonblast x0, Mystical Fire x0
+Theirs
+  Melmetal       Thunder Shock* | Double Iron Bash x6
+  Toucannon      Peck* | Drill Peck x1
+  Clefable       Fairy Wind* | Mystical Fire x2
+
+Charged moves: ours 5, theirs 9; shield prompts 4, shielded 2; fast taps 310
+Player events: active_corrected 1, armed 5, armed_expired 2, armed_fired 3, decision_dropped 1, queued_dropped 1, their_charged_unprompted 1, throw_beaten 4, throw_before_fainting 1, waiting_for_better 2
+
+    0.0  start: Clodsire v Melmetal
+    2.3  mine   switch Clodsire -> Rillaboom
+    4.6  theirs switch Melmetal -> Toucannon
+   10.0  ours   Rillaboom Drum Beating (cost 35; energy 43 by buttons; theirs believed [24, 24]), swipe chased icons 78
+   23.5  theirs Toucannon Drill Peck (we shielded; their energy believed [56, 64]; our health 34%)
+   33.4  ours   Rillaboom Drum Beating (cost 35; energy 32 by count; theirs believed [16, 16]), swipe chased icons 84
+   46.9  theirs switch Toucannon -> Melmetal
+   49.0  mine   switch Rillaboom -> Clodsire
+   51.2  theirs switch Melmetal -> Clefable
+   58.4  theirs Clefable Mystical Fire (not shielded; their energy believed [45, 54]; our health 94%)
+   67.2  ours   Clodsire Stone Edge (cost 55; energy 52 by count; theirs believed [0, 9]), swipe chased icons 96, seen queued
+   83.4  theirs Clefable Mystical Fire (not shielded; their energy believed [45, 63]; our health 71%)
+   95.5  ours   Clodsire Earthquake (cost 65; energy 85 by buttons; theirs believed [27, 27]), swipe chased icons 91
+  107.0  theirs switch Clefable -> Melmetal
+  107.9  mine   switch Clodsire -> Rillaboom
+  113.0  theirs Melmetal Double Iron Bash (we shielded; their energy believed [72, 81]; our health 17%)
+  128.9  theirs Melmetal Double Iron Bash (not shielded; their energy believed [37, 37]; our health 15%)
+  133.0  mine   Rillaboom fainted -> Clodsire
+  144.8  theirs Melmetal Double Iron Bash (not shielded; their energy believed [20, 20]; our health 47%)
+  148.4  ours   Clodsire Stone Edge (cost 55; energy 48 by buttons; theirs believed [20, 20]), swipe chased icons 97, seen queued
+  158.2  mine   switch Clodsire -> Clefable
+  166.4  theirs Melmetal Double Iron Bash (not shielded; their energy believed [9, 12]; our health 98%)
+  180.9  theirs Melmetal Double Iron Bash (not shielded; their energy believed [1, 1]; our health 28%)
+  196.7  theirs Melmetal Double Iron Bash (not shielded; their energy believed [37, 37]; our health 16%)
+  204.3  end: loss

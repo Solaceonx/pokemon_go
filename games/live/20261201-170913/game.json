@@ -1,0 +1,797 @@
+{
+ "schema": "game-record-v1",
+ "variant": "live-log",
+ "variant_version": 2,
+ "game": "live-20261201-170913",
+ "source": {
+  "kind": "live_bot",
+  "mode": "league",
+  "device": "android phone",
+  "account": "fourth",
+  "team": "fourth/great",
+  "league": "Great League: Mega",
+  "season": null,
+  "context_from": null,
+  "log": "games/live/20261201-170913/log.jsonl",
+  "recording": "battle-20261201-170913.h264 / .mp4 with .times (not in git)",
+  "epoch": 1796173768.623,
+  "started_utc": "2026-12-02T01:09:28+00:00",
+  "started_from": "epoch",
+  "bot": {
+   "commit": "75fc78b1040d5a063dfbc18872277eb331f2fa13",
+   "dirty": false,
+   "version_error": null
+  }
+ },
+ "standing": {
+  "before": null,
+  "after": null
+ },
+ "result": {
+  "value": "win",
+  "from": "result screen"
+ },
+ "seconds": 178.235,
+ "teams": {
+  "mine": [
+   {
+    "species": "clefable",
+    "name": "Clefable",
+    "known_from": "team_sheet",
+    "cp": 1498,
+    "fast_move": {
+     "id": "FAIRY_WIND",
+     "name": "Fairy Wind",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "MOONBLAST",
+      "name": "Moonblast",
+      "energy": 50,
+      "known_from": "team_sheet",
+      "times_used": 1
+     },
+     {
+      "id": "MYSTICAL_FIRE",
+      "name": "Mystical Fire",
+      "energy": 45,
+      "known_from": "team_sheet",
+      "times_used": 1
+     }
+    ],
+    "fainted": false,
+    "level": 23.5,
+    "ivs": [
+     0,
+     14,
+     13
+    ],
+    "cp_on_screen": 1498
+   },
+   {
+    "species": "vigoroth",
+    "name": "Vigoroth",
+    "known_from": "team_sheet",
+    "cp": 1499,
+    "fast_move": {
+     "id": "SCRATCH",
+     "name": "Scratch",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "ROCK_SLIDE",
+      "name": "Rock Slide",
+      "energy": 45,
+      "known_from": "team_sheet",
+      "times_used": 2
+     },
+     {
+      "id": "BRICK_BREAK",
+      "name": "Brick Break",
+      "energy": 40,
+      "known_from": "team_sheet",
+      "times_used": 0
+     }
+    ],
+    "fainted": true,
+    "level": 29.5,
+    "ivs": [
+     0,
+     13,
+     13
+    ],
+    "cp_on_screen": 1499
+   },
+   {
+    "species": "melmetal",
+    "name": "Melmetal",
+    "known_from": "team_sheet",
+    "cp": 1499,
+    "fast_move": {
+     "id": "THUNDER_SHOCK",
+     "name": "Thunder Shock",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "DYNAMIC_PUNCH",
+      "name": "Dynamic Punch",
+      "energy": 45,
+      "known_from": "team_sheet",
+      "times_used": 0
+     },
+     {
+      "id": "DOUBLE_IRON_BASH",
+      "name": "Double Iron Bash",
+      "energy": 35,
+      "known_from": "team_sheet",
+      "times_used": 3
+     }
+    ],
+    "fainted": false,
+    "level": 15.5,
+    "ivs": [
+     1,
+     15,
+     14
+    ],
+    "cp_on_screen": 1499
+   }
+  ],
+  "theirs": [
+   {
+    "species": "raboot",
+    "name": "Raboot",
+    "known_from": "seen",
+    "charged_moves": [
+     {
+      "id": "FLAMETHROWER",
+      "name": "Flamethrower",
+      "energy": 55,
+      "known_from": "seen",
+      "times_used": 3
+     }
+    ],
+    "fast_move": {
+     "id": "FIRE_SPIN",
+     "name": "Fire Spin",
+     "known_from": "inferred"
+    },
+    "fainted": false
+   },
+   {
+    "species": "regirock",
+    "name": "Regirock",
+    "known_from": "seen",
+    "charged_moves": [],
+    "fast_move": {
+     "id": "ROCK_SMASH",
+     "name": "Rock Smash",
+     "known_from": "inferred"
+    },
+    "fainted": false
+   },
+   {
+    "species": "girafarig",
+    "name": "Girafarig",
+    "known_from": "seen",
+    "charged_moves": [
+     {
+      "id": "THUNDERBOLT",
+      "name": "Thunderbolt",
+      "energy": 55,
+      "known_from": "seen",
+      "times_used": 1
+     }
+    ],
+    "fast_move": {
+     "id": "CONFUSION",
+     "name": "Confusion",
+     "known_from": "inferred"
+    },
+    "fainted": false
+   }
+  ]
+ },
+ "summary": {
+  "charged": {
+   "mine": 7,
+   "theirs": 4
+  },
+  "we_shielded": 2,
+  "shield_prompts": 3,
+  "fast_taps": 279,
+  "looks": 94
+ },
+ "bot": {
+  "throw_before_fainting": 1,
+  "throw_before_theirs": 10,
+  "armed": 1,
+  "armed_fired": 1
+ },
+ "notes": null,
+ "actions": [
+  {
+   "kind": "start",
+   "t": 0.0,
+   "mine": "clefable",
+   "theirs": "raboot"
+  },
+  {
+   "kind": "switch",
+   "side": "mine",
+   "t": 2.301,
+   "from": "clefable",
+   "to": "vigoroth",
+   "seconds_after_tap": 0.66,
+   "state": {
+    "look_t": 1.842,
+    "mine": {
+     "active": "clefable",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": 8,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "raboot",
+     "hp_share": 0.97,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      10,
+      10
+     ],
+     "fast_move": "FIRE_SPIN"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 8.87,
+   "pokemon": "vigoroth",
+   "move": "Rock Slide",
+   "move_id": "ROCK_SLIDE",
+   "cost": 45,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 0.74,
+   "state": {
+    "look_t": 7.783,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.727,
+     "shields": 2,
+     "left": 3,
+     "energy": 88,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "raboot",
+     "hp_share": 0.761,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      50,
+      50
+     ],
+     "fast_move": "FIRE_SPIN"
+    }
+   },
+   "icons_chased": 94
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 23.37,
+   "pokemon": "raboot",
+   "move": "Flamethrower",
+   "move_id": "FLAMETHROWER",
+   "move_known_from": "seen",
+   "shielded": true,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    90,
+    100
+   ],
+   "state": {
+    "look_t": 21.307,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.525,
+     "shields": 2,
+     "left": 3,
+     "energy": 11,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "raboot",
+     "hp_share": 0.646,
+     "shields": 1,
+     "left": 3,
+     "energy": [
+      80,
+      80
+     ],
+     "fast_move": "FIRE_SPIN"
+    }
+   },
+   "cost": 55
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 37.376,
+   "pokemon": "vigoroth",
+   "move": "Rock Slide",
+   "move_id": "ROCK_SLIDE",
+   "cost": 45,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 0.86,
+   "state": {
+    "look_t": 35.973,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.31,
+     "shields": 1,
+     "left": 3,
+     "energy": 30,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "raboot",
+     "hp_share": 0.545,
+     "shields": 1,
+     "left": 3,
+     "energy": [
+      35,
+      35
+     ],
+     "fast_move": "FIRE_SPIN"
+    }
+   },
+   "icons_chased": 95
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 50.963,
+   "pokemon": "raboot",
+   "move": "Flamethrower",
+   "move_id": "FLAMETHROWER",
+   "move_known_from": "seen",
+   "shielded": false,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    55,
+    65
+   ],
+   "state": {
+    "look_t": 49.485,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.202,
+     "shields": 1,
+     "left": 3,
+     "energy": 0,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "raboot",
+     "hp_share": 0.478,
+     "shields": 0,
+     "left": 3,
+     "energy": [
+      55,
+      55
+     ],
+     "fast_move": "FIRE_SPIN"
+    }
+   },
+   "cost": 55
+  },
+  {
+   "kind": "faint",
+   "side": "mine",
+   "t": 60.403,
+   "pokemon": "vigoroth",
+   "next": "clefable",
+   "state": {
+    "look_t": 49.485,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.202,
+     "shields": 1,
+     "left": 3,
+     "energy": 0,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "raboot",
+     "hp_share": 0.478,
+     "shields": 0,
+     "left": 3,
+     "energy": [
+      55,
+      55
+     ],
+     "fast_move": "FIRE_SPIN"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 68.898,
+   "pokemon": "clefable",
+   "move": "Mystical Fire",
+   "move_id": "MYSTICAL_FIRE",
+   "cost": 45,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.03,
+   "state": {
+    "look_t": 67.68,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.727,
+     "shields": 1,
+     "left": 2,
+     "energy": 48,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "raboot",
+     "hp_share": 0.35,
+     "shields": 0,
+     "left": 3,
+     "energy": [
+      30,
+      30
+     ],
+     "fast_move": "FIRE_SPIN"
+    }
+   },
+   "icons_chased": 91
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 81.809,
+   "pokemon": "raboot",
+   "move": "Flamethrower",
+   "move_id": "FLAMETHROWER",
+   "move_known_from": "seen",
+   "shielded": true,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    70,
+    80
+   ],
+   "state": {
+    "look_t": 80.102,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.62,
+     "shields": 1,
+     "left": 2,
+     "energy": 33,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "raboot",
+     "hp_share": 0.081,
+     "shields": 0,
+     "left": 3,
+     "energy": [
+      60,
+      60
+     ],
+     "fast_move": "FIRE_SPIN"
+    }
+   },
+   "cost": 55
+  },
+  {
+   "kind": "switch",
+   "t": 96.534,
+   "side": "theirs",
+   "from": "raboot",
+   "to": "regirock",
+   "known_from": "seen",
+   "state": {
+    "look_t": 96.534,
+    "mine": {
+     "active": "clefable",
+     "hp_share": null,
+     "shields": 0,
+     "left": 2,
+     "energy": 69,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "regirock",
+     "hp_share": null,
+     "shields": 0,
+     "left": 2,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "LOCK_ON"
+    }
+   }
+  },
+  {
+   "kind": "switch",
+   "side": "mine",
+   "t": 97.565,
+   "from": "clefable",
+   "to": "melmetal",
+   "seconds_after_tap": 0.9,
+   "state": {
+    "look_t": 97.565,
+    "mine": {
+     "active": "melmetal",
+     "hp_share": 0.505,
+     "shields": 0,
+     "left": 2,
+     "energy": 0,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "regirock",
+     "hp_share": null,
+     "shields": 0,
+     "left": 2,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "LOCK_ON"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 105.369,
+   "pokemon": "melmetal",
+   "move": "Double Iron Bash",
+   "move_id": "DOUBLE_IRON_BASH",
+   "cost": 35,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.47,
+   "state": {
+    "look_t": 103.762,
+    "mine": {
+     "active": "melmetal",
+     "hp_share": 0.721,
+     "shields": 0,
+     "left": 2,
+     "energy": 54,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "regirock",
+     "hp_share": 0.902,
+     "shields": 0,
+     "left": 2,
+     "energy": [
+      14,
+      14
+     ],
+     "fast_move": "ROCK_SMASH"
+    }
+   },
+   "icons_chased": 57
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 119.504,
+   "pokemon": "melmetal",
+   "move": "Double Iron Bash",
+   "move_id": "DOUBLE_IRON_BASH",
+   "cost": 35,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 0.91,
+   "state": {
+    "look_t": 118.46,
+    "mine": {
+     "active": "melmetal",
+     "hp_share": 0.444,
+     "shields": 0,
+     "left": 2,
+     "energy": 35,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "regirock",
+     "hp_share": 0.37,
+     "shields": 0,
+     "left": 2,
+     "energy": [
+      28,
+      28
+     ],
+     "fast_move": "ROCK_SMASH"
+    }
+   },
+   "icons_chased": 57
+  },
+  {
+   "kind": "switch",
+   "t": 132.004,
+   "side": "theirs",
+   "from": "regirock",
+   "to": "girafarig",
+   "known_from": "seen",
+   "state": {
+    "look_t": 132.004,
+    "mine": {
+     "active": "melmetal",
+     "hp_share": 0.448,
+     "shields": 0,
+     "left": 2,
+     "energy": 0,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "girafarig",
+     "hp_share": 0.997,
+     "shields": 0,
+     "left": 2,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "CONFUSION"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 137.101,
+   "pokemon": "melmetal",
+   "move": "Double Iron Bash",
+   "move_id": "DOUBLE_IRON_BASH",
+   "cost": 35,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.23,
+   "state": {
+    "look_t": 135.615,
+    "mine": {
+     "active": "melmetal",
+     "hp_share": 0.31,
+     "shields": 0,
+     "left": 2,
+     "energy": 29,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "girafarig",
+     "hp_share": 0.902,
+     "shields": 0,
+     "left": 1,
+     "energy": [
+      28,
+      28
+     ],
+     "fast_move": "CONFUSION"
+    }
+   },
+   "icons_chased": 58
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 156.611,
+   "pokemon": "girafarig",
+   "move": "Thunderbolt",
+   "move_id": "THUNDERBOLT",
+   "cost": 55,
+   "move_known_from": "seen",
+   "shielded": false,
+   "seen_by": "words",
+   "state": {
+    "look_t": 156.016,
+    "mine": {
+     "active": "melmetal",
+     "hp_share": null,
+     "shields": 0,
+     "left": 2,
+     "energy": 3,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "girafarig",
+     "hp_share": null,
+     "shields": 0,
+     "left": 1,
+     "energy": [
+      56,
+      56
+     ],
+     "fast_move": "CONFUSION"
+    }
+   }
+  },
+  {
+   "kind": "switch",
+   "side": "mine",
+   "t": 159.042,
+   "from": "melmetal",
+   "to": "clefable",
+   "seconds_after_tap": 2.8,
+   "state": {
+    "look_t": 156.016,
+    "mine": {
+     "active": "melmetal",
+     "hp_share": null,
+     "shields": 0,
+     "left": 2,
+     "energy": 3,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "girafarig",
+     "hp_share": null,
+     "shields": 0,
+     "left": 1,
+     "energy": [
+      56,
+      56
+     ],
+     "fast_move": "CONFUSION"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 162.965,
+   "pokemon": "clefable",
+   "move": "Moonblast",
+   "move_id": "MOONBLAST",
+   "cost": 50,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.42,
+   "state": {
+    "look_t": 161.339,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.512,
+     "shields": 0,
+     "left": 2,
+     "energy": 69,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "girafarig",
+     "hp_share": null,
+     "shields": 0,
+     "left": 1,
+     "energy": [
+      1,
+      1
+     ],
+     "fast_move": "CONFUSION"
+    }
+   },
+   "icons_chased": 99
+  },
+  {
+   "kind": "end",
+   "t": 178.235,
+   "result": "win",
+   "result_from": "result screen"
+  }
+ ],
+ "built_from": [
+  "games/live/20261201-170913/log.jsonl"
+ ]
+}

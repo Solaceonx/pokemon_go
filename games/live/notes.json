@@ -394,5 +394,45 @@
   "switch_review": "Opening Araquanid and Snorlax switches confirmed in 0.52 and 0.92 s. The later Araquanid switch was interrupted by Bone Club, then confirmed 0.69 s after the retry. At 165.4 s the bot recognized Clodsire, but the team count fell to one while the tracker kept fainted Snorlax alive. Three initial switch taps and twenty retries were directed at Snorlax in total, including the successful earlier switch and two retries; the late futile switches were one initial tap at 190.69 s, an unsuccessful attempt at 197.51 s, and eighteen “again” taps.",
   "shield_review": "The model preferred no shield on Bone Club and Shadow Ball early. At 58.2 s the engine declined the shield, but the matchup override protected against a possible lethal Shadow Ball. The move was Icy Wind. The hindsight replay preferred saving the shield, 66% vs 11% in simulation (31 to 79 percentage point loss interval). The Rock Tomb shield comparison was inconclusive.",
   "record_correction": "The structured play-by-play uses video-confirmed Earthquake. The raw log still shows the incorrect Stone Edge label. The catch was excluded from automated decision scoring because the simulated view was already on Camerupt by the time the move began. Video confirms it was a catch. The earlier Icy Wind shield and the late switch attempts are separate issues."
+ },
+ "20261201-235808": {
+  "result": "loss",
+  "went_wrong": "Rillaboom (24 HP, one shield) against Melmetal with Double Iron Bash paid for: the engine chose Drum Beating at 110.0 s, but the better_soon rule held it for Earth Power. Double Iron Bash came first, the last shield went on Rillaboom at 17%, and the Drum Beating was beaten by the next one. Lost from 157 s (0 of 40 play-outs). Also: our Earthquake's damage was put on Melmetal as it came in (cost nothing).",
+  "fixed": "better_soon off from 2026-12-02 (the owner: the engine decides)"
+ },
+ "20261202-000522": {
+  "result": "loss",
+  "went_wrong": "Clodsire, leading against Nidorina, took two Digs unshielded (the engine's call; it put Dig at 63% likely) and lost the lead; lost with both shields in hand. The waiting rule also held Earth Power at 123 s."
+ },
+ "20261202-001518": {
+  "result": "loss",
+  "went_wrong": "Clodsire, leading against Mandibuzz, took two Shadow Balls unshielded (the engine's call); at 129 s Mandibuzz's Aerial Ace beat our switch to Clefable by a split second and Rillaboom fainted."
+ },
+ "20261202-002207": {
+  "result": "loss",
+  "went_wrong": "The team: one Talonflame shielded both of Clodsire's Stone Edges and beat Clefable and Rillaboom, which cannot hurt it (under 20% won from 35 s). Clefable's Mystical Fire was held by timing rules until it fainted, and a Drum Beating was tapped on a count of 35 when the buttons read 31; neither changed the result."
+ },
+ "20261202-002536": {
+  "result": "loss",
+  "went_wrong": "Both shields went on Rillaboom in the first 25 s; a false second shield prompt 1.4 s after Altaria's Flamethrower held a paid Drum Beating 4 s while Rillaboom lost 32 HP.",
+  "fixed": "47b918f7: a prompt within 3 s of their move's name is that move's"
+ },
+ "20261202-003848": {
+  "result": "loss",
+  "went_wrong": "Four charged moves taken unshielded early (Rillaboom, then Clodsire), both shields spent on Clefable at the end; the engine rated the position about 70% to 144 s and lost. A Drum Beating tapped on a count of 33 with the button reading 15 (not taken)."
+ },
+ "20261128-105912": {
+  "result": "loss",
+  "result_from": "the owner called stop 13 s in; the player and the set runner were stopped during the battle (docs/status.md on ultra-league, 2026-11-28), so it was left to the game",
+  "went_wrong": "stopped by the owner",
+  "fixed": "",
+  "from": "docs/status.md (2026-11-28)"
+ },
+ "20261201-092617": {
+  "result": "loss",
+  "result_from": "a network error at 203 s closed the game; the game counted it as a battle not won (docs/status.md on ultra-league, 2026-12-01)",
+  "went_wrong": "network error (the game's, not the bot's)",
+  "fixed": "",
+  "from": "docs/status.md (2026-12-01)"
  }
 }
