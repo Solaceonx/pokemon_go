@@ -13,6 +13,21 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## Fast taps back sooner after their move; Melmetal has Superpower (2026-12-01)
+
+170913 (win; Raboot, Regirock, Girafarig): 8.3 s of the fight on screen without a tap, in spells at 115.0 to 116.9 and 146.8 to 149.0.
+After a countdown (theirs, with no shield of ours left to prompt for) the taps waited 3 s from the countdown's last frame
+(`block_attack_controls`' minimum); Regirock's move had no close-up and the whole fight was back 0.7 s after it. Now
+`fight_seen_again` also lets the fight back in on the whole fight (header, both bars, a button) six frames running from 0.6 s
+after the countdown's last frame, or on three frames once a close-up (header, bars and buttons all gone) has been seen. Replayed:
+170913 back at 115.2 s (was 117.4) and six resumes 0.8 to 2.2 s sooner, fast taps 279 to 357, the energy count against the
+buttons as before (3 over and 3 under by more than 10, live 3 and 4); no countdown, prompt or close-up within 2 s after any early
+resume in 170913, 164142, 112029 and 110530 (the last two had none). Tests in tests/test_fight_seen_again.py.
+
+The frames showed Melmetal's buttons as SUPERPOWER and DOUBLE IRON BASH, and the game said "Melmetal used Superpower" in 164142:
+it was entered as Dynamic Punch (both fighting, so the training minigames' fists did not tell them apart). `data/team_fourth.json`
+fixed; both ranked battles so far were played with Dynamic Punch's numbers for it.
+
 ## The fourth account's first ranked battle, and engine_view fixed (2026-12-01)
 
 164142 (loss; Victini, Indeedee, Alolan Golem): Clefable threw Mystical Fire three times at Alolan Golem and Victini, where

@@ -3323,6 +3323,8 @@ class Player:
                 self.queued_controls_at = self.queued_retry_at = None
         # The old buttons may still flash briefly before the incoming attack zoom starts.
         self.attack_controls_not_before = t + minimum
+        self.gone_after_block = False  # the fight seen gone since (fight_seen_again), on a later frame than this one
+        self.last_block_t, self.whole_again = t, 0
 
     def attack_controls_returned(self, t: float, look, rgb) -> bool:
         if t >= self.attack_controls_not_before and self.charge_buttons_present(look, rgb):
@@ -3348,13 +3350,30 @@ class Player:
         wait for the buttons, and the turn clock for their_move_until: a fast tap into an animation does nothing."""
         buttons = bool(look.buttons) and any(look.buttons[k]["present"] for k in ("left", "right"))
         seen = look.header and (len(look.bars) == 2 or buttons)
-        self.seen_again = getattr(self, "seen_again", 0) + 1 if seen and t >= self.attack_controls_not_before else 0
+        if not look.header and not look.bars and not buttons:
+            # The move's close-up under way: header, bars and buttons all gone. Once it has been, the fight back on
+            # three frames running is the fight, not the old buttons before the close-up: no need to wait out the
+            # minimum (2026-12-01, 170913: Regirock's move with no shield to prompt for was over in 1.5 s, the fight
+            # back at 115.0 s, and the taps waited for the 3 s from the countdown's last frame, to 117.4 s, twice).
+            self.gone_after_block = True
+        ready = t >= self.attack_controls_not_before or getattr(self, "gone_after_block", False)
+        self.seen_again = getattr(self, "seen_again", 0) + 1 if seen and ready else 0
+        # Or the whole fight, header, both bars and a button, six frames running from 0.6 s after the countdown's
+        # last frame: in 170913 their move, with no shield of ours to prompt for, had no close-up at all, and the
+        # whole fight was on every frame from 115.0 s while the taps waited to 117.4 s (at 147 s with one button
+        # drawn, the other empty).
+        whole = look.header and len(look.bars) == 2 and buttons
+        early = whole and t - getattr(self, "last_block_t", t) >= 0.6
+        self.whole_again = getattr(self, "whole_again", 0) + 1 if early else 0
+        if self.whole_again >= 6:
+            self.seen_again = 3
         if self.seen_again < 3:
             return False
-        self.seen_again = 0
+        early = self.whole_again >= 6 and t < self.attack_controls_not_before
+        self.seen_again = self.whole_again = 0
         self.attack_controls_blocked_at = None
         self.controls_resumed_at = t
-        self.log("attack_controls_back", t, by="fight")
+        self.log("attack_controls_back", t, by="whole fight" if early else "fight")
         return True
 
     def queue_throw(self, k, move, tapped, target, *, retap: bool) -> None:

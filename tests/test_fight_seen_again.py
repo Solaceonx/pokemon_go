@@ -42,5 +42,39 @@ class FightSeenAgain(unittest.TestCase):
         self.assertFalse(self.seen(10))
 
 
+class TheirMoveOverEarly(unittest.TestCase):
+    """20261201-170913: Regirock's move, with no shield of ours to prompt for, had no close-up; the whole fight was back
+    0.7 s after the countdown's last frame and the taps waited out the 3 s minimum. Now the whole fight (header, both
+    bars, a button) six frames running from 0.6 s after the countdown, or the fight back after a close-up, will do."""
+
+    def setUp(self):
+        self.p = player()
+        self.p.attack_controls_blocked_at, self.p.queued = None, None
+        self.p.block_attack_controls(100.0)  # the countdown's last frame: the minimum runs to 103.0
+
+    def frames(self, n, t, **kw):
+        return [self.p.fight_seen_again(t + 0.03 * i, look(**kw)) for i in range(n)]
+
+    def test_the_whole_fight_six_frames_running(self):
+        out = self.frames(6, 100.7, buttons=("left",))
+        self.assertEqual(out, [False] * 5 + [True])
+        self.assertIsNone(self.p.attack_controls_blocked_at)
+
+    def test_not_within_0_6_s_of_the_countdown(self):
+        self.assertFalse(any(self.frames(12, 100.1, buttons=("left", "right"))))
+
+    def test_not_without_a_button(self):
+        self.assertFalse(any(self.frames(12, 100.7)))
+
+    def test_after_a_close_up_three_frames(self):
+        self.frames(2, 100.3, header=False, bars=0)
+        self.assertEqual(self.frames(3, 100.5), [False, False, True])
+
+    def test_a_new_countdown_frame_starts_it_again(self):
+        self.frames(5, 100.7, buttons=("left",))
+        self.p.block_attack_controls(100.9)
+        self.assertFalse(any(self.frames(6, 101.0, buttons=("left",))))
+
+
 if __name__ == "__main__":
     unittest.main()
