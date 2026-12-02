@@ -13,6 +13,14 @@ two, one" to 125.4 s, when Trailblaze came first; in the logs since 11-27 their 
 was worked out afresh on each look, so one no look landed in gave the next. Now one window a throw (its turns + 0.2 s), and no
 wait for 0.6 s after `throw_before_fainting` or `throw_before_theirs`. Dry run: thrown at 123.5 s. Also 083157 (win): no idle time.
 
+## Moonblast's own pattern: worse, switched off (2026-12-01)
+
+Moonblast on the fairy pattern (Play Rough's): 7 of 14 Excellent tonight, ranked and training. A pattern learnt on those 14
+(`scripts/live/icon_map.py`, `learn_type_pattern.py`) passed over 81% of the held-out half's icons against 73% for the fairy one,
+offline; in two training battles throwing Moonblast only (190352, 190539) it got 3 of 10 Excellent. Off again: kept as
+`data/minigame/android/moonblast.json` with `over_type` false (a move's own pattern marked over_type now goes before its type's;
+`play_android.choreography`, tests/test_choreography_order.py). The offline score misled again, as for the ovals.
+
 ## Open: a minigame with no Get Ready! goes unswiped; Moonblast's stroke (2026-12-01)
 
 182126 (win): Double Iron Bash tapped at 177.6 s, the game took it at 178.7 (buttons gone; Clodsire's fast move first), a long

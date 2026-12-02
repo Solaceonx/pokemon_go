@@ -15,8 +15,9 @@ def icons(name):
 
 
 class ChoreographyOrder(unittest.TestCase):
-    def test_moonblast_gets_its_own(self):
-        self.assertEqual(pa.choreography("MOONBLAST", "fairy"), icons("moonblast.json"))
+    def test_moonblast_marked_off_keeps_the_types(self):
+        # its own was tried and did worse in training (3 of 10 Excellent): over_type false
+        self.assertEqual(pa.choreography("MOONBLAST", "fairy"), icons("type_fairy.json"))
 
     def test_play_rough_keeps_the_types(self):
         self.assertEqual(pa.choreography("PLAY_ROUGH", "fairy"), icons("type_fairy.json"))
