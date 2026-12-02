@@ -18,6 +18,29 @@ Talonflame shielded both Stone Edges and beat all three (under 20% won from 35 s
 charge_timing_wait, better_soon and throw_waits until it fainted, the position already lost); a Drum Beating tapped on a
 count of 35 when the buttons read 31 (not taken).
 
+## Why we lose to people: the engine's model of them (2026-12-02, all 381 league battles to 01:10)
+
+The owner asked for a real account of the losses, to improve the engine. Measured on the records on `main` (games/live,
+reviews from scripts/live/battle_review.py, odds from scripts/live/odds.py); scripts in .session_scratch/2026-12-02_why.
+- **The judge and the odds are too sure.** At the review's win chance 90-99% for the move we chose (1019 decisions) we won
+  83% of those battles; 70-79%, 63%; 20-59%, 44-53%; 0-9% (571), 22%. Pre-battle odds (two equal bots): 80-99% -> won 72%
+  (141 battles), 60-79% -> 57%, 0-19% -> 39%. Against people the line-up decides less than half of what the bots' battles
+  say; play decides more. In 59 of 148 losses one of our decisions had been rated 90% or more.
+- **Accuracy says little.** Their accuracy more than 5 above ours: we won 47% (96 battles); within 5: 67%; ours more than
+  5 above: 63%. It is agreement with our bot on the decisions we see (theirs: median 6 a battle; 71-75% of decisions on
+  both sides agree exactly). Their accuracy 86.3 on average, ours 87.2; 100 in 24% of their battles, 13% of ours. The
+  battle page now pulls each battle's figure toward the side's average by 8 decisions (d4cba3cb on main).
+- **People shield more than our bot.** Our throws with their 2 shields up: 43% shielded (769); with 1 up: 44% (658). Ours
+  (the bot): 28% (961) and 41% (512). First prompt of a battle: we shielded in 27 of 253; those battles won 21 v 20.3
+  expected from the line-ups (+3 points a battle), the 226 others 128 v 147.5 (-9 a battle); too few shielded to be sure.
+- **Their moves are often not the ones we assume.** 179 of 837 charged moves they threw (21%) were not among the two the
+  tracker gave them at the last view (e.g. 000522: Nidorina's Dig, PvPoke's set being Poison Fang / Thunderbolt).
+- **In the biggest fall of each loss** (the engine's evaluation between logged views, 122 losses): our throw 34%, our
+  faint 20%, our switch 17%, shielding their move 13%, taking it unshielded 11%, a tap not taken 7%.
+What to build (the engine's, the owner: "that should be something the engine decides"): imagined opponents fitted to the
+people we meet (task 42, refit on these 381 battles: their shield rate, their moves by usage), the engine's look-ahead
+drawing their moves by usage rather than PvPoke's top two, and a judge for shields measured on live outcomes, not bots.
+
 ## Waiting for a better move while theirs is paid for: rule off (2026-12-02)
 
 Decided: the owner, "that should be something the engine decides": `better_soon` is off (BETTER_SOON, on with
