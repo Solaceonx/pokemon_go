@@ -564,6 +564,10 @@ fresh seed (2,000 / 2,000 / 1,000), and the code is in a pull request. The owner
 
 ## 42. Opponents fitted to people — for Marco after task 41 (Marco's idea A)
 
+**2026-12-03, Claude (the owner's request): the "Fit" step for our own player** — the rulebook's settings fitted to the
+owner's decisions in their 35 website games (exam positions left out, 6 games held back), branch `task42-fit`,
+`scripts/fit_rules_people.py`. The opponents' half (fitting the imagined opponent to the people met live) stays open.
+
 **Why.** The engine plans against a copy of itself, so its gain falls as opponents get less like it (+17 against the
 trained bot, −2 against PvPoke's AI, and the owner is about as far from it as PvPoke's AI; `docs/benchmarking.md`). Task 35's
 mix of hand-varied styles helps against bots but not on the exam. Fitting the styles to people is the direct fix.
