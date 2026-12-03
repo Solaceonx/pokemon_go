@@ -7560,3 +7560,23 @@ Fire went first three times in 234705: higher Attack; **this account's IVs are s
 - 233741: Moonblast rated Great against Guzzlord: the last two bubbles came up at the bottom edge, below the path; 9 of
   10 swiped Moonblasts Excellent today (about half on 12-01). Reaching lower is for training first.
 - 232926, 178-185 s: a lag in the game: Vigoroth's attacks animated, 84 taps, but neither side's energy or health moved.
+
+## The fourth account, 2026-12-03 01:08 to 03:46: 13-17, with the fixes (30 battles)
+
+The last set of the previous game day (01:08 to 01:29, 1-4) and the next day's 25 (01:52 to 03:46, **12-13**: sets 1-4,
+4-1, 1-4, 4-1, 2-3). Changes, in order (all on `ultra-league`, each with tests and dry runs on the night's recordings):
+- 6d016563 (12-02 23:59): no switch tap or retap while both buttons are gone or their new name is unread; a switch is
+  dropped when their Pokémon changes (232926). Live: holds of 0.65 s (controls just back, 010836) and 3.3 s (a shield
+  animation, 012217, correct).
+- 74a956ca (01:52): **any type's minigame found by its icons** from 2.5 s after a paid or taken tap (Moonblast 223624,
+  Double Iron Bash 011443 and Rock Slide 012615 had gone unswiped); and the rescue switch off with `POGO_SAVE_LOW=0`.
+- **The owner, for this account only: no rescue switch and no sacrifice habit in the engine's own rules (`sac=0` in
+  POGO_ENGINE)** — "keep the sac off for bryan anyway" (in simulation the habit is worth about a point; see the task42-fit
+  branch's status).
+- 8b787090 (03:04): set_end scrolls the reward row back when the set is played and no COLLECT shows (the 1-win tile hidden
+  off its left edge stopped it a fifth time).
+Mechanics over the 25 after 74a956ca: no idle time with the fight on screen in any battle, 168 of 172 swiped minigames
+Excellent (2 Great, 1 Nice, 1 unread), no minigame unswiped, taps not taken 0.4 a battle (about 1 s of fast taps each).
+Not changed: the engine's strategy (the owner-fitted rulebook settings all cost strength in simulation; the exact-value
+evaluation orders late positions about as today's does). Losses were strategy: e.g. 011819 (held energy for Superpower
+with their Dynamic Punch ready and no shields), 012217 (left Whiscash on 8 HP; sent an 11% Vigoroth into their sac swap).
