@@ -199,6 +199,14 @@ class SetEnd:
                 pass
             elif "TAPTOCONTINUE" in flat or "RANK" in flat:
                 self.tap(0.5, 0.75, "continue past the rank", words)
+            elif "GOBATTLELEAGUE" in flat and "5/5BATTLESPLAYED" in flat and "COLLECT" not in exact:
+                # The set is played and the reward row is scrolled so the tiles to collect are off its left edge
+                # (2026-12-03 and four times before: the 1-win tile hidden, this stopped on "a screen I do not
+                # know"): scroll the row right, twice at most; with still nothing to collect, it is done
+                self.row_scrolls = getattr(self, "row_scrolls", 0) + 1
+                if self.row_scrolls > 2:
+                    return f"the set is played and nothing is left to collect (collected {self.collected}, caught {self.caught})"
+                self.swipe(0.28, 0.73, 0.83, 0.73, 400, "the reward row right, to its first tiles")
             elif "TRAINING" in flat and "BLANCHE" in flat and "GOBATTLELEAGUE" not in flat:
                 self.swipe(0.5, 0.29, 0.5, 0.79, 600, "up to the league card")
             else:
