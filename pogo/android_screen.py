@@ -664,6 +664,23 @@ def form_by_types(gd, sid: str, types: list) -> str:
     return min(fits, key=lambda x: (x not in ranked, same.index(x)))
 
 
+def foe_name_crop(a: np.ndarray) -> np.ndarray:
+    """Their Pokémon's name in their header (FOE_NAME), as the name reader reads it."""
+    sx, sy = _scale(a)
+    x0, y0, x1, y1 = FOE_NAME
+    return a[int(y0 * sy):int(y1 * sy), int(x0 * sx):int(x1 * sx)]
+
+
+def foe_name_sig(a: np.ndarray) -> np.ndarray:
+    """A coarse copy of the name in their header: the name reader reads again when it moves by 6 or more on average,
+    and the player compares it to tell at once that their Pokémon is the same one (no change) or may not be."""
+    return foe_name_crop(a)[::3, ::3].astype(int)
+
+
+def same_name_sig(a, b) -> bool:
+    return a is not None and b is not None and a.shape == b.shape and float(np.abs(a - b).mean()) < 6
+
+
 class NameReader:
     """Reads their Pokémon's name in a background thread when that part of the header changes."""
 
@@ -701,6 +718,7 @@ class NameReader:
         self._resolved_by = {}  # a name's usual form -> how many icons told its form
         self.species = None  # the last name read, as a species id
         self.read_at = None  # time of the frame it was read from
+        self.read_sig = None  # foe_name_sig of that frame: the name on screen is still the one read while it matches
         self.confirmed_headers = set()  # two independent exact header readings
         self._header_candidate = (None, None, 0)
         self.labels, self.labels_at = [], None  # the last button labels read
@@ -710,10 +728,8 @@ class NameReader:
         self._lock = threading.Lock()
 
     def offer(self, a: np.ndarray, t: float) -> None:
-        sx, sy = _scale(a)
-        x0, y0, x1, y1 = FOE_NAME
-        crop = a[int(y0 * sy):int(y1 * sy), int(x0 * sx):int(x1 * sx)]
-        sig = crop[::3, ::3].astype(int)
+        crop = foe_name_crop(a)
+        sig = foe_name_sig(a)
         with self._lock:
             if self._busy or (self._sig is not None and np.abs(sig - self._sig).mean() < 6
                               and t - getattr(self, "_name_attempt_at", -float("inf")) < 1.0):
@@ -721,9 +737,14 @@ class NameReader:
             self._busy, self._sig = True, sig
             self._name_attempt_at = t
         types = header_types(a, "theirs")
-        threading.Thread(target=self._read, args=(crop.copy(), t, types), daemon=True).start()
+        threading.Thread(target=self._read, args=(crop.copy(), t, types, sig), daemon=True).start()
 
-    def _read(self, crop: np.ndarray, t: float, types: list | None = None) -> None:
+    def known(self, a: np.ndarray) -> bool:
+        """Whether their name on this frame is the one last read (the reading is of what shows): False from a swap
+        or a faint until the reader has read the new name, and while an animation covers the header."""
+        return same_name_sig(foe_name_sig(a), self.read_sig)
+
+    def _read(self, crop: np.ndarray, t: float, types: list | None = None, sig: np.ndarray | None = None) -> None:
         try:
             res, _ = self.ocr(crop)
             words = [r[1] for r in (res or []) if not re.match(r"^\W*CP", r[1], re.I)]
@@ -752,7 +773,7 @@ class NameReader:
                     self._header_candidate = (sid, at, count)
                     if count >= 2:
                         self.confirmed_headers.add(sid)
-                    self.species, self.read_at = sid, t
+                    self.species, self.read_at, self.read_sig = sid, t, sig
         finally:
             with self._lock:
                 self._busy = False

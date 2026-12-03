@@ -1742,6 +1742,18 @@ class Player:
         slot, tapped, before, since, looked = self.switching
         if time.time() < getattr(self, "switch_pause_until", 0.0):
             return  # a charged move is playing out: no fight time, no re-taps, no verdict (SWITCH_PAUSE_S)
+        foe0, foe = getattr(self, "switch_foe", None), getattr(self.names, "species", None)
+        if foe0 and foe and foe.split("_")[0] != foe0.split("_")[0]:
+            # Their Pokémon changed before ours went: the switch was chosen against the one that left, and the engine
+            # chooses afresh (2026-12-02, 232926: Corviknight fainted at 150.7 s; the switch to Clefable, tapped at
+            # 158 s in their 14 s choice of the next, went in as Clodsire came: Clefable into Clodsire)
+            self.log("switch_dropped", t, to=self.team[slot].name, was=foe0, now=foe)
+            self.switching = None
+            return
+        if rgb is not None and all(screen.button_rim(rgb, s) < 10 for s in (0, 1)):
+            # Both buttons gone with the header and our bar up: their choice of the next after a faint (232926: 13
+            # taps in 5 s, none taken), or ours. The game takes no switch: no re-tap, no fight time, no verdict
+            return
         looked += 1
         tapped_t = tapped - (self.t0 or tapped)  # the tap in battle time, as the label readings are timed
         last_tap_t = self.switch_last_tap - (self.t0 or self.switch_last_tap)
@@ -2658,6 +2670,13 @@ class Player:
             order = [j for j in range(len(self.team)) if j != self.active and self.tracker.me.team[j].hp > 0]
             if slot not in order:
                 self.switch_wanted = None
+            if slot in order and rgb is not None and not self.switch_tap_safe(rgb):
+                # The buttons gone, or their name not yet read since it changed: the game would ignore the tap, or the
+                # one it was chosen against may be gone; chosen again once the fight is back (2026-12-02, 232926)
+                if t - getattr(self, "_switch_held_t", -9.0) > 1.0:
+                    self._switch_held_t = t
+                    self.log("switch_held", t, to=self.team[slot].name)
+                self.decision, self.switch_wanted, slot = FAST, None, None
             if slot in order and rgb is not None and self.switch_checked(t, view, slot):
                 before = screen.bench_strip(rgb)
                 self.clear_of_fast_taps()
@@ -2666,6 +2685,7 @@ class Player:
                     self.open_with = None
                 self.switch_wanted = None
                 self.switching = (slot, time.time(), before, None, 0)  # self.active changes once it is seen
+                self.switch_foe = self.names.species  # the one it was chosen against (check_switch)
                 self.switch_tapped_to = slot
                 self.tracker.my_switch_tapped(t)
                 self.switch_point, self.switch_last_tap = BENCH[order.index(slot)], time.time()
@@ -3412,6 +3432,19 @@ class Player:
         self.controls_resumed_at = t
         self.log("attack_controls_back", t, by="whole fight" if early else "fight")
         return True
+
+    def switch_tap_safe(self, rgb) -> bool:
+        """A switch is tapped only with the buttons up and their name on screen the one last read."""
+        if all(screen.button_rim(rgb, s) < 10 for s in (0, 1)):
+            return False
+        known = getattr(self.names, "known", None)
+        if known is None or getattr(self.names, "read_sig", None) is None or known(rgb):
+            self._name_unknown_since = None
+            return True
+        # not read yet: held 1.5 s at most (a name the reader cannot read would hold every switch)
+        if getattr(self, "_name_unknown_since", None) is None:
+            self._name_unknown_since = time.time()
+        return time.time() - self._name_unknown_since > 1.5
 
     def queue_throw(self, k, move, tapped, target, *, retap: bool) -> None:
         self.queued = (k, move, tapped, time.time() + 40, self.now())
