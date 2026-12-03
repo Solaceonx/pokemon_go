@@ -178,6 +178,53 @@ when first needed). At the season's end stop when ahead, to keep the rating.
 **Done when:** ongoing. `status.md` gets a line per day: rating before and after, record, mechanics errors by kind (goal:
 none in 25 battles), and each loss's deciding call, which goes to tasks 50 to 52.
 
+## 55. Learn from top players' streams (behavior cloning) — open, for Marco (the owner, 2026-12-03)
+
+**Why.** Every layer of the bot learned only against copies of itself (the rulebook, the crowd of varied rulebooks, the
+trained bot inside the engine's look-ahead), so it plays as if people play like it. They do not. From the 642 live
+battles' records (2026-12-03): people swap right after their own charged move **30% ± 2** of the time when they have one
+to swap to; after shielding one of our throws they shield the next **37% ± 5**, after taking one **21% ± 2**; they keep a
+near-dead Pokémon to soak our charged move, timed by our energy (the owner: Double Iron Bash is four Thunder Shocks a
+move, "they just had to count to 4"). On the owner's exam the plain rulebook agrees with the owner most (67%) and the
+engine least (36%). Game AIs that reached the top elsewhere (the owner's Clash Royale summary) start from imitation of
+many human games, then improve by self-play; our self-play from scratch (tasks 37, 38) stalled.
+
+**Data.** Twitch VODs of **Doonebug97, ItsAXN, HomeSliceHenry, Reis2Occasion** (the owner's choice). **Ask the owner
+before every download, and ask each streamer** (their footage; personal research use). Twitch keeps VODs only 14 to 60
+days: take them while they are up, or use their YouTube uploads. Storage, at about 10 battles an hour of VOD and 23
+decisions a battle (task 46's creator exam: 657 from 29 records):
+
+| Goal | Battles | Decisions | VOD hours | 1080p60 (~2.7 GB/h) | 720p60 (~1.6 GB/h) |
+|---|---|---|---|---|---|
+| Pilot: one VOD each | ~120 | ~2,800 | ~12 | ~32 GB | ~19 GB |
+| Useful | ~500 | ~11,500 | ~50 | ~135 GB | ~80 GB |
+| Large | ~2,000 | ~46,000 | ~200 | ~540 GB | ~320 GB |
+
+Process and delete: one VOD on disk at a time (5 to 10 GB); keep the records (~100 KB a battle) and, to re-run a better
+reader later, only the phone area at 720p 15 fps (~0.25 GB an hour). No video in git.
+
+**Extract.** `docs/full_vod_extraction.md` ("Extract all battles.cmd" on the PC takes a Twitch VOD or YouTube link) and
+task 46's creator pipeline (84 creator videos, 29 passing every check, 657 decisions; `scripts/lab/creator_*.py`). The
+main work is the reader on stream layouts (webcam and overlays over the phone, other phones' shapes): a layout per
+streamer (the phone's crop), checked on the pilot. **Pilot done when:** per streamer, the share of battles passing every
+check (aim 70% or more), decisions per battle, and GB used, in `status.md`.
+
+**Learn.** Per decision kind (throw: fast, first or second charged move; shield; swap: stay or which; replace), a small
+numpy model over the options (as `pogo/people_shield.py` and `scripts/people_model.py`), inputs: `describe()`'s numbers
+and `known_foes`, plus this battle's history of the opponent (their shields so far, their swaps after their own charged
+moves, a near-dead Pokémon kept back, energy banked on a swap-in). Split by stream session; test on a held-out fifth
+and leaving one streamer out. Baselines on the owner's games: rulebook 60%, trained bot 62%, engine 54% top choice right.
+
+**Use, in this order, each judged before the next:** (1) as the opponent the engine imagines (a "strong people" style;
+a separate fit on our live battles' opponents, task 42, gives "people at our rank"); (2) as our own starting player in
+place of the rulebook, then improved by per-decision play-outs and the exact solver (`scripts/solve_measure.py`,
+branch `task42-fit`). **Judge** on held-out streamers' decisions, the owner's and KingMagikarp's exams, no loss of more
+than 2 points in simulation against today's engine, and then live on the account the owner chooses. **Never** judge by
+battles against the cloned player itself (how `matching` looked good and ranked last).
+
+**Done when:** the pilot report; then 500+ battles and a model that beats the rulebook's agreement by 5 points or more
+on held-out streamers, with its simulation and exam results in `status.md`.
+
 ## 54. A play-out check before every switch: does it win fresh battles? — open, for Marco's PC (the owner, 2026-12-01)
 
 **Why.** The owner: "i feel like the engine is still so stupid sometimes". Of our 417 voluntary switches in the ranked battles
