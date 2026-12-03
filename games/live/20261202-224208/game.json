@@ -1,0 +1,684 @@
+{
+ "schema": "game-record-v1",
+ "variant": "live-log",
+ "variant_version": 2,
+ "game": "live-20261202-224208",
+ "source": {
+  "kind": "live_bot",
+  "mode": "league",
+  "device": "android phone",
+  "account": "fourth",
+  "team": "fourth/great",
+  "league": "Great League: Mega",
+  "season": null,
+  "context_from": null,
+  "log": "games/live/20261202-224208/log.jsonl",
+  "recording": "battle-20261202-224208.h264 / .mp4 with .times (not in git)",
+  "epoch": 1796280142.104,
+  "started_utc": "2026-12-03T06:42:22+00:00",
+  "started_from": "epoch",
+  "bot": {
+   "commit": "5a6be2386c0c9f0580b0e8fee33f4b7c24b44db2",
+   "dirty": false,
+   "version_error": null
+  }
+ },
+ "standing": {
+  "before": null,
+  "after": null
+ },
+ "result": {
+  "value": "loss",
+  "from": "result screen"
+ },
+ "seconds": 117.073,
+ "teams": {
+  "mine": [
+   {
+    "species": "clefable",
+    "name": "Clefable",
+    "known_from": "team_sheet",
+    "cp": 1498,
+    "fast_move": {
+     "id": "FAIRY_WIND",
+     "name": "Fairy Wind",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "MOONBLAST",
+      "name": "Moonblast",
+      "energy": 50,
+      "known_from": "team_sheet",
+      "times_used": 0
+     },
+     {
+      "id": "MYSTICAL_FIRE",
+      "name": "Mystical Fire",
+      "energy": 45,
+      "known_from": "team_sheet",
+      "times_used": 1
+     }
+    ],
+    "fainted": true,
+    "level": 23.5,
+    "ivs": [
+     0,
+     14,
+     13
+    ],
+    "cp_on_screen": 1498
+   },
+   {
+    "species": "vigoroth",
+    "name": "Vigoroth",
+    "known_from": "team_sheet",
+    "cp": 1499,
+    "fast_move": {
+     "id": "SCRATCH",
+     "name": "Scratch",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "ROCK_SLIDE",
+      "name": "Rock Slide",
+      "energy": 45,
+      "known_from": "team_sheet",
+      "times_used": 0
+     },
+     {
+      "id": "BRICK_BREAK",
+      "name": "Brick Break",
+      "energy": 40,
+      "known_from": "team_sheet",
+      "times_used": 1
+     }
+    ],
+    "fainted": true,
+    "level": 29.5,
+    "ivs": [
+     0,
+     13,
+     13
+    ],
+    "cp_on_screen": 1499
+   },
+   {
+    "species": "melmetal",
+    "name": "Melmetal",
+    "known_from": "team_sheet",
+    "cp": 1499,
+    "fast_move": {
+     "id": "THUNDER_SHOCK",
+     "name": "Thunder Shock",
+     "known_from": "team_sheet"
+    },
+    "charged_moves": [
+     {
+      "id": "SUPER_POWER",
+      "name": "Superpower",
+      "energy": 40,
+      "known_from": "team_sheet",
+      "times_used": 0
+     },
+     {
+      "id": "DOUBLE_IRON_BASH",
+      "name": "Double Iron Bash",
+      "energy": 35,
+      "known_from": "team_sheet",
+      "times_used": 1
+     }
+    ],
+    "fainted": false,
+    "level": 15.5,
+    "ivs": [
+     1,
+     15,
+     14
+    ],
+    "cp_on_screen": 1499
+   }
+  ],
+  "theirs": [
+   {
+    "species": "morpeko_full_belly",
+    "name": "Morpeko (Full Belly)",
+    "known_from": "seen",
+    "charged_moves": [
+     {
+      "id": "AURA_WHEEL_ELECTRIC",
+      "name": "Aura Wheel",
+      "energy": 45,
+      "known_from": "seen",
+      "times_used": 2
+     }
+    ],
+    "fast_move": {
+     "id": "THUNDER_SHOCK",
+     "name": "Thunder Shock",
+     "known_from": "inferred"
+    },
+    "fainted": false
+   },
+   {
+    "species": "skeledirge",
+    "name": "Skeledirge",
+    "known_from": "seen",
+    "charged_moves": [
+     {
+      "id": "TORCH_SONG",
+      "name": "Torch Song",
+      "energy": 45,
+      "known_from": "seen",
+      "times_used": 3
+     }
+    ],
+    "fast_move": {
+     "id": "HEX",
+     "name": "Hex",
+     "known_from": "inferred"
+    },
+    "fainted": false
+   }
+  ]
+ },
+ "summary": {
+  "charged": {
+   "mine": 3,
+   "theirs": 5
+  },
+  "we_shielded": 2,
+  "shield_prompts": 3,
+  "fast_taps": 185,
+  "looks": 67
+ },
+ "bot": {
+  "decision_dropped": 1,
+  "throw_beaten": 2,
+  "fainted_unprompted": 1
+ },
+ "notes": {
+  "result": "loss",
+  "went_wrong": "Morpeko / Skeledirge: Skeledirge's Torch Song beat all three; Vigoroth's Scratch and Brick Break barely touch a Ghost."
+ },
+ "actions": [
+  {
+   "kind": "start",
+   "t": 0.0,
+   "mine": "clefable",
+   "theirs": "morpeko_full_belly"
+  },
+  {
+   "kind": "switch",
+   "t": 5.835,
+   "side": "theirs",
+   "from": "morpeko_full_belly",
+   "to": "skeledirge",
+   "known_from": "seen",
+   "state": {
+    "look_t": 5.835,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.889,
+     "shields": 2,
+     "left": 3,
+     "energy": 35,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "skeledirge",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "INCINERATE"
+    }
+   }
+  },
+  {
+   "kind": "switch",
+   "side": "mine",
+   "t": 6.465,
+   "from": "clefable",
+   "to": "vigoroth",
+   "seconds_after_tap": 0.39,
+   "state": {
+    "look_t": 6.373,
+    "mine": {
+     "active": "clefable",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": 43,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "skeledirge",
+     "hp_share": null,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "INCINERATE"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 15.5,
+   "pokemon": "skeledirge",
+   "move": "Torch Song",
+   "move_id": "TORCH_SONG",
+   "move_known_from": "seen",
+   "shielded": true,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    100,
+    100
+   ],
+   "state": {
+    "look_t": 12.785,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.66,
+     "shields": 2,
+     "left": 3,
+     "energy": 43,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "skeledirge",
+     "hp_share": 0.889,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      60,
+      60
+     ],
+     "fast_move": "INCINERATE"
+    }
+   },
+   "cost": 45
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 24.197,
+   "pokemon": "vigoroth",
+   "move": "Brick Break",
+   "move_id": "BRICK_BREAK",
+   "cost": 40,
+   "seen_by": "queued",
+   "seconds_after_tap": 10.84,
+   "state": {
+    "look_t": 23.661,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.646,
+     "shields": 1,
+     "left": 3,
+     "energy": 43,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "skeledirge",
+     "hp_share": 0.882,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      35,
+      35
+     ],
+     "fast_move": "INCINERATE"
+    }
+   },
+   "icons_chased": 67
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 39.901,
+   "pokemon": "skeledirge",
+   "move": "Torch Song",
+   "move_id": "TORCH_SONG",
+   "move_known_from": "seen",
+   "shielded": false,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    87,
+    100
+   ],
+   "state": {
+    "look_t": 37.077,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.505,
+     "shields": 1,
+     "left": 3,
+     "energy": 40,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "skeledirge",
+     "hp_share": 0.687,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      61,
+      61
+     ],
+     "fast_move": "HEX"
+    }
+   },
+   "cost": 45
+  },
+  {
+   "kind": "faint",
+   "side": "mine",
+   "t": 49.528,
+   "pokemon": "vigoroth",
+   "next": "clefable",
+   "state": {
+    "look_t": 37.077,
+    "mine": {
+     "active": "vigoroth",
+     "hp_share": 0.505,
+     "shields": 1,
+     "left": 3,
+     "energy": 40,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "skeledirge",
+     "hp_share": 0.687,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      61,
+      61
+     ],
+     "fast_move": "HEX"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 52.455,
+   "pokemon": "clefable",
+   "move": "Mystical Fire",
+   "move_id": "MYSTICAL_FIRE",
+   "cost": 45,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 0.89,
+   "state": {
+    "look_t": 51.471,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.889,
+     "shields": 1,
+     "left": 2,
+     "energy": 47,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "skeledirge",
+     "hp_share": 0.646,
+     "shields": 2,
+     "left": 3,
+     "energy": [
+      29,
+      29
+     ],
+     "fast_move": "HEX"
+    }
+   },
+   "icons_chased": 85
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 66.452,
+   "pokemon": "skeledirge",
+   "move": "Torch Song",
+   "move_id": "TORCH_SONG",
+   "move_known_from": "seen",
+   "shielded": true,
+   "seen_by": "shield prompt",
+   "their_energy_believed": [
+    68,
+    81
+   ],
+   "state": {
+    "look_t": 64.727,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.606,
+     "shields": 1,
+     "left": 2,
+     "energy": 35,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "skeledirge",
+     "hp_share": 0.566,
+     "shields": 1,
+     "left": 3,
+     "energy": [
+      55,
+      55
+     ],
+     "fast_move": "HEX"
+    }
+   },
+   "cost": 45
+  },
+  {
+   "kind": "switch",
+   "t": 75.003,
+   "side": "theirs",
+   "from": "skeledirge",
+   "to": "morpeko_full_belly",
+   "known_from": "seen",
+   "state": {
+    "look_t": 75.003,
+    "mine": {
+     "active": "clefable",
+     "hp_share": 0.606,
+     "shields": 0,
+     "left": 2,
+     "energy": 35,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "morpeko_full_belly",
+     "hp_share": null,
+     "shields": 1,
+     "left": 3,
+     "energy": [
+      45,
+      45
+     ],
+     "fast_move": "THUNDER_SHOCK"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 82.995,
+   "pokemon": "morpeko_full_belly",
+   "move": "Aura Wheel",
+   "move_id": "AURA_WHEEL_ELECTRIC",
+   "cost": 45,
+   "move_known_from": "seen",
+   "shielded": false,
+   "seen_by": "words",
+   "state": {
+    "look_t": 75.656,
+    "mine": {
+     "active": "clefable",
+     "hp_share": null,
+     "shields": 0,
+     "left": 2,
+     "energy": 43,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "morpeko_full_belly",
+     "hp_share": null,
+     "shields": 1,
+     "left": 3,
+     "energy": [
+      45,
+      45
+     ],
+     "fast_move": "THUNDER_SHOCK"
+    }
+   }
+  },
+  {
+   "kind": "faint",
+   "side": "mine",
+   "t": 85.911,
+   "pokemon": "clefable",
+   "next": "clefable",
+   "state": {
+    "look_t": 85.911,
+    "mine": {
+     "active": "clefable",
+     "hp_share": null,
+     "shields": 0,
+     "left": 1,
+     "energy": 43,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "morpeko_full_belly",
+     "hp_share": null,
+     "shields": 1,
+     "left": 3,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "THUNDER_SHOCK"
+    }
+   }
+  },
+  {
+   "kind": "switch",
+   "side": "mine",
+   "t": 88.657,
+   "from": "clefable",
+   "to": "melmetal",
+   "seconds_after_tap": 13.43,
+   "state": {
+    "look_t": 87.541,
+    "mine": {
+     "active": "clefable",
+     "hp_share": null,
+     "shields": 0,
+     "left": 1,
+     "energy": 43,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "morpeko_full_belly",
+     "hp_share": null,
+     "shields": 1,
+     "left": 3,
+     "energy": [
+      0,
+      0
+     ],
+     "fast_move": "THUNDER_SHOCK"
+    }
+   }
+  },
+  {
+   "kind": "charged",
+   "side": "mine",
+   "t": 93.534,
+   "pokemon": "melmetal",
+   "move": "Double Iron Bash",
+   "move_id": "DOUBLE_IRON_BASH",
+   "cost": 35,
+   "seen_by": "Get Ready!",
+   "seconds_after_tap": 1.53,
+   "state": {
+    "look_t": 91.867,
+    "mine": {
+     "active": "melmetal",
+     "hp_share": 0.835,
+     "shields": 0,
+     "left": 1,
+     "energy": 25,
+     "energy_from": "buttons"
+    },
+    "theirs": {
+     "active": "morpeko_full_belly",
+     "hp_share": 0.593,
+     "shields": 1,
+     "left": 3,
+     "energy": [
+      45,
+      45
+     ],
+     "fast_move": "THUNDER_SHOCK"
+    }
+   },
+   "icons_chased": 73
+  },
+  {
+   "kind": "charged",
+   "side": "theirs",
+   "t": 109.674,
+   "pokemon": "morpeko_full_belly",
+   "move": "Aura Wheel",
+   "move_id": "AURA_WHEEL_ELECTRIC",
+   "cost": 45,
+   "move_known_from": "seen",
+   "shielded": false,
+   "seen_by": "words",
+   "state": {
+    "look_t": 103.313,
+    "mine": {
+     "active": "melmetal",
+     "hp_share": null,
+     "shields": 0,
+     "left": 1,
+     "energy": 9,
+     "energy_from": "count"
+    },
+    "theirs": {
+     "active": "morpeko_full_belly",
+     "hp_share": null,
+     "shields": 0,
+     "left": 3,
+     "energy": [
+      63,
+      63
+     ],
+     "fast_move": "THUNDER_SHOCK"
+    }
+   }
+  },
+  {
+   "kind": "end",
+   "t": 117.073,
+   "result": "loss",
+   "result_from": "result screen"
+  }
+ ],
+ "built_from": [
+  "games/live/20261202-224208/log.jsonl"
+ ]
+}

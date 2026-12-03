@@ -1,0 +1,39 @@
+live-20261202-232926 . league . LOSS . 199 s
+What went wrong: Clodsire / Corviknight: Corviknight fainted at 150.7 s unseen; the switch to Clefable, tapped in their 14 s choice of the next and retapped 21 times, went in as Clodsire came (Clefable into Clodsire). 178-185 s a lag in the game: neither side's moves counted.
+Fixed: 6d016563: no switch tap while the buttons are gone or their new name is unread; dropped when their Pokémon changes
+
+Mine
+  Clefable       Fairy Wind | Moonblast x1, Mystical Fire x1
+  Vigoroth       Scratch | Rock Slide x2, Brick Break x0  [fainted]
+  Melmetal       Thunder Shock | Superpower x1, Double Iron Bash x1  [fainted]
+Theirs
+  Clodsire       Poison Sting* | Sludge Bomb x3
+  Corviknight    Sand Attack* | Payback x2, Sky Attack x1
+
+Charged moves: ours 6, theirs 6; shield prompts 3, shielded 2; fast taps 401
+Player events: active_corrected 1, armed 4, armed_expired 2, armed_fired 2, fainted_unprompted 1, queued_dropped 1, switch_not_taken 1, their_charged_unprompted 3, throw_beaten 1, throw_before_theirs 1
+
+    0.0  start: Clefable v Clodsire
+    3.5  mine   switch Clefable -> Melmetal
+    5.1  theirs switch Clodsire -> Corviknight
+   10.7  ours   Melmetal Double Iron Bash (cost 35; energy 41 by buttons; theirs believed [28, 28]), swipe chased icons 55
+   23.8  ours   Melmetal Superpower (cost 40; energy 35 by buttons; theirs believed [60, 60]), swipe chased icons 67
+   37.1  theirs Corviknight Payback (not shielded; their energy believed [76, 84]; our health 65%)
+   48.8  mine   Melmetal fainted -> Vigoroth
+   57.7  theirs Corviknight Sky Attack (we shielded; their energy believed [76, 84]; our health 88%)
+   67.0  mine   switch Vigoroth -> Clefable
+   73.7  ours   Clefable Mystical Fire (cost 45; energy 45 by buttons; theirs believed [54, 54]), swipe chased icons 88
+   86.6  theirs switch Corviknight -> Clodsire
+   89.8  ours   Clefable Moonblast (cost 50; energy 43 by buttons; theirs believed [45, 45]), swipe chased icons 99
+  103.6  theirs Clodsire Sludge Bomb (we shielded; their energy believed [90, 99]; our health 60%)
+  113.1  mine   switch Clefable -> Vigoroth
+  115.7  ours   Vigoroth Rock Slide (cost 45; energy 40 by buttons; theirs believed [40, 40]), swipe chased icons 99
+  128.6  ours   Vigoroth Rock Slide (cost 45; energy 30 by buttons; theirs believed [76, 76]), swipe chased icons 98
+  138.8  theirs switch Clodsire -> Corviknight
+  147.6  theirs Corviknight Payback (not shielded; their energy believed [38, 48]; our health ?)
+  164.9  theirs switch Corviknight -> Clodsire
+  165.0  mine   switch Vigoroth -> Clefable
+  173.6  theirs Clodsire Sludge Bomb (not shielded; their energy believed [20, 35]; our health 58%)
+  177.3  mine   Vigoroth fainted -> Vigoroth
+  191.5  theirs Clodsire Sludge Bomb (not shielded; their energy believed [24, 39]; our health ?)
+  198.7  end: loss
