@@ -18,6 +18,8 @@ parser.add_argument("--site", action="store_true")
 args = parser.parse_args()
 positions = json.loads((ROOT / "data" / "exam" / f"{args.tag}.json").read_text())
 page = (Path(__file__).parent / "template.html").read_text()
+# The template is exam-1's: its record tag and the browser keys its answers keep under follow the tag.
+page = page.replace('"exam-1', '"' + args.tag)
 page = page.replace("/*POSITIONS*/", json.dumps(positions, separators=(",", ":")).replace("</", "<\\/"))
 if args.site:  # the store's address is public: the game page already carries it
     url = re.search(r'STORE_URL = "(https://[^"]+)"', (ROOT / "scripts" / "pvpbot_site" / "play_controller.js").read_text()).group(1)

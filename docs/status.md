@@ -7709,3 +7709,32 @@ and swap calls carry almost no information about the person's. Results judged on
 the exact-value networks, sac off) are judged in the first world. Next, if the owner agrees: an imagined opponent
 fitted to these live decisions (shield and swap rates by situation, held-out battles to check that it predicts better
 than the base rate), then the engine with it, judged on how well it predicts and on the live record (tasks 42, 55, 56).
+
+## The engine's live overrides re-judged away from the bot: they mostly hold (2026-12-03)
+
+Does the engine's search only win against the opponent it imagines? Every live decision with its view (366 Great League
+battles, 10,671 decisions) rebuilt; the trained bot differed from the engine at **2,471 (23%)**. Both picks played out
+(our side then the trained bot; 12 paired play-outs, 6 for throw timing) against six opponents: the trained bot (what the
+engine imagines), the crowd, and the bot with people's shield and swap rates (25/37/21% shields, 10% swaps right after its
+own charged move), shielding always, never, or swapping at random. Points of win chance, engine's pick minus the bot's,
+95% margins over decisions. Script and output (local): `.session_scratch/2026-12-03_predict/rejudge.py`, `ana_rejudge.py`.
+
+| Override | n | Against the bot | Crowd | People's rates | Mean of the five others |
+|---|---|---|---|---|---|
+| All | 2,471 | +2.9 ± 1.6 | +2.5 ± 1.1 | +1.9 ± 1.1 | **+2.6 ± 1.0** |
+| Engine threw, bot farmed on | 1,319 | +0.4 ± 2.2 | +1.9 ± 1.4 | +1.0 ± 1.4 | +1.4 ± 1.2 |
+| Engine farmed on, bot threw | 320 | +5.1 ± 4.5 | +5.3 ± 3.3 | +6.3 ± 3.4 | +6.4 ± 3.3 |
+| Engine swapped, bot stayed | 272 | +5.2 ± 5.8 | −0.4 ± 4.2 | +1.9 ± 4.2 | +2.8 ± 4.1 |
+| Engine stayed, bot swapped | 247 | +1.1 ± 5.0 | +1.6 ± 2.8 | −0.7 ± 2.9 | +0.8 ± 2.9 |
+| The other charged move | 211 | +12.0 ± 5.1 | +5.5 ± 3.2 | +3.5 ± 3.5 | +5.7 ± 3.2 |
+| Swapped to a different one | 102 | +6.4 ± 9.0 | +4.9 ± 5.1 | +2.7 ± 4.2 | +3.4 ± 4.6 |
+
+- **The overrides gain about as much away from the bot as against it** (+2.6 against +2.9); 1% win only against the
+  bot. Different shield and swap habits in the opponent do not undo them.
+- **Where the bot matters:** the choice of charged move gains +12 against the bot but about +5 against the rest (+3.5
+  with people's shield rates): part of it reads the bot's own shield calls. The engine's swaps gain +5 against the bot
+  and about nothing against the crowd.
+- **Limits:** every judge here is the trained bot with its shields or swaps changed; their throws and farming are still
+  the bot's (live, the bot throws the same move as people 31% of the time and would hold 51%), and our side continues as
+  the bot. This rules out an exploit of the bot's shields and swaps, not of its throwing; the evaluation of positions is
+  still self-play's.
