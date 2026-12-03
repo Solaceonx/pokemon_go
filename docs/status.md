@@ -7584,3 +7584,21 @@ simulation; worse throws on both exams). The exams are 36 hand-picked contested 
 that is not anyone's opinion — the exact solver (pogo/endgame.py) on positions from the live line-ups
 (`scripts/solve_measure.py`), and a fit that keeps the rulebook's strength (agreement only where it costs nothing in
 simulation, or the switch and shield genes alone). `scripts/exam_fit_check.py` scores any settings on both exams.
+
+## The exact solver as a referee, and what people do (2026-12-03)
+
+**Solver step 1** (`scripts/solve_measure.py`, 150 live line-ups, the trained bot against the crowd, positions with two or
+fewer a side and all shown solved exactly by `pogo.endgame.action_values`): 359 positions; **only 36 (10%) contested**
+(the best and worst action 2 points or more apart): most such positions are already won or lost. On those: throws, all
+versions optimal 93 to 97% (giving up 2.9 to 6.2 points); switches only 6 (engine 4/6, giving up 25 points; owner-2
+5/6) — too few to say. So the late game the solver reaches is not where we lose most; the costly calls of 2026-12-02/03
+(sacrifices, rescues, holding energy) came with three alive. Its use now: exact values to train the evaluation
+(`scripts/solve_corpus.py`; today's evaluation called certain losses about even in the first sample).
+
+**People at our rank, from 642 live battles' records** (opponents' side): they shield our first throw 25% ± 3; after
+shielding one they shield the next **37% ± 5**, after taking one **21% ± 2** (consistent within a battle: worth tracking).
+With one to swap to and not after a faint, they **swap right after their own charged move 30% ± 2** of the time (the
+owner's "swaps after a charge move"); a second time in the same battle less often (22% against 35%: their switch timer).
+Our tracker learns of such a swap late: 233310, the swap at ~191 s was recorded at 201.3 s, after our own minigame. These
+belong in the opponent the engine imagines (task 42) and in tasks 55 and 56 (written today: behavior cloning from five
+top players' streams, then a new engine from imitation to reinforcement learning).
