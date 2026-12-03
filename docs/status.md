@@ -7647,3 +7647,31 @@ map fitted on the corpus, today ≈ 0.239 + 0.502 x, correlation 0.937; `eval=la
 with the trained bot, and the other options' futures are judged on today's terms; a search needs one consistent judge.
 Teaching from exact play would have to go into the players themselves (task 56's self-play with a solver-taught value),
 not into today's search as a patch.
+
+## Late-game calls taught from exact play, and the rulebook fitted to the solver plus the owner (2026-12-03, overnight)
+
+**The decision network's late calls from exact values: worse.** `scripts/late_decision.py train runs/solve/corpus-1`
+learns each action's exact worth (fast move, either charged move, a switch) from the 1,196 solved positions (the 54
+inputs of the wide evaluation plus which action). Test on other battles' contested positions
+(`scripts/fit_rules_solver.py --gen`: 57 positions from 300 battles of live line-ups, 45 throw and 12 switch, the best and
+worst action 2 points or more apart): **the trained bot's own pick is optimal 51 of 57, the network's 41 of 57.** In
+simulation (`late_decision.py versus --pairings 300`, seed 9101; the trained bot with its calls in the solver's scope made
+by the network, against the trained bot): **30.3% ± 2.9.** Not adopted. Too few contested positions (one in ten) to
+teach a network what the bot already gets right nine times in ten.
+
+**The rulebook fitted to the solver's calls and the owner's decisions** (`scripts/fit_rules_solver.py --run mix-1`,
+CMA-ES over 19 shield, bait and switch settings, 30 generations; fitness half the share of optimal picks on 39 contested
+positions, half agreement with the owner's 29 fitted games). The solver half never moved: today's rulebook is already
+optimal on 87.2% of the fitted positions and no candidate did better (77.8% of 9 kept back, before and after). The owner
+half rose from 59.1% to 66.6% (held back: 54.3% to 63.8-64.3%). The best candidates push many settings to their bounds,
+as the plain owner fits did (switch_margin 0.8, matchup_weight 0, expect_bait 0, shields "threshold"). Guard
+(`rule_trial.py`, 3,000 battles, seed 4521, `runs/fit-solver-mix-1-guard.out`): **head to head 39.7% ± 1.5 and 40.4% ± 1.5; against the crowd −10.7 ± 2.1 and −9.6 ± 2.0** (the standard player 60.1% ± 1.7); energy thrown away with a move ready 9.0 and 8.7 a battle against 6.7. Fails the guard (no worse than −1); not adopted. As with the plain owner fits, moving toward the owner costs about ten points in simulation, and the solver gave no direction of its own to move in.
+
+**What these results share.** Every opponent in these simulations is our own player or a crowd of it with shifted
+habits (`pogo.agents.varied`, "centred on how we play"), and the engine's 32 imagined battles use the trained bot as the
+opponent; once all three of the opponent's Pokémon are seen, those 32 are identical (2026-10-28, above). So a change
+toward people's play (the owner's decisions, people's shields) is judged against the one opponent the search models
+exactly, which is close to judging on training data (the owner's point, 2026-12-03). Varied imagined opponents
+(`opponents=mix,matching=1`, task 35) gained +3.2 ± 1.9 against the crowd and +8.9 ± 2.1 against PvPoke's AI with head to
+head level; they are not live because of their slowest searches. Tests that do not share this: how often the imagined
+opponent predicts what people actually did in the recorded live battles, and the live record against the line-up odds.
