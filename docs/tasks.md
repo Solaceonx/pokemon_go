@@ -189,7 +189,7 @@ move, "they just had to count to 4"). On the owner's exam the plain rulebook agr
 engine least (36%). Game AIs that reached the top elsewhere (the owner's Clash Royale summary) start from imitation of
 many human games, then improve by self-play; our self-play from scratch (tasks 37, 38) stalled.
 
-**Data.** Twitch VODs of **Doonebug97, ItsAXN, HomeSliceHenry, Reis2Occasion** (the owner's choice). **Ask the owner
+**Data.** Twitch VODs of **Doonebug97, ItsAXN, HomeSliceHenry, Reis2Occasion, thepokemango** (the owner's choice). **Ask the owner
 before every download, and ask each streamer** (their footage; personal research use). Twitch keeps VODs only 14 to 60
 days: take them while they are up, or use their YouTube uploads. Storage, at about 10 battles an hour of VOD and 23
 decisions a battle (task 46's creator exam: 657 from 29 records):
@@ -209,8 +209,13 @@ main work is the reader on stream layouts (webcam and overlays over the phone, o
 streamer (the phone's crop), checked on the pilot. **Pilot done when:** per streamer, the share of battles passing every
 check (aim 70% or more), decisions per battle, and GB used, in `status.md`.
 
+**Ratings (the owner).** When the two players are paired, the game shows both trainers' ratings for a few seconds: read
+them (OCR on those frames) into each battle's record, the streamer's and their opponent's. They say how strong each side
+is, so decisions can be weighed or split by rating (a model of strong players, and one of the people at a given rating),
+and the opponents' side of each battle becomes data on players across the ladder.
+
 **Learn.** Per decision kind (throw: fast, first or second charged move; shield; swap: stay or which; replace), a small
-numpy model over the options (as `pogo/people_shield.py` and `scripts/people_model.py`), inputs: `describe()`'s numbers
+numpy model over the options (as `pogo/people_shield.py` and `scripts/people_model.py`), inputs: `describe()`'s numbers, both players' ratings
 and `known_foes`, plus this battle's history of the opponent (their shields so far, their swaps after their own charged
 moves, a near-dead Pokémon kept back, energy banked on a swap-in). Split by stream session; test on a held-out fifth
 and leaving one streamer out. Baselines on the owner's games: rulebook 60%, trained bot 62%, engine 54% top choice right.
