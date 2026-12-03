@@ -7675,3 +7675,37 @@ exactly, which is close to judging on training data (the owner's point, 2026-12-
 (`opponents=mix,matching=1`, task 35) gained +3.2 ± 1.9 against the crowd and +8.9 ± 2.1 against PvPoke's AI with head to
 head level; they are not live because of their slowest searches. Tests that do not share this: how often the imagined
 opponent predicts what people actually did in the recorded live battles, and the live record against the line-up odds.
+
+## Does the opponent the engine imagines predict people? Barely (2026-12-03, the owner's question)
+
+The owner (on simulation being "like evaluating on training data"): in simulation the engine's imagined opponent is the
+opponent; how close is it to the people we meet? Every decision of the person in 325 live Great League battles
+(2026-11-09 to 2026-12-03, logs and records; Ultra League left out) rebuilt as a position (`battle_review.py`'s
+rebuilding, both teams as known at the end), each predictor put in their seat. Script and output (local):
+`.session_scratch/2026-12-03_predict/` (`predict_people.py`, `ana.py`, `all.out`; 21 s on one core). Predictors: **bot**
+(today's trained bot, default settings: what the engine imagines), **planner**, **mix** (8 bots with shifted habits, task
+28's `opponents=mix`, as a share), **people** (the bot with the good players' shield model, as our live shields).
+
+| Decision | People | Always the commoner answer | Bot right | Bot says yes when they did / didn't | Mix right |
+|---|---|---|---|---|---|
+| Their shield on our throw (952) | shield 36% ± 3 | 64% | **64% ± 3** | 37% / 22% | 63% |
+| Swap right after their own charged move (792) | swap 10% ± 2 | 90% | 84% ± 3 | 23% / 10% | 86% |
+| **Control: our own live shield calls (1,369)** | shield 35% ± 3 | 65% | **84% ± 2** | 64% / 6% | 79% |
+
+- **The bot predicts people's shields no better than always guessing "no shield"** (64% either way), while on the same
+  rebuilt positions it predicts our own engine's shields 84% of the time: the rebuilding is good enough; people are
+  just not shielding like the bot. As shares, every predictor's log loss is worse than the people's own base rate
+  (mix 1.01, bot 1.44 against 0.65).
+- **Swaps:** people swap right after their own charged move 10% of the time (no faint first; the tracker logs it 8-14 s
+  after the throw); the bot would swap about as often (11%) but at other moments (23% of theirs). Of 176 swaps of a
+  healthy Pokémon, the bot would make 22% ± 6.
+- **Their charged moves (1,080):** in the same position (energy at least the move's cost) the bot throws the same move
+  31%, the other 18%, and would not throw yet 51%.
+- The good players' shield model shields more (48%) but is no better on our opponents (60%); the shifted-habits mix
+  is a little closer than the bot alone but not better than the base rate.
+
+So in simulation the engine plays against the opponent it imagines exactly, while live its imagined opponent's shield
+and swap calls carry almost no information about the person's. Results judged only in simulation (tonight's fits,
+the exact-value networks, sac off) are judged in the first world. Next, if the owner agrees: an imagined opponent
+fitted to these live decisions (shield and swap rates by situation, held-out battles to check that it predicts better
+than the base rate), then the engine with it, judged on how well it predicts and on the live record (tasks 42, 55, 56).
