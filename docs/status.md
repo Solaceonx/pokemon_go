@@ -7773,3 +7773,15 @@ to the frame and fall on whole moves for Clefable and Vigoroth (concentration 0.
 (0.36); gaps run 1.12-1.15 moves where lag stretches the turns. Our own bar reads too seldom for their hits. The
 `.mp4` copies of the recordings (stream copies, 25 GB) went to the Trash with the owner's yes; the raw `.h264` +
 `.times` stay (replay.py's dry runs use them, and `scripts/live/to_mp4.py` remakes an mp4).
+
+**Hit timing from the recordings, frame by frame: not reliable with today's screen readers** (two of the fourth
+account's battles, `.session_scratch/2026-12-03_predict/frame_timeline.py`, `btn.py`, `onsets.py`, `turngrid.py`). The
+charged buttons' fill per frame (`button_level`) misreads (both read 1.81 throws just after Vigoroth came in; our
+Pokémon's model covers the buttons); our bar is read on 34-38% of frames (the SUPER / NOT VERY EFFECTIVE text over it);
+the bars flicker 2-4 pixels between frames (the orange strip's edge, compression) and drop to near 0 on flashes, as big
+as one fast move. Gaps between our hits found by the orange strip, the text, or a turn grid fitted per stretch are a
+whole number of our fast moves about as often as chance (40-83% for 2-turn moves against 50%). The owner does not want
+to play with sound. What it would take: a bar reader built for every frame (the bar's row fixed per matchup, the fill's
+end and the orange strip's end measured apart, one-frame outliers dropped), checked against hits marked by hand on
+recorded frames; the same reader live would count their fast moves, i.e. their energy, instead of the ranges the
+tracker keeps now (FOE_MARGIN).
