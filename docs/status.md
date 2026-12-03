@@ -7530,3 +7530,33 @@ after the replacement, and at 43.2 s where the controls fade in at 43.1 s. `test
 Also seen: at 71 s the engine's start-of-matchup question switched Clodsire (212 of 213 HP) out of Skeledirge for Snorlax; the
 owner: "clodsire is a perfectly good matchup". Staying 31% v 10%, 14% v 10%, 8% v 5% (bot and rulebook with hindsight, bot
 blind). Not changed (task 54's check would have stopped it only with hindsight).
+
+## The fourth account's second day, 8-12 (2026-12-02 22:11 to 23:51 PST)
+
+Party Clefable / Vigoroth / Melmetal, engine with people-like shields (1ce4caa8). Sets 3-2, 1-4, 3-2, 1-4; the fifth set
+not played (the phone left the USB connection before it). Mechanics clean: no frozen taps (fast taps 0.09 s after the
+controls come back, 90% under 0.15 s), 0.0 s idle with the fight on screen in all 20, 112 of 115 swiped minigames
+Excellent. Shield prompts shielded 58% (34% on 12-01 without people_add: 13-12; with it 8-12 here and 4-0 on the third
+account; no difference shown).
+
+**The line-ups were worse, and we played under them.** Line-up odds (`games/live/odds.json`) 46% tonight against 69% on
+12-01; won 37% and 52%. Clodsire in 4 of the 12 losses, Morpeko 4, Skeledirge 2, the Clefable mirror 2 (their Mystical
+Fire went first three times in 234705: higher Attack; **this account's IVs are still assumed**, never read off the game).
+
+**Bugs, by battle:**
+- 232926, **fixed (6d016563):** Corviknight fainted at 150.7 s unseen (its bar too short to read; both buttons gone for
+  their 14 s choice of the next). The engine switched to Clefable at 158 s; the game took none of 21 taps, and the switch
+  went in as Clodsire came: Clefable into Clodsire. Now no switch is tapped or retapped while both buttons are gone or
+  their name on screen is not the one last read (the name reader keeps each reading's pixels: `NameReader.known`), and a
+  switch is dropped when their Pokémon changes. Replays of 232926 and 233310: the stale switch dropped at 164.9 s, a
+  switch held 1.6 s for Gastrodon's name, fast taps 0.09 s after the controls as live. `tests/test_stale_actions.py`.
+- 233310, **not fixed:** Brick Break, beaten by Gastrodon's Earth Power, was tapped again 0.05 s after the controls came
+  back; they swapped to Clefable right after their move, and the game showed the new name only 0.3 s later: Brick Break
+  into Clefable. A check of the name (tried, in the replay) passed, the header still saying Gastrodon; catching it would
+  need a wait after every one of their charged moves (the owner: "what if we die"). 51 of 1,894 throws from 11-24 went
+  off at another Pokémon than the one out at the tap; 8 since 12-01 were queued behind their move and retapped ~11 s on.
+- 223624, open: Moonblast went off unswiped (117-127 s): its minigame began with no Get Ready!, and only Normal has an
+  icon detector (`minigame_on`; the colour ones fire in the fight, and Moonblast's pink bubbles are Clefable's colour).
+- 233741: Moonblast rated Great against Guzzlord: the last two bubbles came up at the bottom edge, below the path; 9 of
+  10 swiped Moonblasts Excellent today (about half on 12-01). Reaching lower is for training first.
+- 232926, 178-185 s: a lag in the game: Vigoroth's attacks animated, 84 taps, but neither side's energy or health moved.
