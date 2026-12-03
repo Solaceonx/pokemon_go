@@ -7618,3 +7618,23 @@ owner's shield share and worth −5.3 ± 1.6 (44.1%); bad_matchup −0.6 −3.4 
 free in simulation; nothing adopted.** The simulator's opponents are rulebook-like, so it cannot say whether the owner's
 style is better against people: that needs live play or a model of people (tasks 42, 55, 56). Solver step 3 (Planner from
 solved calls) has too little to go on: 10% of solvable positions are contested, and the throws there are already right.
+
+**A second, larger exam (`scripts/exam2_positions.py`, tag exam-2; the owner: "less weird opponent teams").** 200
+simulated battles, opponents only from the listed teams (data/teams.json: Corviknight, Annihilape, Tinkaton, Mandibuzz,
+Galarian Corsola, Florges, Altaria, Azumarill and the like), our side the owner's accounts' real teams half the time;
+6,965 candidate positions with the rulebook's, the trained bot's and the engine's picks; chosen **106**: 37 throw, 26
+shield, 22 switch, 12 lead, 9 replace; 91 where the versions disagree, 9 controls, 6 repeats; halves "fit" 50 and "check"
+56. Only 2 carry the solver's answer (the chosen positions are rarely late enough). Positions in data/exam/exam-2.json
+(local), the versions' picks in runs/exam/exam-2-key.json (local, as exam-1's), a page built locally
+(`scripts/exam_page/build.py ... --tag exam-2`); not published: the owner decides where it goes.
+
+**Solver step 2: the evaluation taught from exact play** (`scripts/solve_corpus.py`: 400 battles, half on live line-ups,
+half on drawn teams, the trained bot against the crowd; **1,196 positions** with two or fewer a side solved exactly;
+`scripts/train_eval_exact.py`, a fifth kept back, three splits). Today's evaluation against one fitted to the exact win
+shares, on the kept-back positions: rank correlation with the exact value **0.765 / 0.739 / 0.740 → 0.773 / 0.757 /
+0.750**; right way where the solver says won or lost 92-93% → 94-96%; distance 0.28 → 0.08-0.09 (today's predicts
+decisiveness, so its positions rated 0.6-0.8 are won 97-99%: badly scaled, not badly ordered). **Consistently better,
+by little where a search needs it (the order).** Not tried in the engine: that needs today's evaluation outside the
+solver's scope and the exact-fit inside it, and a head-to-head at the live settings (hours: for Marco's PC; networks in
+runs/eval-exact/). The decision network's late calls were not retrained: the solver found the throws there already
+right 93-97% of the time.
