@@ -7738,3 +7738,38 @@ own charged move), shielding always, never, or swapping at random. Points of win
   the bot's (live, the bot throws the same move as people 31% of the time and would hold 51%), and our side continues as
   the bot. This rules out an exploit of the bot's shields and swaps, not of its throwing; the evaluation of positions is
   still self-play's.
+
+## Good and bad throwers, and how people at our rank throw (2026-12-03)
+
+**The engine's overrides against good and bad throwers** (same 2,471 live overrides and play-outs as above; seed opponents
+built on the trained bot): "aligned" holds a throw that would give us a free part of a fast move (our move must land on
+that turn anyway) unless the defender can already throw, it would faint soon, its energy would cap, or the throw knocks
+out (83% of its throws aligned where waiting can align, against 77% for the trained bot itself and 42% at random);
+"eager" throws the first move it can pay for at once (33% aligned). Engine's pick minus the bot's, points of win chance:
+
+| Override | Bot | Aligned | Eager | Eager, with people's shields and swaps |
+|---|---|---|---|---|
+| All 2,471 | +2.9 ± 1.6 | +3.3 ± 1.6 | +2.1 ± 1.5 | **+1.2 ± 1.1** |
+| Engine farmed on, bot threw (320) | +5.1 | +5.8 | +6.6 | +6.9 |
+| The other charged move (211) | +12.0 ± 5.1 | +8.7 | +0.2 | **−2.2 ± 3.3** |
+| Engine swapped, bot stayed (272) | +5.2 | +7.8 | −1.4 | +1.1 |
+
+The engine's choice of charged move and its swaps pay against competent throwers and are worth nothing against eager
+ones; holding a throw the bot would make pays against everyone.
+
+**People's spare energy at a throw** (1,435 live throws, their energy as our tracker counted it, low end of its range;
+12% counted short of the cost and left out): no spare fast move 16%, one 20%, two 19%, three or more 45%. The trained bot
+in simulation: 39 / 18 / 13 / 30%; eager: 100% none. People at our rank sit on energy; they are not eager throwers.
+
+**Throw alignment could not be read from the logs.** The screen is read about twice a second, one game turn, and lag
+adds more: counted from each charged move, our own hits show no turn grid (concentration 0.06 within a turn, 0 random,
+1 exact); gaps between our logged hits are whole moves only about 40% of the time; our last move before their throw is
+cut short as often as any other gap (19% against 19%), and before our own throws, which the engine aligns, about as
+often (15% against 20%): the test cannot tell a good thrower from a bad one. **Every ranked battle since 2026-11-24 is
+recorded at 30 frames a second** (`<media>/battle-STAMP.h264` + `.times`, local): the bars and the orange strip a hit
+leaves are being read from every frame (`.session_scratch/2026-12-03_predict/bar_timeline.py`, `orange_probe.py`; to
+`runs/bars/STAMP.jsonl` on the live worktree, about 60 KB a battle). On a pilot battle our hits on their bar are timed
+to the frame and fall on whole moves for Clefable and Vigoroth (concentration 0.77-0.78) but not yet for Melmetal
+(0.36); gaps run 1.12-1.15 moves where lag stretches the turns. Our own bar reads too seldom for their hits. The
+`.mp4` copies of the recordings (stream copies, 25 GB) went to the Trash with the owner's yes; the raw `.h264` +
+`.times` stay (replay.py's dry runs use them, and `scripts/live/to_mp4.py` remakes an mp4).
