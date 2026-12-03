@@ -178,6 +178,53 @@ when first needed). At the season's end stop when ahead, to keep the rating.
 **Done when:** ongoing. `status.md` gets a line per day: rating before and after, record, mechanics errors by kind (goal:
 none in 25 battles), and each loss's deciding call, which goes to tasks 50 to 52.
 
+## 56. A new engine: imitation first, then reinforcement learning — open, for Marco after task 55 (the owner, 2026-12-03)
+
+**Why.** Today's engine is the rulebook with a network on top and a search that imagines both sides as that same bot
+(README, "The ideas you need"). Everything it knows came from playing copies of itself, so its strength in simulation
+(engine 65% against the trained bot) does not carry to people: on the owner's exam the engine agrees least (36%; the
+plain rulebook 67%), live we win 10 to 17 points under the line-ups' odds, and its edge falls from +17 against the
+trained bot to −2 against PvPoke's AI (`docs/benchmarking.md`). Our reinforcement learning from scratch stalled (tasks
+37, 38: best 37% against the engine). Game AIs that reached the top (AlphaGo; the Clash Royale bots in the owner's
+summary) learned from human games first and improved from there. This task builds that, beside today's engine, not on
+top of it: nothing of the rulebook inside.
+
+**Inputs from other tasks.** Strong players' decisions with ratings (task 55: streams of Doonebug97, ItsAXN,
+HomeSliceHenry, Reis2Occasion, thepokemango); the people we meet (our live battles' opponents, `games/live/`, 640+ battles;
+task 42); the owner's website games and both exams; exact values of positions with two or fewer a side
+(`pogo/endgame.py`, `scripts/solve_corpus.py` on branch `task42-fit`).
+
+**Build, in steps; each judged before the next.**
+1. **The imitation player (behavior cloning).** A policy network with an output per decision (throw now or wait, and
+   which move; shield; swap and to whom; replacement), trained to give the human's actual choice high probability.
+   Inputs: what the player sees (`describe()`, `known_foes`), both ratings, and **the battle so far**: a sequence of the
+   events (their throws, shields, swaps, our own), or as a first version running counts (their shield rate this battle,
+   swaps right after their own charged move: 30% of people do it; a near-dead Pokémon kept back; energy banked on a
+   swap-in). One model conditioned on rating gives both "strong players" and "the people at our rating".
+   *Done when:* on held-out streamers it predicts the choice 5 points or more above the rulebook (60% on the owner's
+   games) and is calibrated (of choices it gives 60 to 70%, 60 to 70% happen).
+2. **It plays.** As a player on its own in the simulator against the rulebook, the trained bot and today's engine; and
+   as the opponent today's engine imagines (in place of the trained bot), judged on live battles held out.
+3. **A value network** (how good a position is): trained on exact solver values where two or fewer are left, and on
+   the outcomes of battles between imitation players (positions as people reach them, not as our bot does).
+4. **Improve by self-play and search (reinforcement learning).** From the imitation policy, not from scratch: a search
+   with the policy as its instinct and the value network as its judge picks better moves; the policy is trained toward
+   them (expert iteration, as AlphaZero), or by policy gradient (PPO). Opponents: a league, never only itself — imitation
+   players at several ratings, the people-at-our-rank model, the rulebook crowd, and earlier versions of itself. Keep it
+   near human play (a penalty on moving far from the imitation policy) so it does not learn to beat only itself.
+5. **Play at speed.** The live player has about 0.3 s a decision: the policy alone, or a small search with it.
+
+**Judge** — never by battles against itself or against the opponents it trained on (that is how `matching` looked good
+and ranked last with both players): held-out human decisions (agreement, and value given up by the solver where it
+reaches); the owner's and KingMagikarp's exams (and the larger one, `scripts/exam2_positions.py`); in simulation against
+today's engine over 4,000 battles, a gain of 3 points or more with its margin; then live on the account the owner
+chooses, one checked battle first, against today's engine in alternate sets.
+
+**Practicalities.** Training belongs on Marco's PC (a GPU helps the sequence model). The repository's rule is standard
+library plus numpy: **ask the owner** before training with PyTorch or similar; whatever is trained, the live player
+loads plain numpy weights. Saved weights stay small; no examples or videos in git. Results, including what did not
+help, in `status.md`.
+
 ## 55. Learn from top players' streams (behavior cloning) — open, for Marco (the owner, 2026-12-03)
 
 **Why.** Every layer of the bot learned only against copies of itself (the rulebook, the crowd of varied rulebooks, the
@@ -224,7 +271,10 @@ and leaving one streamer out. Baselines on the owner's games: rulebook 60%, trai
 a separate fit on our live battles' opponents, task 42, gives "people at our rank"); (2) as our own starting player in
 place of the rulebook, then improved by per-decision play-outs and the exact solver (`scripts/solve_measure.py`,
 branch `task42-fit`). **Judge** on held-out streamers' decisions, the owner's and KingMagikarp's exams, no loss of more
-than 2 points in simulation against today's engine, and then live on the account the owner chooses. **Never** judge by
+than 2 points in simulation against today's engine, and then live on the account the owner chooses. A sequence model of
+the battle so far (the "tracking over time" the owner asked for) is much easier to train with PyTorch or similar on the
+PC; the repository's rule is numpy only, so ask the owner, and export plain numpy weights for the live player. Task 56
+builds a whole new engine on this model. **Never** judge by
 battles against the cloned player itself (how `matching` looked good and ranked last).
 
 **Done when:** the pilot report; then 500+ battles and a model that beats the rulebook's agreement by 5 points or more
