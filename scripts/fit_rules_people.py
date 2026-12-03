@@ -213,6 +213,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=4201)
     parser.add_argument("--split-seed", type=int, default=42)
     parser.add_argument("--report", action="store_true")
+    parser.add_argument("--genes", default="", help="only these genes (comma-separated), the rest at today's values")
     args = parser.parse_args()
     n = sum(1 for line in GAMES.read_text().splitlines() if line.strip())
     order = list(range(n))
@@ -223,7 +224,15 @@ def main() -> None:
     path = folder / "state.json"
     saved = json.loads(path.read_text()) if path.exists() else {"history": [], "seen": []}
     start = today()
-    es = CMAES(encode_settings(start), args.sigma, args.population, saved.get("cma"))
+    only = [g for g in args.genes.split(",") if g]
+    idx = [i for i, (name, *_) in enumerate(GENES) if not only or name in only]
+    full0 = encode_settings(start)
+
+    def expand(xs):  # a candidate on the chosen genes, the others at today's values
+        out = np.tile(full0, (len(xs), 1))
+        out[:, idx] = xs
+        return out
+    es = CMAES(full0[idx], args.sigma, args.population, saved.get("cma"))
     rng = np.random.default_rng(args.seed + es.gen)
     with multiprocessing.get_context("spawn").Pool(args.workers, initializer=setup) as pool:
         if args.report or "start" not in saved:
@@ -243,7 +252,7 @@ def main() -> None:
               f"({held}), generation {es.gen} of {args.generations}, {args.workers} workers", flush=True)
         while es.gen < args.generations:
             xs = es.ask(rng)
-            cands = [decode(GENES, x) for x in xs]
+            cands = [decode(GENES, x) for x in expand(xs)]
             counts = evaluate(pool, cands, fit, args.workers)
             scores = np.array([score(c) for c in counts])
             for c, s, k in zip(cands, scores, counts):

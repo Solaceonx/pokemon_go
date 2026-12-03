@@ -7602,3 +7602,19 @@ owner's "swaps after a charge move"); a second time in the same battle less ofte
 Our tracker learns of such a swap late: 233310, the swap at ~191 s was recorded at 201.3 s, after our own minigame. These
 belong in the opponent the engine imagines (task 42) and in tasks 55 and 56 (written today: behavior cloning from five
 top players' streams, then a new engine from imitation to reinforcement learning).
+
+**The sacrifice habit off (`sac=False`), in simulation** (`scripts/rule_trial.py`, 4,000 battles, seed 4311): head to
+head against today's rulebook **48.7% ± 1.0**; against the crowd −0.6 ± 1.0 (59.4 → 58.8); energy thrown away at a faint
+10.0 a battle against 7.9. So in simulation the habit is worth about a point; the simulator's opponents do not punish a
+returning near-dead Pokémon as people did on 2026-12-03. The owner turned it off on the fourth account anyway (with the
+live player's rescue, `POGO_SAVE_LOW=0`): its next sets are the live test.
+
+**The switch and shield genes alone, fitted to the owner (run owner-3, 14 genes, the rest at today's values):** held-back
+games 54.3% → 63.0% (switch 34% → 51%, shield 68% → 76%, throws unchanged); exams level (owner 64% against 67%, KingMagikarp
+53% against 56%, ± 16). Simulation (4,000, seed 4343): head to head **40.7% ± 1.3**, crowd **−9.7 ± 1.8** — as weak as the
+full fits. Each part on its own (3,000, seed 4351), crowd and head to head: shields "threshold" −4.1 ± 1.9 (45.5%); the
+owner's shield share and worth −5.3 ± 1.6 (44.1%); bad_matchup −0.6 −3.4 ± 1.4 (49.1%); no switch margin or matchup table
+−3.3 ± 1.6 (46.6%); keeping the switch (win_switch, switch_worth, safe_weight, known_team) −2.0 ± 0.7 (48.3%). **No part is
+free in simulation; nothing adopted.** The simulator's opponents are rulebook-like, so it cannot say whether the owner's
+style is better against people: that needs live play or a model of people (tasks 42, 55, 56). Solver step 3 (Planner from
+solved calls) has too little to go on: 10% of solvable positions are contested, and the throws there are already right.
