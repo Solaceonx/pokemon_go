@@ -98,6 +98,15 @@ NAMED_PAUSE_S = 2.0
 # 33 real second prompts came 4.4 s or more after the move before was named, and 5 of 15 false ones within 1.6 s (2026-12-02,
 # 002536: the false one at 32.0 s, 1.4 s after Flamethrower, held Drum Beating, paid for, 4 s while Rillaboom lost 32 HP)
 SAME_MOVE_S = 3.0
+# A paid move's minigame with no Get Ready! is taken from its icons whatever its type, but only this long after the tap:
+# Get Ready! came 1.1 to 1.9 s after the tap on 60 throws of 10 battles, the two that never said it showed their icons
+# about 3 s after, and colour detectors fired 0.4 to 0.7 s after the tap in the throw's own effects (2026-12-03)
+LATE_ICONS_S = 2.5
+# The rescue ("save the low one": ours nearly out, their new one just in, the switch free: swap ours out to bring back
+# later for a charged move) off with POGO_SAVE_LOW=0. The owner, 2026-12-03, on the fourth account: two shields spent to
+# keep Vigoroth in, then the switch given up at once by this rule (012615); sacrifices played out cost 16 +/- 14 points
+# each (docs/status.md, 2026-12-01). With it, POGO_ENGINE adds sac=0: the engine's own rules keep no "third shield"
+SAVE_LOW = _os.environ.get("POGO_SAVE_LOW", "1") != "0"
 # better_soon (hold the engine's throw, low on health, for a far better move a few fast moves on) is off: the owner,
 # 2026-12-02, "that should be something the engine decides". On 16 logged positions where it overrode the engine's throw,
 # throwing was +6 points a position by play-out (one, 20261109-124247, 100 to 0 by waiting; elsewhere about even), and in
@@ -648,17 +657,22 @@ def first_icon_s(move_id: str) -> float:
     return min((x[0] for x in choreography(move_id) if x[4] >= 0.5), default=1.0)
 
 
-def minigame_on(rgb, move) -> bool:
+def minigame_on(rgb, move, any_type: bool = False) -> bool:
     """A frame with the buttons hidden and the move's minigame icons on it: our minigame has begun. The game does not
     always say Get Ready! first (2026-11-08: a Body Slam started 2.2 s after its tap with no Get Ready!, the header
-    and our bar stayed up, and it went unswiped while the player took it for not taken)."""
-    if move.type != "normal":
-        # Normal's detector matches the icon itself and found nothing else on the day's 16 Body Slams; the colour
-        # ones find icons in the fight (Ground's in the brown earth a second before Mud Bomb started, on a replay)
+    and our bar stayed up, and it went unswiped while the player took it for not taken).
+
+    Other types only with `any_type` (the wait right after our own paid tap, two frames running) and two icons or
+    more: their detectors go by colour and can fire in the fight (Ground's in the brown earth a second before Mud Bomb
+    started, on a replay). 2026-12-02/03, the fourth account: Moonblast (223624) and Double Iron Bash (011443) began
+    with no Get Ready! and went unswiped; the second cost the battle. On those recordings and N others (docs/status.md)
+    the check found both and fired nowhere without a minigame (LATE_ICONS_S below)."""
+    if move.type != "normal" and not any_type:
         return False
     if any(v["present"] for v in screen.buttons(rgb).values()):
         return False
-    return bool(find_icons(rgb, icon_colour(move.type), move.type, icon_zone(move.type)))
+    found = find_icons(rgb, icon_colour(move.type), move.type, icon_zone(move.type))
+    return len(found) >= (1 if move.type == "normal" else 2)
 
 
 def minigame_stroke(phone: Android, seconds: float = 4.6, speed: float = 6.5, colour=None, zone=None,
@@ -2526,7 +2540,7 @@ class Player:
                 self.farm_logged = time.time()
             self.decision, self.armed = FAST, None
         if view is not None and self.switching is None and self.switch_wanted is None:
-            slot = self.save_the_low_one(t, view, mon, have)
+            slot = self.save_the_low_one(t, view, mon, have) if SAVE_LOW else None
             if slot is not None:
                 self.switch_wanted, self.decision, self.armed = slot, SWITCH[0] + slot, None
                 self.rule_switch = (slot, time.time())
@@ -3523,6 +3537,7 @@ class Player:
         # Jellicent often).
         since, last, started = None, 0.0, False
         icon_frames = 0  # frames in a row showing the minigame's icons
+        gone = 0  # frames with both buttons gone since the tap: the game took the throw (or an animation plays)
         # 3 s (2.3 s for one afternoon: 3 of 10 throws in a battle then started after the wait, 2.4 to 5 s after
         # the tap, and their minigames were found late)
         # 2.3 s on the count alone: of 826 throws started on 11-08 and 11-09, 2 to 8% by fast move came later than
@@ -3530,7 +3545,7 @@ class Player:
         # wrongly said was paid for stopped the fast taps for the whole wait (37 times in 13 battles)
         wait = 2.3 if count_only else 3.0
         target_missing_at = None
-        while time.time() - tapped < (4.0 if paid_seen or floor_paid else wait):  # paid for: it can start 3 s after the tap
+        while time.time() - tapped < (4.0 if paid_seen or floor_paid or gone >= 3 else wait):  # paid for: it can start 3 s after the tap
             rgb, when = self.phone.next_frame(last, timeout=0.3)
             if when <= last:
                 continue
@@ -3565,6 +3580,7 @@ class Player:
                 return
             # both buttons gone: a close-up, ours or theirs (the minigame keeps a health bar up, so `on` can stay true)
             hidden = screen.button_rim(rgb, 0) < 10 and screen.button_rim(rgb, 1) < 10
+            gone = gone + 1 if hidden else gone  # taken at the first tap, the buttons go at once and never say paid
             said = "theirs" if screen.shield_prompt(rgb) else None if on and not hidden else screen.cue(self.names.ocr, rgb)
             if said == "theirs":
                 # Theirs goes first; ours still waits and plays when theirs is over (2026-11-07: a Body Slam went
@@ -3580,7 +3596,10 @@ class Player:
             # a replacement enters (20261127-143104, 193 s). They are not proof
             # of a minigame. Without Get Ready, require move icons below.
             if time.time() - tapped > 0.3:
-                icon_frames = icon_frames + 1 if minigame_on(rgb, move) else 0
+                # no Get Ready! by now, and the move paid for or taken: any type's icons (2026-12-03, the dry run of
+                # 012615: Rock Slide taken at the first tap, the buttons gone at once, "paid" never seen)
+                late = (paid_seen or floor_paid or gone >= 3) and time.time() - tapped >= LATE_ICONS_S
+                icon_frames = icon_frames + 1 if minigame_on(rgb, move, any_type=late) else 0
                 if icon_frames >= 2:
                     since, started = when - first_icon_s(move.id), True
                     self.log("minigame_seen", self.now(), move=move.id, by="icons")
