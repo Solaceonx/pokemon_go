@@ -7560,3 +7560,27 @@ Fire went first three times in 234705: higher Attack; **this account's IVs are s
 - 233741: Moonblast rated Great against Guzzlord: the last two bubbles came up at the bottom edge, below the path; 9 of
   10 swiped Moonblasts Excellent today (about half on 12-01). Reaching lower is for training first.
 - 232926, 178-185 s: a lag in the game: Vigoroth's attacks animated, 84 taps, but neither side's energy or health moved.
+
+## The rulebook fitted to the owner's decisions: more agreement, much weaker play (2026-12-03, task 42's fit)
+
+`scripts/fit_rules_people.py`: the rulebook's 34 genes (evolve_rules.py) searched with CMA-ES for agreement with the owner's
+decisions in their 35 website games (runs/people/owner_games.jsonl; exam positions left out; 6 games held back; throw,
+switch and shield weighed equally, replace half). **The games must be replayed on the 2026-10 season's data** (now the
+scripts' default): on today's data 3 of 35 diverge and others are judged on changed moves (run owner-1 had this).
+
+| | Today's rulebook | owner-1 (today's data) | owner-2 (2026-10 data) |
+|---|---|---|---|
+| Held-back games, agreement | 54.3% (switch 34%, shield 68%, throw 63%) | 64.4% | 64.9% (switch 53%, shield 76%, throw 65%) |
+| Owner's exam, 36 (± 16) | 67% | 50% | 58% (switch 7/9, throw 8/17) |
+| KingMagikarp's exam, 36 (± 16) | 56% | 44% | 53% (shield 5/7) |
+| Head to head v today's, 4,000 (seed 4243) | | 40.2% ± 1.3 | **36.7% ± 1.4** |
+| Against the crowd (today's 59.6% ± 1.5) | | 49.9% (−9.7 ± 1.8) | **46.1% (−13.6 ± 1.8)** |
+
+owner-2's settings: switch_margin 0.8 and win_switch/switch_worth at their maxima (switch rarely: "keep the switch"),
+bad_matchup −0.6, shields "threshold", bait "never", hold_cost and farm_cost at their maxima, good_matchup and timed_farm
+off, known_team on. **Not adopted:** agreement on ordinary moments was bought with far weaker play (13 points in
+simulation; worse throws on both exams). The exams are 36 hand-picked contested positions with ± 16 margins and some
+"coin" answers (the owner: "the exam isn't too concrete either"), so they are one check among several. Next: a referee
+that is not anyone's opinion — the exact solver (pogo/endgame.py) on positions from the live line-ups
+(`scripts/solve_measure.py`), and a fit that keeps the rulebook's strength (agreement only where it costs nothing in
+simulation, or the switch and shield genes alone). `scripts/exam_fit_check.py` scores any settings on both exams.
