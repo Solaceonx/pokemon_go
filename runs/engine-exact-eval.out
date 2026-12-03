@@ -1,0 +1,15 @@
+60 jobs to run on 2 workers
+  100 results, 1 min
+  210 results, 2 min
+
+baseline: samples=4
+  head to head, all candidates: baseline shields / shield prompts 1089 / 3078 (35.4%)
+
+candidate 1: eval=late:runs/eval-exact/eval-s1.npz
+  head to head against the baseline, 300 pairings both ways: 43.7% ± 3.4
+    candidate: 1.937 mid-matchup swaps/battle, 0.000 mid-matchup searches/battle (600 battles; 21.77 total searches/battle, 0.285 search seconds/battle); mean P(chosen) 1.000 (13139 shield/throw-head choices; legacy random choices excluded); baits 0 / 0 mixed opportunities; 0 throws before searched swaps; 0 of 0 checked switches not made; shields / shield prompts 1143 / 3136 (36.4%)
+    baseline:  1.920 mid-matchup swaps/battle, 0.000 mid-matchup searches/battle (600 battles; 23.53 total searches/battle, 0.300 search seconds/battle); mean P(chosen) 1.000 (14023 shield/throw-head choices; legacy random choices excluded); baits 0 / 0 mixed opportunities; 0 throws before searched swaps; 0 of 0 checked switches not made; shields / shield prompts 1089 / 3078 (35.4%)
+  search time per searched decision: median 11 ms, 99th percentile 46, worst 83 (this machine)
+
+elapsed: 179.2 seconds
+results: runs/engine_versus/exact-eval.json

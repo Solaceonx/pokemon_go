@@ -7638,3 +7638,12 @@ by little where a search needs it (the order).** Not tried in the engine: that n
 solver's scope and the exact-fit inside it, and a head-to-head at the live settings (hours: for Marco's PC; networks in
 runs/eval-exact/). The decision network's late calls were not retrained: the solver found the throws there already
 right 93-97% of the time.
+
+**...and in the engine: worse.** `engine_versus.py` (the confirmed engine, samples 4; 300 pairings both ways, no
+crowd): today's evaluation outside the solver's scope and the exact-fit inside it (`eval=late:runs/eval-exact/eval-s1.npz`,
+`pogo.evaluation.LateBlend`) against today's alone: **43.7% ± 3.4** (seed 5501). Put on today's scale first (a linear
+map fitted on the corpus, today ≈ 0.239 + 0.502 x, correlation 0.937; `eval=late:PATH@0.2393/0.5021`): **46.3% ± 3.3**
+(seed 5502). Not adopted. Likely why: the exact values assume perfect play from there, while the look-ahead goes on
+with the trained bot, and the other options' futures are judged on today's terms; a search needs one consistent judge.
+Teaching from exact play would have to go into the players themselves (task 56's self-play with a solver-taught value),
+not into today's search as a patch.

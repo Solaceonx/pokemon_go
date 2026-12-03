@@ -212,7 +212,14 @@ def pilot(settings: dict | None, seed: int, cls=RealTime, *, state: dict | None 
         return Learner(q=s["net"], margin=0.02, seed=seed, **people)
     kw = dict(settings)
     # Share immutable model weights, not the evaluator's matchup cache across teams or opponents.
-    ev = Evaluator(evaluator(kw.pop("eval", None), state=s).model)
+    path = kw.pop("eval", None)
+    if path and path.startswith("late:"):  # today's evaluation, and the exact-play one in the solver's scope
+        from pogo.evaluation import LateBlend
+        late, _, scale = path[5:].partition("@")  # late:PATH or late:PATH@a/b (on today's scale: a + b x)
+        ev = LateBlend(evaluator(None, state=s).model, evaluator(late, state=s).model,
+                       tuple(float(v) for v in scale.split("/")) if scale else None)
+    else:
+        ev = Evaluator(evaluator(path, state=s).model)
     q = network(kw.pop("q", None), state=s)
     margin = kw.pop("margin")
     n = kw.pop("pool", None)

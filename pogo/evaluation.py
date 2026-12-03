@@ -71,3 +71,27 @@ class Evaluator:
 def as_score(evaluation: float) -> str:
     """An evaluation shown the way chess engines show theirs: +0.42 is well ahead, -0.10 a little behind."""
     return f"{2 * evaluation - 1:+.2f}"
+
+
+def in_exact_scope(view: View) -> bool:
+    """Two or fewer alive a side and all of theirs seen: the positions the exact solver (pogo.endgame) covers."""
+    mine = sum(1 for m in view.me.team if m.hp > 0)
+    seen = sum(1 for m in view.foe_shown if m.hp > 0)
+    return 0 < mine <= 2 and 0 < view.foe_left <= 2 and seen == view.foe_left
+
+
+class LateBlend(Evaluator):
+    """Today's evaluation, but the one fitted to exact play (scripts/train_eval_exact.py) where the solver's scope is
+    reached (in_exact_scope): its win shares there are far better scaled and slightly better ordered (docs/status.md,
+    2026-12-03)."""
+
+    def __init__(self, model: ValueModel, late: ValueModel, scale: tuple[float, float] | None = None):
+        super().__init__(model)
+        self.late = Evaluator(late)
+        self.scale = scale  # (a, b): a + b x puts the exact-play value on today's evaluation's scale
+
+    def __call__(self, view: View) -> float:
+        if not in_exact_scope(view):
+            return super().__call__(view)
+        x = self.late(view)
+        return x if self.scale is None else self.scale[0] + self.scale[1] * x
