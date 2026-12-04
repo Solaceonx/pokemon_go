@@ -7601,3 +7601,37 @@ its set (`.session_scratch/2026-12-02_bryan/review4.py`: minigame ratings per mo
   until the next Dark Pulse left Melmetal on 0.7% (won anyway).
 - **Shields like people (people_add 0.5)** shielded some non-lethal throws early: Clefable on 83 HP against a Primarina on
   6 HP (a bait Disarming Voice), Melmetal at 90%, Clefable at 82%. Left as is (the owner's setting).
+
+## Throws before fainting (2026-12-04): armed at low health; a wider danger check offered
+
+The owner: the late throws before fainting matter more than the line-ups. 2026-12-01 to 12-04 (170 battles, third and
+fourth accounts): 49 of our faints had a charged move paid for by the count; 5 threw first, **44 did not (0.26 a battle)**.
+The tap itself is quick (a median 0.2 s from the decision); the time goes before it
+(`.session_scratch/2026-12-04_late/`: `lags.py`, `armed.py`, `held.py`, `silent.py`, `cost.py`).
+
+- **19: paid in the last 2.5 s, ours already under 35%.** The fast move that paid had the next one queued behind it, so
+  the throw went a fast move late. look_ahead armed only 2 of them: asked ahead, the engine said 'fast' (4), no button
+  reading (5), not reached (8). The engine said 'fast' at 93 low-health look-aheads on 12-02 to 12-04, in 37 battles.
+- **19: paid 2.5 s or more before.** Of these, 11 with ours known under 35% had the low-health rule held by `could_faint`:
+  their fast move judged too weak, their charged move out of reach by a count that runs short, a guessed fast move (025318:
+  Vigoroth on 4% with Rock Slide paid, Jellicent's Hex guessed, fainted 2.2 s later). 2 were held by the pause after their
+  charged move with the fight already back (20261201-091203, 090744: 2.4 and 4.6 s). The rest: their move first, a throw
+  dropped, held at higher health.
+- **6: from above 35% in one go.**
+
+**Changed (on):** `Player.low_throw_ahead`. Where the low-health rule would throw (settled out, under 35%, `could_faint`,
+nothing paid yet, not farming down, no switch wanted), and the fast move under way pays for a move, look_ahead arms the
+hardest such move without asking the engine (the log's `armed` has `low`). `tests/test_low_throw_ahead.py`; 753 tests,
+PvPoke 108 of 108. Dry runs of 20261203-031243 and 033627: no errors. In 033627, Melmetal on 3% armed Double Iron Bash
+at 178.9 s and tapped it at 179.6 s as it was paid; live it fainted holding it.
+
+**Offered, off: `POGO_DANGER=wide`.** `could_faint` counts their energy with the usual margin (`foe_margin`), adds the two
+turns our throw takes (`THROW_DELAY_TURNS`), and treats under 10% health as always in danger. Of the 11 held by
+`could_faint`, it would have thrown in 7. Since 2026-11-20 (461 battles) it changes 87 spells:
+- 10 fainted holding the move, or the battle was lost holding it;
+- 71 threw anyway, a median 2.7 s later;
+- 5 switched out; 1 won.
+
+It is the owner's call (the 2026-11-28 sim study found low-health throws out of danger cost about 3 points a state).
+
+Not changed: the pause after their charged move at low health (2 cases in 170 battles).

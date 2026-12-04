@@ -148,6 +148,11 @@ PAID_FLOOR = _os.environ.get("POGO_PAID_FLOOR") == "1"
 # points each, the rest gained 5 to 6 (docs/status.md). POGO_LOW_THROW=any is the old rule.
 LOW_THROW_ANY = _os.environ.get("POGO_LOW_THROW") == "any"
 DANGER_TURNS = 4
+# POGO_DANGER=wide (off; the owner to decide, 2026-12-04): could_faint counts their energy with the usual margin, adds the
+# two turns our throw takes (THROW_DELAY_TURNS), and under 10% health is always in danger. Of 44 faints with a charged move
+# paid for (2026-12-01 to 12-04), 11 had the rule held by could_faint at under 35%; this would have thrown in 7. Since
+# 2026-11-20 (461 battles) it changes 87 spells: 10 ended fainting with the move, 71 threw anyway a median 2.7 s later.
+DANGER_WIDE = _os.environ.get("POGO_DANGER") == "wide"
 # A throw the engine chose stands for this long against its own change of mind to a fast move, while nothing has happened
 # in between: in the same battles such changes were toss-ups (+1 +/- 2 points for throwing), and their charged move came
 # first in 38% of those throws (66 of 176) against 20% of the ones it stuck to. POGO_KEEP_THROW=0 turns it off.
@@ -2732,9 +2737,13 @@ class Player:
         hardest charged move in reach by the top of the count (a shield is ours to spend, and may not be)?"""
         foe, us = view.foe, view.me.mon
         fast = foe.build.fast
-        turns = max(DANGER_TURNS, us.build.fast.turns)
+        if DANGER_WIDE and hp_share < 0.10:
+            return True  # a hit or two of anything, or a misread of a sliver of bar
+        turns = max(DANGER_TURNS, us.build.fast.turns) + (THROW_DELAY_TURNS if DANGER_WIDE else 0)
         hits = -(-turns // fast.turns)
         start = self.tracker.foe.hi if self.tracker.foe is not None else foe.energy
+        if DANGER_WIDE:
+            start += foe_margin(fast)  # their count runs short (FOE_MARGIN), as for every other call on their energy
         reach = min(100, start + hits * fast.energy_gain)
         hurt = hits * damage(foe, fast, us) + max((damage(foe, m, us) for m in foe.build.charged if m.energy <= reach), default=0)
         return hurt >= hp_share * us.build.hp
@@ -3249,6 +3258,14 @@ class Player:
         soon = min(100.0, have + gain)
         if not any(have < m.energy <= soon for m in mon.charged):
             return
+        due = self.low_throw_ahead(t, view, mon, have, soon)
+        if due is not None:
+            # The low-health throw (never faint with a charged move in hand) goes the moment the fast move under way
+            # pays for it, whatever the engine would say: asked, it said 'fast' at 93 low-health looks of 2026-12-02 to
+            # 12-04, the fast taps queued the next move, and the throw went one fast move late (2026-12-04, 031246:
+            # Clefable on 4% fainted 0.6 s after its Mystical Fire was tapped). Only where the rule itself would throw.
+            self.arm(t, mon, due, have, soon, slow, low=True)
+            return
         me = self.tracker.me.mon
         kept, cap = me.energy, self.engine.cap_ms
         me.energy, self.engine.cap_ms = int(soon), min(cap, 150)
@@ -3280,6 +3297,28 @@ class Player:
             self.log("ahead_not_armed", t, read=round(have, 1), soon=round(soon, 1), answer=self.name(ahead))
             self.slow_pause_for(t, mon, have, soon)
             return  # paid for already: the usual way
+        self.arm(t, mon, k, have, soon, slow)
+
+    def low_throw_ahead(self, t: float, view, mon, have: float, soon: float):
+        """The charged move the low-health rule will throw once the fast move under way has paid for it, or None: ours
+        settled out, under 35% and in danger (as for the rule itself), nothing paid for yet, and not farming down."""
+        if view is None or BETTER_SOON or self.switching is not None or self.switch_wanted is not None:
+            return None
+        if not self.settled_out(t, view) or any(have >= m.energy for m in mon.charged):
+            return None  # one paid for already: the rule throws it now
+        hp = self.hp_now(t, view)
+        if hp >= 0.35 or not (LOW_THROW_ANY or self.could_faint(view, hp)):
+            return None
+        pay = [j for j, m in enumerate(mon.charged) if have < m.energy <= soon]
+        if not pay:
+            return None
+        move = self.hardest(view, mon, pay)
+        if self.farm_down(view, mon, soon, t, move):
+            return None
+        return mon.charged.index(move)
+
+    def arm(self, t: float, mon, k: int, have: float, soon: float, slow: bool, low: bool = False) -> None:
+        """No more fast taps: throw charged move k the moment its button lights (look_ahead)."""
         # the move under way and a little: if the button has not lit by then, the fast taps go on
         duration = mon.fast.turns * 0.5
         hit_at = getattr(self, "my_hit_at", None)
@@ -3290,7 +3329,7 @@ class Player:
         self.tapping = False
         self.log("armed", t, move=mon.charged[k].id, read=round(have, 1), soon=round(soon, 1),
                  since_new=round(time.time() - self.reading_new_at, 2),
-                 tap_after_new=round(self.last_fast_tap - self.reading_new_at, 2))
+                 tap_after_new=round(self.last_fast_tap - self.reading_new_at, 2), **({"low": True} if low else {}))
 
     def slow_paid_wait(self) -> bool:
         """A long fast move and a charged move shown paid for (the buttons' reading, or the names under them): a fast
