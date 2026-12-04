@@ -7635,3 +7635,31 @@ turns our throw takes (`THROW_DELAY_TURNS`), and treats under 10% health as alwa
 It is the owner's call (the 2026-11-28 sim study found low-health throws out of danger cost about 3 points a state).
 
 Not changed: the pause after their charged move at low health (2 cases in 170 battles).
+
+## Kim's set of 2026-12-04 (Rillaboom lead): 1-4; no retap with ours under 20% (fixed)
+
+Third account, party `rilla_lead` (Rillaboom / Clodsire / Clefable; the owner chose Rillaboom to lead after a one-on-one
+check against the leads met in Great League: Mega, 124 battles: Rillaboom won 76% at two shields each, Clefable 61%,
+Clodsire 51%). On 0b288d6f. Lost to Altaria / Lickilicky / Greninja, Melmetal / Marowak / Dartrix, Forretress / Blastoise /
+Swalot, Talonflame / Politoed / Mega Mewtwo Y; beat Florges / Corviknight / Azumarill. Minigames 27 of 28 Excellent (a
+Drum Beating Great). The engine switched out of the Rillaboom lead at 2-3 s in four of five (Altaria, Melmetal,
+Forretress, Talonflame).
+
+**The owner: "you had a mystical fire against the forretress at the end with no shields and you didn't throw it"**
+(113522). Clefable on 19%, both buttons lit, Mystical Fire decided at 213.7 s, tapped at 214.9 s:
+- The tap waited 1.2 s because the energy reading was missing; on the count alone a throw wants one fast move over
+  the cost.
+- The tap was not taken. With ours under 20% of its bar there was no retap, a safeguard from 2026-11-22, so it stood 4 s
+  with no fast moves until 219.0 s.
+- Forretress's Earthquake knocked Clefable out at 220 s.
+
+The same happened in 112709 (Clefable, its last Pokémon, on 15%, 4.1 s, Altaria's Sky Attack first). The 11-22 tap that
+landed on the replacement prompt came with our bar unread for 3 s; the prompt was seen 0.06 s after the retap.
+
+**Fixed:** a retap needs our bar on the fresh frame at 2% or more (`RETAP_MIN_BAR`, `POGO_RETAP_MIN_BAR`; was 20%), or
+none of ours left to send in (no prompt can come). `tests/test_low_retap.py`; 756 tests, PvPoke 108 of 108. Dry runs of
+112709 and 113522: no errors; in 112709 Clefable on 15% retapped every 0.2 to 0.5 s from 165.7 s where live it stood
+4 s.
+
+Not changed: the 1.2 s count-only margin with ours under 35% (the paid buttons not read as a reading); a charged tap
+right after ours comes in (6 of 44 not taken since 11-20).

@@ -75,6 +75,8 @@ PRECOMPUTE_MS = 500
 # A charged move's button tapped again every 0.2 s until the game has the move (Player.throw); POGO_SPAM_CHARGED=0
 # goes back to a second tap every 0.6 s while the buttons read it paid for
 SPAM_CHARGED = _os.environ.get("POGO_SPAM_CHARGED", "1") != "0"
+# The least of our bar on the frame for a charged retap (the wait after the tap): 0.2 until 2026-12-04
+RETAP_MIN_BAR = float(_os.environ.get("POGO_RETAP_MIN_BAR", "0.02"))
 # A switch's bench portrait tapped again every 0.2 s until the switch shows, for up to SWITCH_SPAM_S after the first
 # tap (Player.check_switch); POGO_SPAM_SWITCH=0 goes back to one tap and one retry once it is seen not to be taken
 SPAM_SWITCH = _os.environ.get("POGO_SPAM_SWITCH", "1") != "0"
@@ -3667,7 +3669,13 @@ class Player:
             # Not on an old frame, and not with ours low or its bar unread: as ours faints the replacement prompt comes
             # up, and its right card is where the right button is (2026-11-22, the owner's first Ultra League battle:
             # a Body Slam retap 0.05 s before the prompt was seen sent in Feraligatr, not the Virizion chosen)
-            safe = time.time() - when < 0.12 and bars.get("mine", 0.0) >= 0.2
+            # Ours low is when the throw matters most (2026-12-04, Kim: Clefable on 15% and 19% tapped Mystical Fire once,
+            # the tap was not taken, no retap under 20%, and it stood 4 s with no fast moves; Altaria's Sky Attack and
+            # Forretress's Earthquake went first). The 11-22 tap on the prompt came with our bar unread for 3 s: any of
+            # our bar showing on this fresh frame is enough (a faint plays out before the prompt comes), and with none
+            # of ours left to send in there is no prompt at all.
+            last_one = getattr(self, "my_left_seen", None) == 1
+            safe = time.time() - when < 0.12 and (last_one or bars.get("mine", 0.0) >= RETAP_MIN_BAR)
             if drawn and safe and time.time() - last_tap > (0.2 if SPAM_CHARGED else 0.6) and (
                     SPAM_CHARGED or (e is not None and e >= move.energy) or named):
                 self.touch(point, f"charged move {k + 1} again: {move.name}")
