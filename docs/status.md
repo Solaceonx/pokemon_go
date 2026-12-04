@@ -7580,3 +7580,24 @@ Excellent (2 Great, 1 Nice, 1 unread), no minigame unswiped, taps not taken 0.4 
 Not changed: the engine's strategy (the owner-fitted rulebook settings all cost strength in simulation; the exact-value
 evaluation orders late positions about as today's does). Losses were strategy: e.g. 011819 (held energy for Superpower
 with their Dynamic Punch ready and no shields), 012217 (left Whiscash on 8 HP; sent an 11% Vigoroth into their sac swap).
+
+## The fourth account's 25 battles of 2026-12-04 (02:40-04:38 PST): 11-14
+
+Same build as 2026-12-03 (8b787090; sac and the rescue switch off on this account). Great League: Mega Edition this
+week. Sets 3-2, 2-3, 1-4, 3-2, 2-3 (one search timed out with no battle, not counted). Every battle reviewed after
+its set (`.session_scratch/2026-12-02_bryan/review4.py`: minigame ratings per move, swaps, shields, flags).
+
+- **Opponents:** Mimikyu met 5 times (1 won), Cramorant 4 (1), Talonflame 4 (2), Jellicent 3 (0), Azumarill 2 (0).
+  Mimikyu and Azumarill wall all three of ours (Vigoroth's normal and fighting moves, Melmetal's Double Iron Bash into
+  water); most losses were the line-up, not a blunder.
+- **Minigames 142 of 152 Excellent (93%)**: Double Iron Bash **40 of 47 (85%)** against 43 of 45 on 2026-12-03; every
+  other move 92-100%. On the clip looked at, its nut icons came on the left while the swipe worked the right.
+- **Taps:** no idle beyond 1.9 s in a battle (1.1 s a battle without fast taps around a charged tap); 13 charged taps
+  not taken, most of them ours fainting as it threw (Clefable twice, Melmetal twice, Vigoroth): the low-health throw
+  is late. Since 2026-12-01 (154 battles), 62 charged taps had 1.5 s or more with no fast taps and no throw, 32 of them
+  ending in their throw or our faint; once (20261204-032125) the screen was unreadable, the energy count said 47 against
+  38 on the buttons, and the tap waited 2.2 s. **A stall of 7 s** (20261204-041051, 162.7-169.6 s): a pending switch to
+  Clefable was retapped after Umbreon's Dark Pulse while the engine now said Double Iron Bash; no taps and no looks
+  until the next Dark Pulse left Melmetal on 0.7% (won anyway).
+- **Shields like people (people_add 0.5)** shielded some non-lethal throws early: Clefable on 83 HP against a Primarina on
+  6 HP (a bait Disarming Voice), Melmetal at 90%, Clefable at 82%. Left as is (the owner's setting).
