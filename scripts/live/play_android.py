@@ -77,6 +77,8 @@ PRECOMPUTE_MS = 500
 SPAM_CHARGED = _os.environ.get("POGO_SPAM_CHARGED", "1") != "0"
 # The least of our bar on the frame for a charged retap (the wait after the tap): 0.2 until 2026-12-04
 RETAP_MIN_BAR = float(_os.environ.get("POGO_RETAP_MIN_BAR", "0.02"))
+# Ours under this share of its health: a lit, named button counts as paid for (Player.visibly_paid)
+URGENT_PAID_HP = float(_os.environ.get("POGO_URGENT_PAID_HP", "0.35"))
 # A switch's bench portrait tapped again every 0.2 s until the switch shows, for up to SWITCH_SPAM_S after the first
 # tap (Player.check_switch); POGO_SPAM_SWITCH=0 goes back to one tap and one retry once it is seen not to be taken
 SPAM_SWITCH = _os.environ.get("POGO_SPAM_SWITCH", "1") != "0"
@@ -2473,7 +2475,10 @@ class Player:
         floor = self.paid_floor_now()  # shown paid since our last throw: still paid (note_paid)
         have = max(have, floor)
         urgent_paid = []
-        if rgb is not None and view is not None and self.settled_out(t, view) and self.hp_now(t, view) < 0.10:
+        # A button lit with its move's name under it is paid for, whatever the reading says. Under 35% (was 10%, to
+        # 2026-12-04): Clefable on 19% against Forretress, both buttons lit, no reading, waited 1.2 s on the count's
+        # margin before tapping Mystical Fire (113522)
+        if rgb is not None and view is not None and self.settled_out(t, view) and self.hp_now(t, view) < URGENT_PAID_HP:
             urgent_paid = self.visibly_paid(rgb)
             have = max(have, max((mon.charged[k].energy for k in urgent_paid), default=0))
         if not search_charges and view is not None and self.settled_out(t, view) and self.switching is None:

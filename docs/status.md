@@ -7663,3 +7663,8 @@ none of ours left to send in (no prompt can come). `tests/test_low_retap.py`; 75
 
 Not changed: the 1.2 s count-only margin with ours under 35% (the paid buttons not read as a reading); a charged tap
 right after ours comes in (6 of 44 not taken since 11-20).
+
+**Then (owner: "do anything you can to win"):** a lit, named button counts as paid under 35% of our health, was 10%
+(`URGENT_PAID_HP`; the 1.2 s count-only wait in 113522). And `POGO_DANGER=wide` is on for the third account's sets from
+2026-12-04 12:20 (`.session_scratch/2026-12-04_kim/set3n.sh`). 756 tests, PvPoke 108 of 108; dry run of 113522 with both:
+no errors.
