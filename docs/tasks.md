@@ -58,7 +58,7 @@ strongest players' decisions on the exams.
 
 | # | Task | Needs |
 |---|---|---|
-| **57** | **Read the screen one way, checked against the game's own proofs: one screen-state reader, one rule check for every energy number, and an audit over all recorded battles** — open (the owner, 2026-12-05) | Python, numpy, PyAV; the recordings on the owner's Mac; about an hour of one core to decode |
+| **57** | **Read the screen one way, checked against the game's own proofs: one screen-state reader, one rule check for every energy number, and an audit over all recorded battles** — Claude on the owner's Mac, under way (branch `task57-screen`) | Python, numpy, PyAV; the recordings on the owner's Mac; about an hour of one core to decode |
 | **50** | **Opponents that play like strong players, and a test bench of them: a policy fitted on the creators' records and rated opponents, scored on players held out** — open (the owner, 2026-11-27; the goal: #1) | Python, numpy; small data |
 | **51** | **The engine's search against strong players: shields and baits first, played to the end with task 50's opponent inside** — open (the owner, 2026-11-27); first step measured 2026-11-27 (`status.md`) | Task 50; 3 workers, hours per comparison |
 | **52** | **Team choice for the rated field, and the roster it needs: the field from rated battles, a picker over the owner's roster, a power-up list** — open (the owner, 2026-11-27) | Python; hours of computing |
@@ -100,7 +100,7 @@ strongest players' decisions on the exams.
 hindsight, but no change helps once wins are counted). Task 1 (catalogue of videos) is partly
 covered by `data/video_sources.csv`; task 3 (fast frame recognition for live play) waits on task 13.
 
-## 57. Read the screen one way, checked against the game's own proofs — open (the owner, 2026-12-05)
+## 57. Read the screen one way, checked against the game's own proofs — Claude on the owner's Mac, under way (the owner, 2026-12-05; branch `task57-screen`)
 
 **Why.** The owner: a general fix for the reading, not one more patch. The live player reads the screen with about 15
 separate pixel tests (header, bars, button rims, the fill, the names under the buttons, the countdown disc, the shield
