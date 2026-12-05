@@ -7689,3 +7689,20 @@ at 44 (5.0%). So the margin stays until the count is fixed. Two of the day's los
 104949, `throw_before_theirs` fired on Pyroar's count of 30 plus one assumed Incinerate (20) = Flame Charge's 50, and threw
 Double Iron Bash (42, resisted) one Thunder Shock before Superpower (108, a knock-out); Flame Charge came 21 s later.
 Pyroar's fast move was never seen (Incinerate "guessed"); its hits came 1.3 to 1.6 s apart.
+
+**Tried and reverted (2026-12-05): a retap on the move's name when the rims are unread.** In 095958 Vigoroth (ours the
+last, 11%) tapped Rock Slide once at 217.7 s on a count of 47 and stood 4 s with no fast moves. The idea: the name under
+a button shows only on a button drawn and paid for, so let it stand for the rims. Dry run of 095958: it retapped at
+218.1 s, and at 8 other throws; but the frames at 218.1 s and 8.6 s show no lit button, only the see-through ring of an
+unpaid button over Vigoroth's (and Clefable's) light body, so the "name" was the body showing through. Not kept.
+The corrected reading of 095958: Rock Slide was not paid for; our count of Vigoroth's energy ran over (47 against under
+40), as on 12-01 (52 counted, 3.6 and 10.6 read). Open: Vigoroth's count, and the 4 s wait with no fast moves when the
+buttons cannot be read and the count says paid.
+
+**Count against their throws, by entry** (same 882 throws): the plain count was short at a new Pokémon's first 20 s 41%
+(median 8 short), later 26%; at one switched back in, first 20 s 32% (median 18 short); the lead 27% then 21%. Whether
+their fast move was seen or guessed made no difference (28% against 29%). Rearranging the margin (a head start of one of
+their fast moves for 20 s after an entry, plus 2 to 3 turns) moved the short share from 13.7% to 12.1 or 7.5% on the
+battles not used to choose it, for 1.3 to 5.4 more energy of margin on average: the same trade, so the count itself has
+to find the turns it misses (each named throw proves their energy was at least its cost: an audit of the footage before
+the short ones).
