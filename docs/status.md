@@ -7668,3 +7668,24 @@ right after ours comes in (6 of 44 not taken since 11-20).
 (`URGENT_PAID_HP`; the 1.2 s count-only wait in 113522). And `POGO_DANGER=wide` is on for the third account's sets from
 2026-12-04 12:20 (`.session_scratch/2026-12-04_kim/set3n.sh`). 756 tests, PvPoke 108 of 108; dry run of 113522 with both:
 no errors.
+
+## Live, 2026-12-05: an energy reading that falls with no throw is a misread; their count runs short
+
+**Bryan's account (fourth), 13-12 on the day.** In 104541 Melmetal's buttons read 72 at 125.6 s, then 40.8 at 130.0 (the
+two lit buttons' "one throw's worth or two" taken as one); the player believed 41, so it threw one Double Iron Bash
+late and, after it, counted 15 where the buttons later read 74. It fainted to Clodsire's Earthquake holding two Double
+Iron Bashes.
+
+**Fixed:** a reading more than 10 under the last one, within 8 s of it and with no minigame of ours since, is not taken
+(`ENERGY_DROP_S`, `POGO_ENERGY_DROP_S=0` takes every reading; `spent_at` set after our minigame); logged as
+`energy_drop_ignored`. `tests/test_energy_drop.py`; 761 tests, PvPoke 108 of 108. Dry run of 104541: no errors; the guard
+fired at 130.0 s (40.8 against 72.1), the count went 72, 81, 90, the first Double Iron Bash was decided at 133.0 s
+(live 134.5) and after it the count was 65 (live 15; the buttons read 74).
+
+**Their energy count is short at our shield prompts** (all 882 named throws after a prompt, 12-01 to 12-05): the plain
+count was under the cost of the move they threw at 254 (28.8%), by more than 10 at 98; with the margin (`foe_margin`)
+at 44 (5.0%). So the margin stays until the count is fixed. Two of the day's losses came from the margin's caution:
+104541, the last shield spent on Dedenne's Parabolic Charge (count 53, with the margin 80 to 89, Play Rough 60 assumed);
+104949, `throw_before_theirs` fired on Pyroar's count of 30 plus one assumed Incinerate (20) = Flame Charge's 50, and threw
+Double Iron Bash (42, resisted) one Thunder Shock before Superpower (108, a knock-out); Flame Charge came 21 s later.
+Pyroar's fast move was never seen (Incinerate "guessed"); its hits came 1.3 to 1.6 s apart.

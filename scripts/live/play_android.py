@@ -77,6 +77,10 @@ PRECOMPUTE_MS = 500
 SPAM_CHARGED = _os.environ.get("POGO_SPAM_CHARGED", "1") != "0"
 # The least of our bar on the frame for a charged retap (the wait after the tap): 0.2 until 2026-12-04
 RETAP_MIN_BAR = float(_os.environ.get("POGO_RETAP_MIN_BAR", "0.02"))
+# A reading of our energy this far under the last one, within this many seconds of it and with no throw of ours
+# since, is a misread and not taken (Player.read_energy; 2026-12-05). POGO_ENERGY_DROP_S=0 takes every reading
+ENERGY_DROP_S = float(_os.environ.get("POGO_ENERGY_DROP_S", "8"))
+ENERGY_DROP_TOL = 10.0
 # Ours under this share of its health: a lit, named button counts as paid for (Player.visibly_paid)
 URGENT_PAID_HP = float(_os.environ.get("POGO_URGENT_PAID_HP", "0.35"))
 # A switch's bench portrait tapped again every 0.2 s until the switch shows, for up to SWITCH_SPAM_S after the first
@@ -1872,8 +1876,20 @@ class Player:
                 if last - 6 <= one <= last + fast.energy_gain * math.ceil(dt / (fast.turns * 0.5) + 1) + 6:
                     e = one
         prev, self._energy_raw = self._energy_raw, ((e, when) if e is not None else None)
-        if e is not None and prev is not None and when - prev[1] < 0.25 and abs(e - prev[0]) <= 5:
-            last = self.energy_read
+        last = self.energy_read
+        if (e is not None and prev is not None and when - prev[1] < 0.25 and abs(e - prev[0]) <= 5
+                and ENERGY_DROP_S > 0 and last is not None and e < last[0] - ENERGY_DROP_TOL
+                and when - last[1] < ENERGY_DROP_S and getattr(self, "spent_at", 0.0) < last[1]):
+            # Our energy falls only when we throw (a switch or a faint clears the reading; a throw sets spent_at): a
+            # reading well under the last one with no throw since is a misread. 2026-12-05, 104541: Melmetal read 72
+            # at 125.6 s, then 40.8 at 130.0 (the buttons' "one throw's worth or two" taken as one), was believed on
+            # 41, threw one Double Iron Bash, fast-moved 11 s with about 74 in hand and fainted to Clodsire's
+            # Earthquake with two Double Iron Bashes unthrown. Taken after ENERGY_DROP_S, if the earlier was wrong.
+            if getattr(self, "_drop_logged", None) != last:
+                self._drop_logged = last
+                self.log("energy_drop_ignored", when - (self.t0 or when), read=round(e, 1), last=round(last[0], 1),
+                         since=round(when - last[1], 2))
+        elif e is not None and prev is not None and when - prev[1] < 0.25 and abs(e - prev[0]) <= 5:
             if (last is None or when - last[1] > 1.5
                     or abs(e - self.reading_base) >= 0.5 * self.team[self.active].fast.energy_gain):
                 self.reading_new_at, self.reading_base = when, e
@@ -3828,6 +3844,7 @@ class Player:
         try:
             self._minigame(k, move, since)
         finally:
+            self.spent_at = time.time()  # our energy fell: a lower reading from now on is the throw's (read_energy)
             self.names_seen = self._names_raw = None  # the names read before the move no longer hold
             self._floors().pop(self.active, None)  # nor what they showed paid for: the move spent it
             self.names_blocked_until = time.time() + 1.5  # its attack plays now, over the buttons
