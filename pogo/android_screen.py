@@ -84,6 +84,19 @@ def countdown(a: np.ndarray) -> bool:
     return hits >= 3
 
 
+# Task 57: the countdown also by the reader fitted on the recordings (pogo/screen_readers.py, data/screen/countdown.npz),
+# which takes the darker disc this test misses (2026-12-05, 095958: Marowak's Shadow Ball, two of the four points about
+# (25, 82, 122), found 5 s late). POGO_READERS=0 keeps the pixel test alone.
+READERS = __import__("os").environ.get("POGO_READERS", "1") != "0"
+
+
+def countdown_read(a: np.ndarray) -> bool:
+    if not READERS or a.shape[:2] != (H, W):
+        return False
+    from pogo import screen_readers
+    return bool(screen_readers.countdown(a))
+
+
 def shield_prompt(a: np.ndarray) -> bool:
     sx, sy = _scale(a)
     x0, y0, x1, y1 = SHIELD_ICON
@@ -462,14 +475,13 @@ def button_rim(a: np.ndarray, k: int) -> float:
     """How sharply button k's rim is drawn: the median brightness step across a circle near its edge, the best of a
     few radii (a button on screen: 10 or more, empty; 150 or more, paid; hidden: under 4)."""
     h, w = a.shape[:2]
-    g = a.astype(np.float32).mean(2)
     cx, cy = BUTTONS[k][0] * w, BUTTONS[k][1] * h
     ang = np.linspace(0, 2 * np.pi, 120, endpoint=False)
 
-    def ring(r):
+    def ring(r):  # the grey of the ring's pixels only (the whole frame's grey took 4 ms a call; task 57)
         xs = (cx + r * w * np.cos(ang)).astype(int).clip(0, w - 1)
         ys = (cy + r * w * np.sin(ang)).astype(int).clip(0, h - 1)
-        return g[ys, xs]
+        return a[ys, xs].astype(np.float32).mean(1)
     return max(float(np.median(np.abs(ring(r + 0.006) - ring(r - 0.006)))) for r in np.arange(0.080, 0.104, 0.004))
 
 
@@ -588,7 +600,7 @@ def read(a: np.ndarray, t: float) -> Look:
     head = header_visible(a)
     look = Look(t=t, header=head, bars=bars_held(a, t), buttons=buttons(a), shield_prompt=shield_prompt(a))
     look.replace_prompt = not look.shield_prompt and replace_prompt(a)
-    look.countdown = countdown(a)
+    look.countdown = countdown(a) or countdown_read(a)
     if head:
         look.my_left, look.foe_left = left(a, "mine"), left(a, "theirs")
         look.my_shields, look.foe_shields = shields(a, "mine"), shields(a, "theirs")

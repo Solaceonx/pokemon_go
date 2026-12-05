@@ -3606,7 +3606,7 @@ class Player:
         # that (2.9 s at most), and a late one is still watched for and swiped (watch_queued); a tap the count
         # wrongly said was paid for stopped the fast taps for the whole wait (37 times in 13 battles)
         wait = 2.3 if count_only else 3.0
-        target_missing_at = None
+        target_missing_at = cd_since = None
         while time.time() - tapped < (4.0 if paid_seen or floor_paid or gone >= 3 else wait):  # paid for: it can start 3 s after the tap
             rgb, when = self.phone.next_frame(last, timeout=0.3)
             if when <= last:
@@ -3643,6 +3643,20 @@ class Player:
             # both buttons gone: a close-up, ours or theirs (the minigame keeps a health bar up, so `on` can stay true)
             hidden = screen.button_rim(rgb, 0) < 10 and screen.button_rim(rgb, 1) < 10
             gone = gone + 1 if hidden else gone  # taken at the first tap, the buttons go at once and never say paid
+            # Their countdown with no shield of ours left: no prompt comes, and the loop's own countdown test does not
+            # run while ours waits here (2026-12-05, 095958: Marowak's Shadow Ball charged from 214.4 s, Rock Slide
+            # was tapped at 217.7 into it and the wait ran to 221.7 with the count going on, 30 read and 47 counted).
+            # Held 0.25 s with our two buttons not both up, as countdown_up; ours would show Get Ready! first.
+            if (screen.countdown(rgb) or screen.countdown_read(rgb)) and not (
+                    on and all(screen.button_rim(rgb, slot) >= 10 for slot in (0, 1))):
+                cd_since = when if cd_since is None else cd_since
+            else:
+                cd_since = None
+            if cd_since is not None and when - cd_since >= 0.25:
+                self.log("throw_beaten", self.now(), move=move.id, by="countdown")
+                self.queue_throw(k, move, tapped, target, retap=True)
+                self.block_attack_controls(bt)
+                return
             said = "theirs" if screen.shield_prompt(rgb) else None if on and not hidden else screen.cue(self.names.ocr, rgb)
             if said == "theirs":
                 # Theirs goes first; ours still waits and plays when theirs is over (2026-11-07: a Body Slam went
