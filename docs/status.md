@@ -7706,3 +7706,15 @@ their fast moves for 20 s after an entry, plus 2 to 3 turns) moved the short sha
 battles not used to choose it, for 1.3 to 5.4 more energy of margin on average: the same trade, so the count itself has
 to find the turns it misses (each named throw proves their energy was at least its cost: an audit of the footage before
 the short ones).
+
+**Correction (2026-12-05, later): 095958 was their charged move, unseen.** Frames taken at the log's own times (the
+recording starts 19.5 s before the log): the buttons read Vigoroth's energy 15 to 30 from 212.5 to 214.1 s; from 214.4 s
+there are no buttons at all, but Marowak's Shadow Ball charging (the countdown disc at the top, "No Protect Shields
+remaining!") until 221.7 s. With no shield of ours left there is no prompt, and `screen.countdown` matched only from
+219.3 s: its disc here was darker than SLATE (two of the four points about (25, 82, 122)), so three of four points
+failed. From 217.7 s the player sat in `throw()`'s wait, which looks for the shield prompt but not the countdown. Our
+count ran on through Marowak's move (30 read, 47 counted) and the Rock Slide tap could not be taken. The loss stands
+(Vigoroth had 30 of 40 when Marowak began). The "see-through ring" of the entry above was the field with no button on it.
+Across the live logs since 2026-11-22: of 2,497 charged moves of theirs named, 344 came with no warning (no prompt, no
+countdown) against 169 countdowns seen, so the countdown is missed about two times in three. Fix proposed: a countdown
+test that takes the darker disc, and the same test inside `throw()`'s wait; check it on the recordings of the 344.
