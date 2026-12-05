@@ -1234,7 +1234,15 @@ class Player:
                 self.on_replace_prompt(t, look, rgb)
                 continue
             if self.countdown_up(t, look, rgb):
-                self.block_attack_controls(t)
+                if getattr(self, "countdown_blocked_since", None) != self.countdown_since:
+                    self.countdown_blocked_since = self.countdown_since
+                    self.block_attack_controls(t)
+                else:
+                    # Task 57: the ring test sees the disc to its last frame; re-arming the 3 s wait on each frame held
+                    # the fast taps about 3 s past the end of their move (dry run of 095958: back at 18.1 s, not 15.2)
+                    keep = self.attack_controls_not_before
+                    self.block_attack_controls(t, minimum=1.0)
+                    self.attack_controls_not_before = max(keep, t + 1.0)
                 self.pause_clock(t)
                 # A charged move's countdown (theirs with no prompt, or ours while they choose to shield): the fight
                 # is not on, whatever the header and bars say (2026-11-09, 124910: through Beedrill's 5 s our count
@@ -1879,6 +1887,7 @@ class Player:
         last = self.energy_read
         if (e is not None and prev is not None and when - prev[1] < 0.25 and abs(e - prev[0]) <= 5
                 and ENERGY_DROP_S > 0 and last is not None and e < last[0] - ENERGY_DROP_TOL
+                and getattr(self, "switching", None) is None
                 and when - last[1] < ENERGY_DROP_S and getattr(self, "spent_at", 0.0) < last[1]):
             # Our energy falls only when we throw (a switch or a faint clears the reading; a throw sets spent_at): a
             # reading well under the last one with no throw since is a misread. 2026-12-05, 104541: Melmetal read 72
@@ -1888,6 +1897,16 @@ class Player:
             if getattr(self, "_drop_logged", None) != last:
                 self._drop_logged = last
                 self.log("energy_drop_ignored", when - (self.t0 or when), read=round(e, 1), last=round(last[0], 1),
+                         since=round(when - last[1], 2))
+        elif (e is not None and prev is not None and when - prev[1] < 0.25 and abs(e - prev[0]) <= 5
+                and ENERGY_DROP_S > 0 and last is not None and when - last[1] < ENERGY_DROP_S
+                and getattr(self, "switching", None) is None and e > last[0] + self.team[self.active].fast.energy_gain * (
+                    math.ceil((when - last[1]) / (self.team[self.active].fast.turns * 0.5)) + 1) + 5):
+            # Task 57, the same rule the other way: our energy rises no faster than our fast moves, one more for the
+            # move under way and a reading's own few points. Taken after ENERGY_DROP_S, if the earlier was wrong.
+            if getattr(self, "_rise_logged", None) != last:
+                self._rise_logged = last
+                self.log("energy_rise_ignored", when - (self.t0 or when), read=round(e, 1), last=round(last[0], 1),
                          since=round(when - last[1], 2))
         elif e is not None and prev is not None and when - prev[1] < 0.25 and abs(e - prev[0]) <= 5:
             if (last is None or when - last[1] > 1.5
@@ -3131,8 +3150,16 @@ class Player:
         13 s of our minigame, and each put their energy at nothing (Galarian Moltres from 42 to 0 at 85 s, after our
         Torch Song; its Payback, 60, came at 90 s with the count at 21). The one this keeps was a real throw."""
         now = time.time()
+        # Task 57: ours is the one right after our minigame, before the fight is back; one after our controls came back
+        # from our throw is theirs (2026-12-05, 095958: Marowak's Shadow Ball 13 s after our Rock Slide, the fight
+        # back at 212.2 s; told to the tracker at 220.9 s, 5 s after the countdown was seen at 216).
+        back = getattr(self, "controls_resumed_at", None)
+        # The fight back 1.5 s or more: the disc of ours fades just after it (dry run of 095958: one 0.3 s after
+        # the controls came back was taken for theirs and spent Marowak's energy)
+        fight_back = (back is not None and self.t0 is not None and self.t0 + back > self.my_throw_at + 1.0
+                      and now - (self.t0 + back) >= 1.5)
         return (not self.pending_theirs and now - max(self.prompt_seen, self.their_throw_at) > 10.0
-                and self.tracker.me.shields == 0 and now - self.my_throw_at > 18.0)
+                and self.tracker.me.shields == 0 and (now - self.my_throw_at > 18.0 or fight_back))
 
     def foe_name_new(self) -> bool:
         """Their name has been read as another Pokémon since the tracker was last told."""

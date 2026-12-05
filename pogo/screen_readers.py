@@ -70,10 +70,10 @@ def reader(name: str):
 # The countdown disc is see-through (dark over blue sky, near black at night, grey under the shield prompt), so its
 # colour is no use; its shape is: a near-white ring about 7 px of the 24 x 24 corner from (12, 11.5), brighter than
 # the disc just inside it. Clouds are white on both sides of the ring and fail. RING_CUT is the median step, over 32
-# points of the ring, from 2 px inside to the ring (the best of four radii); set on the battles not held out.
+# points of the ring, from 2 px inside to the ring (the best of four radii).
 RING_C = (12.0, 11.5)
 RING_R = (6.5, 7.0, 7.5, 8.0)
-RING_CUT = 15.0
+RING_CUT = 30.0  # real discs 80-95 at the start; 16-20 seen over the fight (095958, 212-214 s)
 _ANG = np.linspace(0, 2 * np.pi, 32, endpoint=False)
 
 

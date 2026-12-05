@@ -120,6 +120,8 @@ def audit(stems, logs: Path, reader: Reader) -> dict:
             s["banners"] += 1
             hit = any(tb - BEFORE <= x <= tb + 0.5 for x in starts)
             s["found"] += hit
+            if hit:
+                s.setdefault("lead", []).append(tb - min(x for x in starts if tb - BEFORE <= x <= tb + 0.5))
             warned = any(tb - BEFORE <= p <= tb for p in prompts)
             if not warned:
                 s["unwarned"] += 1
@@ -240,7 +242,7 @@ def recount(stems, logs: Path, how: str, fight_path: str | None, reader: Reader,
     sys.path.insert(0, str(ROOT))
     from pogo.gamedata import GameData
     gd = GameData()
-    names = ("time", "tracker_lo", "tracker_hi")
+    names = ("time", "tracker_lo", "tracker_hi", "tracker_lo+margin", "max(lo,time)")
     s = {n: {"throws": 0, "short": 0, "spare": [], "faints": 0, "over": 0} for n in names}
 
     def cheapest(species):
@@ -290,7 +292,11 @@ def recount(stems, logs: Path, how: str, fight_path: str | None, reader: Reader,
                 if who is None or last_look is None:
                     continue
                 gain = gd.moves[fast].energy_gain if fast in gd.moves else 4
-                est = {"time": energy.get(who, 0.0), "tracker_lo": last_look[3], "tracker_hi": last_look[4]}
+                turns = gd.moves[fast].turns if fast in gd.moves else 2
+                margin = max(1, -(-2 // turns)) * gain  # play_android.foe_margin: one fast move or 2 turns
+                est = {"time": energy.get(who, 0.0), "tracker_lo": last_look[3], "tracker_hi": last_look[4],
+                       "tracker_lo+margin": last_look[3] + margin,
+                       "max(lo,time)": max(last_look[3], energy.get(who, 0.0))}
                 if kind == "throw":
                     cost = gd.moves[what].energy
                     for n in names:
@@ -309,6 +315,76 @@ def recount(stems, logs: Path, how: str, fight_path: str | None, reader: Reader,
                 m = gd.moves[fast]
                 energy[who] = min(100.0, energy.get(who, 0.0)
                                   + rate * m.energy_gain * (t[i] - t[i - 1]) / (m.turns * 0.5))
+    return s
+
+
+def recount_ours(stems, logs: Path, how: str, fight_path: str | None, reader: Reader, rate: float = 1.0,
+                 rules: bool = True) -> dict:
+    """Our energy counted by fight time (we tap fast moves whenever the fight is on), the countdown taking the fight
+    off, against the buttons' fill at each look with a reading: off by more than one fast move? The count restarts from
+    each reading, as the player's does, and falls by the cost when our throw starts."""
+    sys.path.insert(0, str(ROOT))
+    from pogo.gamedata import GameData
+    gd = GameData()
+    s = {"readings": 0, "off": 0, "over": 0, "under": 0, "rejected": 0}
+    for stem in stems:
+        d = np.load(FRAMES / f"{stem}.npz")
+        rows = read_rows(logs / f"{stem}.jsonl")
+        t = d["t"]
+        on = fight_on(d, logs, stem, how, fight_path)
+        cdon = np.zeros(len(t), bool)
+        for x in sustained(t, reader.countdown(d) & ~buttons_up(d)):
+            j = np.flatnonzero((t >= x - HOLD) & (t <= x + 8.0))
+            for k in j:  # the countdown and what follows it until the buttons are back
+                if buttons_up(d)[k] and t[k] > x:
+                    break
+                cdon[k] = True
+        on = on & ~cdon
+        fast = {}
+        for r in rows:
+            if r.get("kind") == "team":
+                fast = {m[0]: m[1] for m in r.get("team", [])}
+                break
+        marks = sorted([(r["t"], "look", r) for r in rows if r.get("kind") == "look"]
+                       + [(r["t"], "throw", r) for r in rows if r.get("kind") == "throw_started"], key=lambda x: x[0])
+        base, ft, sp, mi = None, 0.0, None, 0
+
+        def now():  # completed fast moves only, as the fill shows them
+            m = gd.moves[fast[sp]]
+            return min(100.0, base + int(rate * ft / (m.turns * 0.5)) * m.energy_gain)
+        for i in range(1, len(t)):
+            while mi < len(marks) and marks[mi][0] <= t[i]:
+                _, kind, r = marks[mi]
+                mi += 1
+                ok = base is not None and sp in fast and fast[sp] in gd.moves
+                if kind == "throw":
+                    if ok and r.get("move") in gd.moves:
+                        base, ft = max(0.0, now() - gd.moves[r["move"]].energy), 0.0
+                    continue
+                o = r.get("obs", {})
+                if o.get("my_species") != sp:
+                    sp, base, ft = o.get("my_species"), None, 0.0
+                    ok = False
+                read = o.get("my_energy")
+                if read is not None and ok and rules:
+                    # the game's rules on the reading itself: no fall without a throw of ours, no rise faster than
+                    # our fast moves (plus one, and a reading's own few points)
+                    m = gd.moves[fast[sp]]
+                    most = base + (int(ft / (m.turns * 0.5)) + 1) * m.energy_gain + 5
+                    if read < base - 10 or read > most:
+                        s["rejected"] += 1
+                        read = None
+                if read is not None and ok:
+                    gain = gd.moves[fast[sp]].energy_gain
+                    e = now()
+                    s["readings"] += 1
+                    s["off"] += abs(e - read) > gain
+                    s["over"] += e - read > gain
+                    s["under"] += read - e > gain
+                if read is not None:
+                    base, ft = float(read), 0.0
+            if base is not None and on[i]:
+                ft += t[i] - t[i - 1]
     return s
 
 
@@ -378,7 +454,9 @@ def report(name: str, s: dict) -> str:
     return (f"{name}: {s['battles']} battles, {s['banners']} banners of theirs; countdown found before "
             f"{pct(s['found'], s['banners'])} of them, before {pct(s['unwarned_found'], s['unwarned'])} of the "
             f"{s['unwarned']} with no shield prompt; false alarms {s['false']} ({s['false'] / max(s['minutes'], 1e-9):.2f} "
-            f"a minute of battle), {s['false_hit']} within 0.3 s of a fast move landing")
+            f"a minute of battle), {s['false_hit']} within 0.3 s of a fast move landing; found a median "
+            f"{np.median(s.get('lead', [0])):.1f} s before the banner, {100 * np.mean(np.array(s.get('lead', [0])) >= 2.0):.0f}% "
+            f"2 s or more before")
 
 
 def stems_with(logs: Path, test_only: bool) -> list:
@@ -445,7 +523,7 @@ def fit_countdown(logs: Path, out: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("what", nargs="?", default="audit",
-                    choices=["audit", "fit-countdown", "energy", "fit-fight", "fight", "recount"])
+                    choices=["audit", "fit-countdown", "energy", "fit-fight", "fight", "recount", "recount-ours"])
     ap.add_argument("--clock", default="proofs", choices=["proofs", "buttons", "reader"])
     ap.add_argument("--rate", type=float, default=1.0, help="share of the fight time they are taken to fast-move")
     ap.add_argument("--fight", default=str(ROOT / "data" / "screen" / "fight.npz"))
@@ -461,6 +539,13 @@ def main() -> None:
         return
     if args.what == "fit-fight":
         fit_fight(logs, Path(args.out))
+        return
+    if args.what == "recount-ours":
+        s = recount_ours(stems_with(logs, args.test_only), logs, args.clock, args.fight, Reader(args.reader), args.rate)
+        n = max(s["readings"], 1)
+        print(f"our energy by fight time (clock {args.clock}, rate {args.rate}): off by more than a fast move at "
+              f"{100 * s['off'] / n:.1f}% of {s['readings']} readings (over {100 * s['over'] / n:.1f}%, under "
+              f"{100 * s['under'] / n:.1f}%); readings refused by the rules {s['rejected']}")
         return
     if args.what == "recount":
         res = recount(stems_with(logs, args.test_only), logs, args.clock, args.fight, Reader(args.reader), args.rate)

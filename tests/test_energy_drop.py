@@ -86,6 +86,19 @@ class EnergyDrop(unittest.TestCase):
         self.read(p, 81.0, 1127.0)
         self.assertEqual(p.energy_read[0], 81.0)
 
+    def test_rise_faster_than_fast_moves_is_not_taken(self):
+        p = player()  # Melmetal: Thunder Shock, 9 energy in 1 s
+        self.read(p, 20.0, 1125.6)
+        self.read(p, 70.0, 1126.6)  # 50 in a second: at most two moves (18) and a reading's few points
+        self.assertEqual(p.energy_read[0], 20.0)
+        self.assertIn("energy_rise_ignored", [k for k, _ in p.logged])
+
+    def test_rise_at_fast_move_pace_is_taken(self):
+        p = player()
+        self.read(p, 20.0, 1125.6)
+        self.read(p, 38.0, 1127.6)  # two Thunder Shocks in 2 s
+        self.assertEqual(p.energy_read[0], 38.0)
+
     def test_off_takes_every_reading(self):
         p = player()
         saved, pa.ENERGY_DROP_S = pa.ENERGY_DROP_S, 0.0
