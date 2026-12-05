@@ -58,6 +58,7 @@ strongest players' decisions on the exams.
 
 | # | Task | Needs |
 |---|---|---|
+| **57** | **Read the screen one way, checked against the game's own proofs: one screen-state reader, one rule check for every energy number, and an audit over all recorded battles** — open (the owner, 2026-12-05) | Python, numpy, PyAV; the recordings on the owner's Mac; about an hour of one core to decode |
 | **50** | **Opponents that play like strong players, and a test bench of them: a policy fitted on the creators' records and rated opponents, scored on players held out** — open (the owner, 2026-11-27; the goal: #1) | Python, numpy; small data |
 | **51** | **The engine's search against strong players: shields and baits first, played to the end with task 50's opponent inside** — open (the owner, 2026-11-27); first step measured 2026-11-27 (`status.md`) | Task 50; 3 workers, hours per comparison |
 | **52** | **Team choice for the rated field, and the roster it needs: the field from rated battles, a picker over the owner's roster, a power-up list** — open (the owner, 2026-11-27) | Python; hours of computing |
@@ -98,6 +99,47 @@ strongest players' decisions on the exams.
 19 (retrain, adopted), 20 (mid-matchup swap head, not adopted), 26 (losses: 72% had a decisive decision in
 hindsight, but no change helps once wins are counted). Task 1 (catalogue of videos) is partly
 covered by `data/video_sources.csv`; task 3 (fast frame recognition for live play) waits on task 13.
+
+## 57. Read the screen one way, checked against the game's own proofs — open (the owner, 2026-12-05)
+
+**Why.** The owner: a general fix for the reading, not one more patch. The live player reads the screen with about 15
+separate pixel tests (header, bars, button rims, the fill, the names under the buttons, the countdown disc, the shield
+prompt, Get Ready, type icons), each tuned after a lost battle, and the patches undo each other: the turn clock needs a
+button seen, except behind Vigoroth's white body, so it also runs through their charge-ups; the names read "paid" over
+pale bodies; the fill took two throws' worth for one (2026-12-05). Of 2,497 charged moves of theirs named in the logs
+since 2026-11-22, 344 came with no warning (no shield prompt, countdown not seen) against 169 countdowns seen; through
+each, our energy count ran on for 5 to 8 s (095958: 30 read, 47 counted) and the player tapped a frozen screen. The
+count of their energy is short at 29% of their throws (`status.md`, 2026-12-05).
+
+**Data.** 496 recorded live battles (`battle-STAMP.h264` and `.times`, 31 GB, on the owner's Mac in the media folders
+under `.session_scratch/`) with their logs `runs/live/STAMP.jsonl` on `ultra-league`. A frame's time is its `.times`
+line; the log's time t is that minus the log's `"start"` epoch (the recording starts about 20 s before the log).
+Decode with PyAV as `scripts/live/replay.py` does: about 7 s a battle on one thread.
+
+**Build** (on `ultra-league`):
+1. *Proofs, no hand labels.* What the game itself confirms, with its time: our throw going off (Get Ready, the
+   minigame: our energy was at least its cost), their move's banner "X used Y" (their energy was at least its cost when
+   it began; the seconds before it were its charge-up), the shield prompt, the replace prompt, the end screen, and each
+   step of an HP bar (a fast move landed). One file per battle under `runs/screen/`.
+2. *One screen-state reader* in place of the separate tests for "is the fight on, and if not, why": per frame,
+   fighting, their throw (countdown or prompt), our throw (Get Ready, minigame), switch, faint prompt, other. Standard
+   library and numpy (small thumbnails, a linear or two-layer model), trained on frames the proofs label, held out by
+   battle. Both energy clocks run only on "fighting".
+3. *One rule check for every energy number*, ours and theirs: it rises no faster than the fast move allows, falls only
+   when that side throws, is at least the cost at a throw that went off and under it at a tap the game refused while
+   fighting. A reading or count that breaks a rule is clipped to it and logged (`energy_drop_ignored`, 2026-12-05, is
+   one case).
+4. *`scripts/live/screen_audit.py`*: one command that scores each reader (state, fill, names, bars, hits, both counts)
+   against the proofs over all recordings, misses and false alarms per reader. Like `check_pvpoke.py`, it must not get
+   worse before a change to the reading goes on the phone.
+
+**Done when** (numbers in `status.md`, on battles held out): their charge-ups found before their banner in 95% or more
+(today about one in three with no shield of ours left), the fight never taken as on during one, our count within one
+fast move of the fill at 95% of readings, their count short at under 10% of their throws (today 29%); then a dry run
+(`scripts/live/replay.py`) on three recordings before it plays.
+
+**Computing.** Decoding all 496 is about an hour of one core: `nice`, one thread, saved per battle so it resumes, and
+never while the phone plays.
 
 ## 50. Opponents that play like strong players, and a test bench of them — open (the owner, 2026-11-27)
 
@@ -144,6 +186,19 @@ The phone's cap is 300 ms a decision: 16 imagined battles fit, and `RealTime` st
 
 **Done when:** on task 50's bench, the crowd and the creator exam it beats today's live engine beyond the margin, on a
 fresh seed; then a dry run on a recording (`scripts/live/replay.py`) before it plays on the phone.
+
+**First measurement for Marco (the owner, 2026-12-05)**, before task 50's opponent exists: today's live settings with
+the existing people-like imagined opponents (`pogo/lab/people.py`), and with mixed opponents matched to the one faced,
+against today's live engine; then the time a decision takes with people-like opponents (the phone's cap is 300 ms):
+
+```
+python3 scripts/engine_versus.py --tag people-1205 --field mixed --seed 120501 --workers 14 --baseline "samples=32,judge=turn,horizon=40" --candidates "samples=32,judge=turn,horizon=40,opponents=people" "samples=32,judge=turn,horizon=40,opponents=mix,matching=1" --pairings 2000 --crowd 2000 --people 2000 --pvpoke 1000
+python3 scripts/realtime_trial.py --timing 200 --workers 1 --samples 32 --horizon 40 --settings "judge=turn,opponents=people" --seed 120502 --save runs/people-timing-1205.json
+```
+
+Why now: on 2026-12-05 the live engine switched Vigoroth out against a Talonflame because it imagined a bot that throws
+the moment it can; people wait. Never judge `matching` against the opponent it imagines (task 42's warning): read the
+crowd and PvPoke columns. Write both results in `status.md`, including no gain.
 
 ## 52. Team choice for the rated field, and the roster it needs — open (the owner, 2026-11-27)
 
