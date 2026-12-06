@@ -302,8 +302,10 @@ decisions a battle (task 46's creator exam: 657 from 29 records):
 | Useful | ~500 | ~11,500 | ~50 | ~135 GB | ~80 GB |
 | Large | ~2,000 | ~46,000 | ~200 | ~540 GB | ~320 GB |
 
-Process and delete: one VOD on disk at a time (5 to 10 GB); keep the records (~100 KB a battle) and, to re-run a better
-reader later, only the phone area at 720p 15 fps (~0.25 GB an hour). No video in git.
+Process and delete: one VOD on disk at a time (5 to 10 GB); keep the records (~100 KB a battle, ~0.2 GB for 2,000) and,
+to re-run a better reader later, **only the battle stretches (not menus or chat between battles) of the phone area, at
+10 fps and reduced resolution: about 5 to 7 MB a battle, 10 to 15 GB for 2,000 battles** (the owner, 2026-12-05). Check
+on the pilot that the reader still passes its checks on those copies before deleting a VOD. No video in git.
 
 **Extract.** `docs/full_vod_extraction.md` ("Extract all battles.cmd" on the PC takes a Twitch VOD or YouTube link) and
 task 46's creator pipeline (84 creator videos, 29 passing every check, 657 decisions; `scripts/lab/creator_*.py`). The
