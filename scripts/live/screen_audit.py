@@ -29,6 +29,8 @@ sys.path.insert(0, str(ROOT))
 import pogo.screen_readers as sr  # noqa: E402
 
 FRAMES = ROOT / "runs" / "screen" / "frames"
+KEEP_PHASE = False  # recount_ours: keep the move under way across a reading
+PER_CLASS = 40  # fight reader: frames kept per battle and label when fitting
 HOLD = 0.25  # a countdown is believed once it has stayed this long (play_android.countdown_up)
 BEFORE = 12.0  # a banner's countdown comes within this long before it
 
@@ -190,7 +192,11 @@ def fit_fight(logs: Path, out: Path) -> None:
         d = np.load(FRAMES / f"{stem}.npz")
         rows = read_rows(logs / f"{stem}.jsonl")
         lab = fight_labels(d, events(logs / f"{stem}.jsonl"), rows)
-        k = lab >= 0
+        rng = np.random.default_rng(int(stem.replace("-", "")) % (2 ** 32))
+        if not (lab >= 0).any():
+            continue
+        k = np.concatenate([rng.choice(np.flatnonzero(lab == c), min(PER_CLASS, int((lab == c).sum())), replace=False)
+                            for c in (0, 1) if (lab == c).any()])  # a sample per battle and class (memory)
         xs.append(thumb_features(d["thumb"][k]))
         ys.append(lab[k].astype(np.float32))
     x, y = np.concatenate(xs), np.concatenate(ys)
@@ -242,7 +248,8 @@ def recount(stems, logs: Path, how: str, fight_path: str | None, reader: Reader,
     sys.path.insert(0, str(ROOT))
     from pogo.gamedata import GameData
     gd = GameData()
-    names = ("time", "tracker_lo", "tracker_hi", "tracker_lo+margin", "max(lo,time)", "tracker_lo+under_way", "max(lo+under_way,time)")
+    names = ("time", "tracker_lo", "tracker_hi", "tracker_lo+margin", "max(lo,time)", "tracker_lo+under_way", "max(lo+under_way,time)",
+             "early_time")
     s = {n: {"throws": 0, "short": 0, "spare": [], "faints": 0, "over": 0} for n in names}
 
     def cheapest(species):
@@ -281,9 +288,11 @@ def recount(stems, logs: Path, how: str, fight_path: str | None, reader: Reader,
                 checks.append((left_prev[0], "faint", left_prev[2]))
             left_prev = (lt, left, sp)
         checks.sort(key=lambda c: c[0])
-        energy, who, fast, li, ci, last_look = {}, None, None, 0, 0, None
+        energy, who, fast, li, ci, last_look, entered = {}, None, None, 0, 0, None, {}
         for i in range(1, len(t)):
             while li < len(looks) and looks[li][0] <= t[i]:
+                if looks[li][1] != who:
+                    entered[looks[li][1]] = looks[li][0]
                 who, fast, last_look = looks[li][1], looks[li][2], looks[li]
                 li += 1
             while ci < len(checks) and checks[ci][0] <= t[i]:
@@ -299,7 +308,10 @@ def recount(stems, logs: Path, how: str, fight_path: str | None, reader: Reader,
                        "max(lo,time)": max(last_look[3], energy.get(who, 0.0)),
                        # a charged move goes at the end of the fast move under way: that move's energy is theirs too
                        "tracker_lo+under_way": last_look[3] + gain,
-                       "max(lo+under_way,time)": max(last_look[3] + gain, energy.get(who, 0.0))}
+                       "max(lo+under_way,time)": max(last_look[3] + gain, energy.get(who, 0.0)),
+                       # the time count only in a Pokemon's first 20 s out, where our bar's steps miss half their hits
+                       "early_time": (max(last_look[3] + gain, energy.get(who, 0.0))
+                                      if at - entered.get(who, -99) < 20.0 else last_look[3] + gain)}
                 if kind == "throw":
                     cost = gd.moves[what].energy
                     for n in names:
@@ -411,7 +423,10 @@ def recount_ours(stems, logs: Path, how: str, fight_path: str | None, reader: Re
                     s["over"] += e - read > gain
                     s["under"] += read - e > gain
                 if read is not None:
-                    base, ft = float(read), 0.0
+                    keep = 0.0
+                    if KEEP_PHASE and base is not None and sp in fast and fast[sp] in gd.moves:
+                        keep = ft % (gd.moves[fast[sp]].turns * 0.5)  # the move under way goes on
+                    base, ft = float(read), keep
             if base is not None and on[i]:
                 ft += t[i] - t[i - 1]
     return s

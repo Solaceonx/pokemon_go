@@ -7795,3 +7795,18 @@ in the samples: about 3 more hours of decoding) and the entry moment from the fr
 **Our count, also tried:** our fast moves counted from our hits on their bar (`my_hit`) instead of fight time: off by
 more than a fast move at 15.0% of 5,807 held-out readings (by fight time 12.1%); hits or time, whichever is more,
 15.4%. Our hits are missed as theirs are (Scratch on a Ghost moves their bar by a pixel). Stopped here too.
+
+**Task 57, final (2026-12-05, night).** Held out 107 battles; every rate chosen on the other battles.
+- *Their count: under 10% short, reached.* The count misses about half their hits in a Pokémon's first seconds out
+  (early short throws: 6 fast moves needed, 3 hits seen, 8.6 fitted in the time). The plain count plus the fast move
+  under way, and for a Pokémon's first 20 s at least 0.8 of its fight time in fast moves (`Player.foe_extra`): short at
+  **8.7%** of 482 charged moves (the margin alone 11.6%, the plain count 26.1%), median spare 2.3 fast moves (2.2).
+  On `ultra-league` but **off** (`POGO_EARLY_RATE=0.8` turns it on): it changes shield calls and throws (dry runs: two
+  more shields in 160212; no Double Iron Bash into Pyroar in 104949), the owner's call.
+- *Our count: within one fast move 90.0% of readings, not the 95%.* A fight-state reader (`data/screen/fight.npz`,
+  linear on the 40 x 18 picture; fitted on proofs: a hit landing = on; prompts, our minigame, their move = off; held out
+  95.0% of on frames and 91.2% of off frames read right) as the clock, the move under way kept across readings, our
+  fast moves at 0.95 of fight time: off by more than a fast move at 10.0% of 5,664 readings (over 5.2%, under 4.7%).
+  The live count: 15.8%. Consecutive fill readings are consistent (0.5% impossible jumps), so what is left is the
+  count's timing; counting from our hits did worse (15.0%). Not put live: the live count leads by the move under way
+  on purpose (for when a throw goes), and changing it changes throws.

@@ -56,6 +56,16 @@ FOE_MARGIN = 1
 FOE_MARGIN_TURNS = 2
 
 
+# Task 57: their count misses about half their hits in a Pokemon's first seconds out (our bar's steps; 2026-12-05: early
+# short throws needed a median 6 fast moves, 3 hits were seen, 8.6 fitted in the time). For EARLY_S after it comes in,
+# their energy is at least what EARLY_RATE of its fight time in fast moves would give (rate chosen on 404 recorded
+# battles; on the 107 held out their count with it was short at 8.7% of their charged moves, against 11.6% with the
+# margin alone). Off until the owner says (it changes shield calls and throws: dry runs of 2026-12-05 shielded twice
+# more in 160212 and did not throw Double Iron Bash into Pyroar in 104949): POGO_EARLY_RATE=0.8 turns it on.
+EARLY_S = 20.0
+EARLY_RATE = float(__import__("os").environ.get("POGO_EARLY_RATE", "0"))
+
+
 def foe_margin(fast) -> int:
     """Energy added to their count for the engine: FOE_MARGIN fast moves, or FOE_MARGIN_TURNS turns' worth if more."""
     return max(FOE_MARGIN, -(-FOE_MARGIN_TURNS // fast.turns)) * fast.energy_gain
@@ -2005,6 +2015,7 @@ class Player:
         return before is not None and any(before < c <= e for c in costs)
 
     def give_look(self, t: float, look, rgb) -> None:
+        self.note_foe_entry(t)
         self.recover_header_slot(t, self.names.species)
         self.look_energy = self.energy()
         my_left, foe_left, my_sh, foe_sh = self.header_now(look)
@@ -2568,7 +2579,7 @@ class Player:
                 # move that would hurt (a third of our health or more), throw ours first.
                 from pogo.battle import damage
                 foe = self.tracker.foe
-                ready = [m for m in foe.mon.build.charged if foe.hi + foe_margin(foe.mon.build.fast) >= m.energy]
+                ready = [m for m in foe.mon.build.charged if foe.hi + self.foe_extra(foe) >= m.energy]
                 hurt = max((damage(foe.mon, m, view.me.mon) for m in ready), default=0)
                 k = max(affordable, key=lambda j: damage(view.me.mon, mon.charged[j], view.foe))
                 # Worth its energy: half the damage per energy of our best charged move or more, unless theirs would
@@ -2789,7 +2800,8 @@ class Player:
         hits = -(-turns // fast.turns)
         start = self.tracker.foe.hi if self.tracker.foe is not None else foe.energy
         if DANGER_WIDE:
-            start += foe_margin(fast)  # their count runs short (FOE_MARGIN), as for every other call on their energy
+            # their count runs short (FOE_MARGIN), as for every other call on their energy
+            start += self.foe_extra(self.tracker.foe) if self.tracker.foe is not None else foe_margin(fast)
         reach = min(100, start + hits * fast.energy_gain)
         hurt = hits * damage(foe, fast, us) + max((damage(foe, m, us) for m in foe.build.charged if m.energy <= reach), default=0)
         return hurt >= hp_share * us.build.hp
@@ -3147,6 +3159,26 @@ class Player:
         self.log("owner_prefers", t, chose=mon.charged[k].id, now=want, foe=view.foe.build.species_id)
         self.decision = CHARGED[0] + j
 
+    def foe_extra(self, foe) -> int:
+        """Energy added to their count for a call on it: FOE_MARGIN (in effect their fast move under way: a charged move
+        goes at its end), or, in this Pokemon's first EARLY_S out, up to what EARLY_RATE of its fight time in fast
+        moves gives, if that is more (task 57)."""
+        fast = foe.mon.build.fast
+        extra = foe_margin(fast)
+        entry = getattr(self, "_foe_entry", None)
+        if (EARLY_RATE > 0 and entry is not None and entry[0] == foe.mon.build.species_id
+                and self.now() - entry[1] < EARLY_S):
+            floor = min(100, foe.base[0] + int(EARLY_RATE * foe.clock / fast.turns) * fast.energy_gain)
+            extra = max(extra, floor - foe.hi)
+        return extra
+
+    def note_foe_entry(self, t: float) -> None:
+        """When their Pokemon now out came in (battle time), for foe_extra."""
+        foe = self.tracker.foe
+        sid = foe.mon.build.species_id if foe is not None else None
+        if sid is not None and (getattr(self, "_foe_entry", None) or (None,))[0] != sid:
+            self._foe_entry = (sid, t)
+
     def countdown_is_theirs(self) -> bool:
         """The countdown disc is told to the tracker as their throw only with no shield of ours left (a throw of theirs
         otherwise brings the prompt) and no throw of ours in the last 18 s: the same disc is up while they choose
@@ -3240,7 +3272,7 @@ class Player:
                 mine.energy = max(0, min(100, round(reading[0])))
             if foe is not None:
                 lo, hi = self.tracker.their_energy_at_throw(max(0.0, self.fight_frame_t - self.last_look))
-                hi = min(100, hi + (foe_margin(foe.mon.build.fast) if margin else 0))
+                hi = min(100, hi + (self.foe_extra(foe) if margin else 0))
                 foe.mon.energy, foe.lo, foe.hi = min(100, foe.mon.energy + hi - foe.hi), lo, hi
             yield
         finally:
@@ -3262,7 +3294,7 @@ class Player:
             if bounds is not None:
                 me.energy = max(me.energy, bounds[0])
             if foe is not None and not self.offline_charge_search():
-                extra = foe_margin(foe.mon.build.fast)
+                extra = self.foe_extra(foe)
                 foe.mon.energy, foe.lo, foe.hi = (min(100, x + extra) for x in (foe.mon.energy, foe.lo, foe.hi))
             yield
         finally:
