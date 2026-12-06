@@ -188,6 +188,76 @@ def owner_rows(path: Path, window: int) -> dict:
     return out
 
 
+def creator_rows(everything: bool = False) -> dict:
+    """Task 55 (learning half, the owner 2026-12-05): the creators' checked decisions (task 46's records, as the
+    creator exam reads them: scripts/lab/creator_exam.py points()), each position rebuilt with the trained bot watching
+    our side; the creator's choice is the label. A throw or a hold is asked with the matchup already judged (the throw
+    head); a switch decision at a new matchup, and every switch they made, with it not judged (the swap head; staying is
+    option 0); a shield as the shield head. Grouped by channel (a creator), for leave-one-creator-out scores; the stream
+    records of task 55 come in the same form."""
+    import random
+    sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "scripts" / "lab")]
+    import creator_exam as ce
+    from pogo.agents import varied
+    ce.setup()
+    pool = ce._w["pool"]
+    q = QNet.load(SHIPPED_Q)
+    pts = ce.points(everything)
+    channels = sorted({d["channel"] for d in pts})
+    rows, skipped = [], 0
+    for i, d in enumerate(pts):
+        rng = random.Random(i)
+        bot = Learner(q=q, margin=0.02, log=[], mid_swap=False, seed=i)
+        try:
+            battle = ce.position(d, rng, bot, varied(rng, pool))
+        except (ValueError, KeyError, IndexError, StopIteration):
+            skipped += 1
+            continue
+        view = battle.views[0]
+        me = view.me
+        others = [j for j in range(3) if j != me.active]
+        seen = len(bot.log)
+        if d["kind"] == "shield":
+            bot.shield(view, d["energy"])
+            head, target = "shield", int(bool(d["human"]))
+        elif d["kind"] == "switch":
+            bot._judged, bot.fast_first = None, 0
+            bot.act(view)
+            head = "swap"
+            h = d["human"]
+            target = 0 if h == FAST else (others.index(h - SWITCH[0]) + 1 if h in SWITCH and h - SWITCH[0] in others else None)
+        else:  # throw or hold
+            bot._judged = (me.active, view.foe.build.uid)
+            bot.act(view)
+            head = "throw"
+            h = d["human"]
+            target = 0 if h == FAST else (CHARGED.index(h) + 1 if h in CHARGED else None)
+        logged = [r for r in bot.log[seen:] if r[0] == head]
+        if not logged or target is None:
+            skipped += 1
+            continue
+        _, x, mask, pick = logged[-1]
+        mask = list(mask)
+        if target >= len(mask) or not mask[target]:
+            skipped += 1
+            continue
+        rows.append({"head": head, "x": list(x), "mask": mask, "bot": int(pick), "target": target,
+                     "game": channels.index(d["channel"])})
+    print(f"{len(pts)} creator decisions from {len(channels)} channels {channels}; {skipped} not rebuilt or not a "
+          f"decision the bot asks; {len(rows)} kept", flush=True)
+    out = {}
+    for head in POLICY_HEADS:
+        r = [row for row in rows if row["head"] == head]
+        if r:
+            out[head] = {"x": np.array([row["x"] for row in r], float),
+                         "mask": np.array([row["mask"] + [False] * (POLICY_HEADS[head] - len(row["mask"])) for row in r], bool),
+                         "bot": np.array([row["bot"] for row in r]), "target": np.array([row["target"] for row in r]),
+                         "game": np.array([row["game"] for row in r])}
+    print(", ".join(f"{h} {len(r['x'])} ({100 * (r['bot'] != r['target']).mean():.1f}% departed from the bot)"
+                    for h, r in out.items()), flush=True)
+    return out
+
+
 # --- fitting and scoring ---------------------------------------------------------------------------------------------
 
 def inputs(rows: dict, bot_input: bool) -> np.ndarray:
@@ -236,7 +306,7 @@ def fit_heads(data: dict, train: dict, args, seed: int) -> PolicyNet:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("source", choices=("engine", "owner"))
+    parser.add_argument("source", choices=("engine", "owner", "creators"))
     parser.add_argument("--games", nargs="+", help="engine: round_N/games folders; owner: the jsonl file")
     parser.add_argument("--out", help="the policy's path (default runs/lab-learn/<source>-policy/policy.npz)")
     parser.add_argument("--hidden", type=int)
@@ -248,6 +318,7 @@ def main() -> None:
     parser.add_argument("--folds", type=int, default=5, help="owner: game-wise folds for the scores")
     parser.add_argument("--swap-window", type=int, default=6, help="owner: turns after a new matchup a switch counts as its swap")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--all-records", action="store_true", help="creators: every record, not only those passing every check")
     args = parser.parse_args()
     big = args.source == "engine"
     args.hidden = args.hidden or (64 if big else 16)
@@ -259,6 +330,10 @@ def main() -> None:
     if big:
         data = engine_rows(args.games or [str(ROOT / "runs" / "engine-loop" / "round_1" / "games")])
         folds = [{h: r["game"] % 10 == 0 for h, r in data.items()}]
+    elif args.source == "creators":
+        data = creator_rows(args.all_records)
+        channels = np.unique(np.concatenate([r["game"] for r in data.values()]))
+        folds = [{h: r["game"] == c for h, r in data.items()} for c in channels]  # one creator held out at a time
     else:
         data = owner_rows(Path(args.games[0]) if args.games else ROOT / "runs" / "people" / "owner_games.jsonl", args.swap_window)
         games = np.unique(np.concatenate([r["game"] for r in data.values()]))
@@ -275,7 +350,9 @@ def main() -> None:
             if len(held["target"]):
                 rate = float((rows["bot"][train[head]] != rows["target"][train[head]]).mean())
                 pooled[head].append((held, net, rate))
-    print(f"\nnot fitted on ({'games 0 mod 10' if big else f'{args.folds} game-wise folds'}):")
+    held = ("games 0 mod 10" if big else "one creator held out at a time" if args.source == "creators"
+            else f"{args.folds} game-wise folds")
+    print(f"\nnot fitted on ({held}):")
     for head, parts in pooled.items():
         # each fold's policy scored on its own held-back games, pooled by decision
         scores = [score(net, head, held, rate, args.bot_input) for held, net, rate in parts]
