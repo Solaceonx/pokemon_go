@@ -321,6 +321,13 @@ background (sky, night, under the prompt), where the old colour test missed abou
 phone's crop and scale per streamer first. Report per streamer, before and after: battles passing every check,
 decisions per battle, and the share of throws whose energy count was short of the cost.
 
+**Seasons and move changes (2026-12-05).** The moves changed with the season on 2026-12-01 (energy, power, turns). Read
+each battle with the move data of its date: the new season's on `ultra-league` since 2026-12-01, the old season's in
+`tests/data/season_2026_10` (`POGO_DATA`); otherwise energy counts, damage and "could they afford it" are wrong. Most
+VODs still up are from before the change and expire in 14 to 60 days: take them now. Give the models relative inputs
+(fast moves until a move is paid, share of health a hit takes) and the season and league; train on all, weight recent
+battles higher, and judge on battles from after the change.
+
 **The official Pokémon GO channel (the owner, 2026-12-05).** Also check the official Pokémon GO channels for top-level
 play (for example championship match broadcasts): how many battles there are, whether the layout can be read (a
 broadcast may show both players' screens), and add it as a source if it can. Ask the owner before downloading, as for
