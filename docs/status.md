@@ -7718,3 +7718,63 @@ count ran on through Marowak's move (30 read, 47 counted) and the Rock Slide tap
 Across the live logs since 2026-11-22: of 2,497 charged moves of theirs named, 344 came with no warning (no prompt, no
 countdown) against 169 countdowns seen, so the countdown is missed about two times in three. Fix proposed: a countdown
 test that takes the darker disc, and the same test inside `throw()`'s wait; check it on the recordings of the 344.
+
+## Task 57: the screen read one way, checked against the game's own proofs (2026-12-05, Claude on the owner's Mac)
+
+**Done: their countdown is found.** A countdown test by the disc's ring (`pogo/screen_readers.py`: a near-white ring
+brighter than the disc just inside it, at a fixed place; the disc is see-through, so its colour changes with the sky,
+the night stage and the shield prompt, which is why the old colour test missed). Scored by `scripts/live/screen_audit.py`
+on 511 recorded live battles (`scripts/live/screen_frames.py` keeps ten samples a second; about 10 s a battle on one
+thread), against the proof that every charged move of theirs has a countdown before its banner:
+
+| Charged moves of theirs with no shield prompt | all 511 battles (598) | 107 held out (99) |
+|---|---|---|
+| the old colour test | 26.8% found | 24.2% |
+| the ring test | 98.7% | 98.0% |
+
+Found a median 4.7 s before the banner (98% at least 2 s before); 9 false alarms in 511 battles (0.01 a minute). The
+threshold (30) was set on 11 battles of 2026-12-04/05 and one dry run, not on the held-out fifth. Live since Kim's
+third set of 2026-12-05 (`ultra-league` 18572a08), with: the countdown checked inside `throw()`'s wait (it was not:
+095958), a countdown told to the tracker as theirs once the fight has been back 1.5 s after our throw (it waited 18 s:
+095958, Marowak's Shadow Ball told 5 s late), its 3 s guard armed once per countdown (re-armed each frame it held the
+fast taps about 3 s after their move), the energy rules (no fall without our throw, no rise faster than our fast moves;
+not during a switch), and `button_rim` reading only its rings (0.19 ms, was 4.4). Dry runs of 095958, 134625 and
+113141: after the buttons come back, the first fast tap a median 0.02 s later, as live and as the old code.
+
+**Not done: the energy counts.** Ours, on the held-out battles: off by more than a fast move at 15.8% of readings live;
+a count by fight time with the countdown and the rules gets 12.1% (within 1.5 fast moves 95%); the rest is mostly the
+fill read mid-move and the live count's deliberate lead of the move under way. Theirs, against both proofs (each throw
+proves at least its cost; a Pokémon that faints to fast moves without throwing in its last 10 s had under its cheapest
+move): the tracker's plain count is short at 26.1% of 482 charged moves and says a move was paid at 25% of 28 such
+faints; with today's margin 11.6% and 35.7%; a count by fight time at the rate fitted on the other 404 battles (0.8)
+19.9% and 46.4%. No time model beats the tracker with its margin; at our shield prompts the plain count is short 8.9%.
+The count of their fast moves (hits on our bar) is where the misses are; left open.
+
+**Also found (2026-12-05):** of 3,755 first charged taps in the recordings, the 376 at a button not drawn (rim under 10:
+their move's banner, a switch, a misread) started the throw within 4 s 36% of the time, against 80% for a lit button.
+On branch `task57-screen`, not yet live: a charged tap waits up to 1 s for its button (`POGO_DRAWN_HOLD_S`), and a name
+under a button counts as paid only on a lit one (rim 30 or more): 20261205-160212 (Stone Edge tapped into Crobat's
+banner) and 154545 (Drum Beating not paid, a name read over Rillaboom, 4 s with no fast moves, Minior on 3 HP).
+
+## Task 55, the learning half: cloning the creators beats the trained bot (2026-12-05)
+
+`scripts/lab/fit_policy.py creators` (branch `task55-learn`): the creators' decisions (task 46's records) with the
+trained bot watching our side, one creator held out at a time (3 creators). Likeliest option = the creator's choice:
+
+| | 29 records passing every check (607 decisions) | all 84 records (1,483) |
+|---|---|---|
+| shield | 67.9% (trained bot 66.1%) | 72.1% (63.6%) |
+| throw | 61.6% (51.4%) | 59.5% (51.6%) |
+| swap | 65.1% (58.6%) | 67.4% (59.1%) |
+
+About +8 points on every kind with all records, on creators not fitted on; margins about ±4 to 8 points (3 creators,
+few battles). The stream records of task 55 come in the same form.
+
+## Task 58: the owner's flagged positions (2026-12-05)
+
+`data/exam/flagged.json` (5 so far) and `scripts/lab/flagged_exam.py` (branch `task58-flagged`). The live engine, asked
+8 times fresh and 8 times having judged the matchup, picks the owner's answer on Pyroar (fast, then Superpower) and
+Thievul (stay), both plays where a hand rule overrode the engine (throw_before_theirs, the rescue switch); on Talonflame
+only having judged the matchup; it misses Crobat (it stays; the owner: Clodsire in for Stone Edge) and Corsola (it
+throws Rock Slide into 4 HP). The play-out judge agrees with the owner on the three it can tell; Crobat and Talonflame
+were already decided.

@@ -93,6 +93,12 @@ def player(species_read, seen="stunfisk"):
 
 
 class ThrowOnTheOneOut(unittest.TestCase):
+    def setUp(self):  # these frames are black: no button drawn; the hold for a drawn button is tested below
+        self.saved, pa.DRAWN_HOLD_S = pa.DRAWN_HOLD_S, 0.0
+
+    def tearDown(self):
+        pa.DRAWN_HOLD_S = self.saved
+
     def test_not_tapped_when_theirs_changed_since_the_decision(self):
         p = player("azumarill")
         p.touch = lambda point, note: p.touched.append(note)
@@ -224,6 +230,35 @@ class MarginInTurns(unittest.TestCase):
         for turns in (2, 3, 4):
             fast = types.SimpleNamespace(turns=turns, energy_gain=9)
             self.assertEqual(pa.foe_margin(fast), max(pa.FOE_MARGIN, 1) * 9)
+
+
+class TapOnlyOnADrawnButton(unittest.TestCase):
+    """Task 57: a charged tap waits for its button on the screen (330 of 2,210 first taps in the recordings went to a
+    button not drawn and started only 39% of the time); not drawn within DRAWN_HOLD_S, it is left to the next look."""
+
+    def setUp(self):
+        self.saved = pa.DRAWN_HOLD_S, pa.screen.button_rim
+        pa.DRAWN_HOLD_S = 0.05
+
+    def tearDown(self):
+        pa.DRAWN_HOLD_S, pa.screen.button_rim = self.saved
+
+    def test_held_while_the_button_is_not_drawn(self):
+        p = player("stunfisk")
+        p.touch = lambda point, note: p.touched.append(note)
+        p.throw(1.0, 0, p.team[0].charged[0])  # black frames: rim 0
+        self.assertEqual(p.touched, [])
+        self.assertEqual(p.logged[-1][0], "throw_held")
+
+    def test_tapped_once_the_button_is_drawn(self):
+        p = player("stunfisk")
+        pa.screen.button_rim = lambda rgb, k: 50.0
+
+        def touch(point, note):
+            raise Stop
+        p.touch = touch
+        with self.assertRaises(Stop):
+            p.throw(1.0, 0, p.team[0].charged[0])
 
 
 if __name__ == "__main__":

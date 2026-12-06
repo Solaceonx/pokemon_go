@@ -318,6 +318,31 @@ def recount(stems, logs: Path, how: str, fight_path: str | None, reader: Reader,
     return s
 
 
+def calibrate(logs: Path, how: str, fight_path: str | None, reader: Reader, rates=(0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 1.0)):
+    """Their energy: the rate of fast moves over fight time chosen on the battles not held out, by the share of their
+    charged moves counted short plus the share of their no-throw faints counted with a move paid for; every estimate then
+    scored on the held-out battles."""
+    stems = stems_with(logs, False)
+    train = [x for x in stems if not held_out(x)]
+    test = [x for x in stems if held_out(x)]
+
+    def err(s):
+        return s["short"] / max(s["throws"], 1) + s["over"] / max(s["faints"], 1)
+    scored = []
+    for r in rates:
+        res = recount(train, logs, how, fight_path, reader, r)
+        scored.append((err(res["time"]), err(res["max(lo,time)"]), r))
+        print(f"  train rate {r}: time {err(res['time']):.3f}, max(lo,time) {err(res['max(lo,time)']):.3f}", flush=True)
+    best_t = min(scored)[2]
+    best_m = min(scored, key=lambda x: x[1])[2]
+    out = {}
+    for r, names in ((best_t, ("time", "tracker_lo", "tracker_hi", "tracker_lo+margin")), (best_m, ("max(lo,time)",))):
+        res = recount(test, logs, how, fight_path, reader, r)
+        for n in names:
+            out[n if n not in ("time", "max(lo,time)") else f"{n} at rate {r}"] = res[n]
+    return len(train), len(test), out
+
+
 def recount_ours(stems, logs: Path, how: str, fight_path: str | None, reader: Reader, rate: float = 1.0,
                  rules: bool = True) -> dict:
     """Our energy counted by fight time (we tap fast moves whenever the fight is on), the countdown taking the fight
@@ -523,7 +548,8 @@ def fit_countdown(logs: Path, out: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("what", nargs="?", default="audit",
-                    choices=["audit", "fit-countdown", "energy", "fit-fight", "fight", "recount", "recount-ours"])
+                    choices=["audit", "fit-countdown", "energy", "fit-fight", "fight", "recount", "recount-ours",
+                             "calibrate"])
     ap.add_argument("--clock", default="proofs", choices=["proofs", "buttons", "reader"])
     ap.add_argument("--rate", type=float, default=1.0, help="share of the fight time they are taken to fast-move")
     ap.add_argument("--fight", default=str(ROOT / "data" / "screen" / "fight.npz"))
@@ -539,6 +565,16 @@ def main() -> None:
         return
     if args.what == "fit-fight":
         fit_fight(logs, Path(args.out))
+        return
+    if args.what == "calibrate":
+        ntr, nte, out = calibrate(logs, args.clock, args.fight, Reader(args.reader))
+        print(f"their energy, chosen on {ntr} battles, scored on {nte} held out:")
+        for n, s in out.items():
+            sp = sorted(s["spare"])
+            med = round(float(sp[len(sp) // 2]), 1) if sp else None
+            print(f"  {n}: short at {100 * s['short'] / max(s['throws'], 1):.1f}% of {s['throws']} charged moves "
+                  f"(median spare {med} fast moves); a move paid for at {100 * s['over'] / max(s['faints'], 1):.1f}% "
+                  f"of {s['faints']} no-throw faints")
         return
     if args.what == "recount-ours":
         s = recount_ours(stems_with(logs, args.test_only), logs, args.clock, args.fight, Reader(args.reader), args.rate)

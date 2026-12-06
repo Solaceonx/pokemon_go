@@ -69,7 +69,9 @@ def one(stem: str, rec: Path, log: Path, out: Path) -> int:
     if span is None:
         return 0
     epoch, last = span
-    times = [float(x) for x in open(rec.with_suffix(".times"))]
+    times = [float(x) for x in open(rec.with_suffix(".times")) if x.strip()]
+    if not times:
+        return 0  # a recording with no frame times
     codec = av.CodecContext.create("h264", "r")
     codec.thread_count = 1
     ts, flags, rims, nbars, tops, thumbs, thumb_t = [], [], [], [], [], [], []

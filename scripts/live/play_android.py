@@ -81,6 +81,10 @@ RETAP_MIN_BAR = float(_os.environ.get("POGO_RETAP_MIN_BAR", "0.02"))
 # since, is a misread and not taken (Player.read_energy; 2026-12-05). POGO_ENERGY_DROP_S=0 takes every reading
 ENERGY_DROP_S = float(_os.environ.get("POGO_ENERGY_DROP_S", "8"))
 ENERGY_DROP_TOL = 10.0
+# Task 57: a charged tap waits up to this long for its button to be drawn (0: tap at once, as before); a name under a
+# button says "paid" only with the button lit to this rim (button_rim: empty 10 to 60, lit 80 and more)
+DRAWN_HOLD_S = float(_os.environ.get("POGO_DRAWN_HOLD_S", "1.0"))
+PAID_NAME_RIM = 30.0
 # Ours under this share of its health: a lit, named button counts as paid for (Player.visibly_paid)
 URGENT_PAID_HP = float(_os.environ.get("POGO_URGENT_PAID_HP", "0.35"))
 # A switch's bench portrait tapped again every 0.2 s until the switch shows, for up to SWITCH_SPAM_S after the first
@@ -3598,6 +3602,25 @@ class Player:
             # fainted chose Jellicent on the replacement prompt, where Jellicent's portrait sits over the button).
             self.log("throw_cancelled", t, move=move.id, why="prompt")
             return
+        if DRAWN_HOLD_S > 0 and screen.button_rim(now_rgb, k) < 10:
+            # Task 57: tap only on a frame that shows the button (rim 10 or more). Of 2,210 first charged taps in the
+            # recordings, the 330 at a button not on the screen (their move's banner and animation, a switch, a
+            # misread) started the throw within 4 s 39% of the time, against 80% for a lit one, and each stopped
+            # the fast taps for the whole wait (20261205-160212, 183.6 s: Stone Edge tapped into Crobat's Cross
+            # Poison banner was not taken and Clodsire fainted). Held up to DRAWN_HOLD_S, then left to the next look.
+            held_at, last_f = time.time(), self.phone.frame()[1]
+            while screen.button_rim(now_rgb, k) < 10:
+                if time.time() - held_at > DRAWN_HOLD_S:
+                    self.log("throw_held", t, move=move.id, why="button not drawn", held_s=round(time.time() - held_at, 2))
+                    return
+                now_rgb, when = self.phone.next_frame(last_f, timeout=0.3)
+                if when <= last_f:
+                    continue
+                last_f = when
+                if screen.replace_prompt(now_rgb) or screen.shield_prompt(now_rgb):
+                    self.log("throw_cancelled", t, move=move.id, why="prompt")
+                    return
+            self.log("throw_waited_for_button", t, move=move.id, s=round(time.time() - held_at, 2))
         if not stick and self.foe_name_new():
             # decided on the one that has gone: the next look (at once, see foe_name_new) decides on the one out
             self.log("throw_cancelled", t, move=move.id, why="their Pokémon changed", now=self.names.species)
@@ -3743,7 +3766,11 @@ class Player:
                 self.touch(point, f"charged move {k + 1} again: {move.name}")
                 last_tap = time.time()
                 taps_sent += 1
-            paid_seen = paid_seen or bool(named) or (e is not None and e >= move.energy)
+            # A name counts only on a lit button (rim PAID_NAME_RIM or more): names read over a pale body showing
+            # through an unlit one (Vigoroth, Clefable, Rillaboom) held the fast taps 4 s (20261205-154545, 106.5 s:
+            # Drum Beating not paid, Minior on 3 HP a fast move from fainting). Task 57.
+            named_lit = bool(named) and screen.button_rim(rgb, k) >= PAID_NAME_RIM
+            paid_seen = paid_seen or named_lit or (e is not None and e >= move.energy)
             short = short + 1 if e is not None and e < move.energy - 3 else 0
             if short >= 3:  # not paid for: no use waiting with the fast moves stopped
                 break
