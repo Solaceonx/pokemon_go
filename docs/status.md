@@ -7792,3 +7792,6 @@ its cheapest move) says "had a move" at 63% of 97 such faints in the 404 for eve
 holding a move, so that check cannot tune a count. What is left is two fast moves or more, mostly in a Pokémon's
 first 20 s (its entry known late or its first hits missed); finding it needs our bar's steps on every frame (not kept
 in the samples: about 3 more hours of decoding) and the entry moment from the frames. Stopped here.
+**Our count, also tried:** our fast moves counted from our hits on their bar (`my_hit`) instead of fight time: off by
+more than a fast move at 15.0% of 5,807 held-out readings (by fight time 12.1%); hits or time, whichever is more,
+15.4%. Our hits are missed as theirs are (Scratch on a Ghost moves their bar by a pixel). Stopped here too.
