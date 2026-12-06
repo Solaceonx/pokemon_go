@@ -1,0 +1,57 @@
+{
+ "source": "creators",
+ "settings": {
+  "source": "creators",
+  "out": "runs/lab-learn/creators-policy/policy.npz",
+  "hidden": 16,
+  "epochs": 60,
+  "batch": 64,
+  "rate": 0.002,
+  "decay": 0.003,
+  "bot_input": true,
+  "folds": 5,
+  "swap_window": 6,
+  "seed": 0,
+  "all_records": true
+ },
+ "games": null,
+ "held_back": {
+  "shield": {
+   "decisions": 269,
+   "departed": 98,
+   "policy_top1": 0.7211895910780669,
+   "bot_top1": 0.6356877323420075,
+   "policy_top1_where_departed": 0.4214708259253273,
+   "policy_predicts_departure": 0.2342007434944238,
+   "policy_departure_precision": 0.6546421787416532,
+   "policy_log_loss": 0.535245273386083,
+   "bot_log_loss": 0.6597149711528336,
+   "policy_mean_prob_departure": 0.3612572508046112
+  },
+  "throw": {
+   "decisions": 852,
+   "departed": 412,
+   "policy_top1": 0.5950704225352113,
+   "bot_top1": 0.5164319248826291,
+   "policy_top1_where_departed": 0.3959480298023526,
+   "policy_predicts_departure": 0.3403755868544601,
+   "policy_departure_precision": 0.5691687576535226,
+   "policy_log_loss": 0.8867569489011812,
+   "bot_log_loss": 0.9925563238836715,
+   "policy_mean_prob_departure": 0.47025604848916963
+  },
+  "swap": {
+   "decisions": 362,
+   "departed": 148,
+   "policy_top1": 0.6740331491712708,
+   "bot_top1": 0.5911602209944752,
+   "policy_top1_where_departed": 0.5253423012250781,
+   "policy_predicts_departure": 0.3729281767955801,
+   "policy_departure_precision": 0.5769381495846865,
+   "policy_log_loss": 0.6372363762754798,
+   "bot_log_loss": 0.8275402002190788,
+   "policy_mean_prob_departure": 0.4025599567234768
+  }
+ },
+ "minutes": 0.0
+}

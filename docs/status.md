@@ -7718,3 +7718,20 @@ count ran on through Marowak's move (30 read, 47 counted) and the Rock Slide tap
 Across the live logs since 2026-11-22: of 2,497 charged moves of theirs named, 344 came with no warning (no prompt, no
 countdown) against 169 countdowns seen, so the countdown is missed about two times in three. Fix proposed: a countdown
 test that takes the darker disc, and the same test inside `throw()`'s wait; check it on the recordings of the 344.
+
+## Task 55, the learning half: the creators' policy as a player (2026-12-05, Claude on the owner's Mac)
+
+`runs/lab-learn/creators-policy/policy.npz`: `fit_policy.py creators --all-records` (84 records, 1,483 decisions; one
+creator held out at a time it picks the creator's choice about 8 points more often than the trained bot, above).
+- **The owner's exam** (`exam_variants.py`, 35 positions replayed; a screen, about ±15 points): the trained bot with
+  the creators' policy as a piKL anchor (`bot,anchor=PATH,lam=0.02`) plays the owner's answer at 24 of 35 (69%), lam
+  0.05 also 69%, lam 0.2 54%; the policy alone 54%; the trained bot 60%, the rulebook 66%, the website's engine 46%.
+- **Strength in simulation** (engine_versus, against the trained bot): lam 0.02 even head to head (49.0% ± 1.4), crowd
+  -0.5 ± 2.3, people +3.6 ± 2.9, PvPoke -2.5 ± 4.5 (seed 5505); lam 0.05 weaker (41.4% head to head, crowd -9.4).
+  Rerun of lam 0.02 on a fresh seed (5531): head to head 50.1% ± 1.2, crowd -1.4 ± 1.9, people +0.0 ± 2.0, PvPoke
+  -3.8 ± 3.4. So: as strong as the trained bot, nearer the owner's answers; the people gain did not hold. With 84
+  records cloning makes the bot play more like people, not stronger; task 55's streams are for strength.
+- **As the opponent the engine imagines** (`samples=32,judge=turn,horizon=40,opp_policy=PATH` against the same engine
+  imagining the trained bot, 150 pairings, seed 5541, 17 min on 2 workers): head to head 37.3% ± 4.1, crowd -2.0 ±
+  8.8, people -8.3 ± 8.4. Worse, as `matching` and the people styles were (task 28, 35): with 84 records the policy is
+  not a good enough model of the opponent to plan against. Wait for task 55's streams.
