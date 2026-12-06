@@ -60,10 +60,17 @@ FOE_MARGIN_TURNS = 2
 # short throws needed a median 6 fast moves, 3 hits were seen, 8.6 fitted in the time). For EARLY_S after it comes in,
 # their energy is at least what EARLY_RATE of its fight time in fast moves would give (rate chosen on 404 recorded
 # battles; on the 107 held out their count with it was short at 8.7% of their charged moves, against 11.6% with the
-# margin alone). Off until the owner says (it changes shield calls and throws: dry runs of 2026-12-05 shielded twice
-# more in 160212 and did not throw Double Iron Bash into Pyroar in 104949): POGO_EARLY_RATE=0.8 turns it on.
+# margin alone). On since the owner's word (2026-12-05: "better counts of energy is never a bad thing"); it changes
+# shield calls and throws (dry runs: one or two more shields a battle). POGO_EARLY_RATE=0 turns it off.
 EARLY_S = 20.0
-EARLY_RATE = float(__import__("os").environ.get("POGO_EARLY_RATE", "0"))
+EARLY_RATE = float(__import__("os").environ.get("POGO_EARLY_RATE", "0.8"))
+# Task 57: our count between readings timed on the fill's own steps (a step up: one of our fast moves landed): from
+# the last reading, the fast moves completed since on the fight clock, the step taken FILL_STEP_SHIFT s early (the fill
+# is read rising a moment after the move ends). On 107 held-out recorded battles: within one fast move of the fill at
+# 95.1% of readings (the count it replaces: 84%). POGO_FILL_COUNT=0 keeps the old count.
+FILL_COUNT = __import__("os").environ.get("POGO_FILL_COUNT", "1") != "0"
+FILL_STEP_SHIFT = 0.1
+FILL_MAX_AGE_S = 6.0
 
 
 def foe_margin(fast) -> int:
@@ -1330,6 +1337,8 @@ class Player:
             # while it fights, and a clock held still there left both counts short (close-ups show a lone bar).
             charge_playing = time.time() < getattr(self, "their_move_until", 0.0)
             clock_on = not charge_playing and fighting and (t - self.button_seen_t < 1.0 or (both_bars and t - self.button_seen_t < 8.0))
+            if clock_on and self.frame_t is not None:
+                self.fight_total = getattr(self, "fight_total", 0.0) + min(0.2, max(0.0, t - self.frame_t))
             if self.tapping and fighting and self.frame_t is not None:
                 # time our fast moves could run, for our count (the fight, not the clock: the buttons go unseen
                 # behind Vigoroth for seconds while it attacks, and a count held still there was 15 short)
@@ -1928,6 +1937,7 @@ class Player:
                 self.reading_new_at, self.reading_base = when, e
             self.energy_read = (e, when)
             self.last_reading_t = when - (self.t0 or when)  # battle time of the last reading
+            self.note_fill(e, when)
             if e < self._floors().get(self.active, 0.0) - 3:
                 self._floors().pop(self.active, None)  # the fill says less: it is the buttons' word that counts
         names = screen.button_labels(rgb)
@@ -2125,9 +2135,18 @@ class Player:
             cap = before[0] + moves * mon_now.build.fast.energy_gain
             if mon_now.energy > cap:
                 mon_now.energy = min(100, cap)
+            by_fill = self.fill_count()
+            if by_fill is not None and self.tracker.me.active == self.active:
+                mon_now.energy = int(round(by_fill))  # task 57: timed on the fill's own steps
         self.fast_time = 0.0
         if obs.my_energy is not None or before is None or self.tracker.me.mon is not before[1]:
             self.fast_carry = 0.0  # a reading, or another Pokémon: the count starts afresh
+        if obs.my_energy is not None and FILL_COUNT:
+            # what the count timed on the fill would say from a reading at least 0.45 s old (as between two looks with
+            # no reading), against this reading: task 57's check of the live count, kept in the log
+            check = self.fill_count(min_age=0.45)
+            if check is not None:
+                self.log("fill_check", t, count=round(check, 1), read=round(obs.my_energy, 1))
         if obs.my_energy is not None and self.tracker.foe is not None:
             # The buttons are the better witness: the count misses moves (a throw that went off after theirs),
             # turns lost between taps, and Pokémon seen coming in late. It takes the reading at once.
@@ -3158,6 +3177,45 @@ class Player:
             return
         self.log("owner_prefers", t, chose=mon.charged[k].id, now=want, foe=view.foe.build.species_id)
         self.decision = CHARGED[0] + j
+
+    def note_fill(self, e: float, when: float) -> None:
+        """A reading of our fill taken: the count's anchor, and a step up from the one before (within 0.35 s, half to
+        1.6 fast moves' worth) marks one of our fast moves landing (task 57)."""
+        F = getattr(self, "fight_total", 0.0)
+        prev = getattr(self, "_fill_anchor", None)
+        gain = self.team[self.active].fast.energy_gain
+        if prev is not None and prev[3] == self.active and 0 < when - prev[2] <= 0.35 and 0.5 * gain <= e - prev[0] <= 1.6 * gain:
+            self._fill_step = (self.active, F - FILL_STEP_SHIFT)
+            steps = self.__dict__.setdefault("_fill_steps", [])
+            steps.append((self.active, F - FILL_STEP_SHIFT, when))
+            while steps and when - steps[0][2] > FILL_MAX_AGE_S + 4.0:
+                steps.pop(0)
+        self._fill_anchor = (e, F, when, self.active)
+        hist = self.__dict__.setdefault("_fill_hist", [])
+        hist.append(self._fill_anchor)
+        while hist and when - hist[0][2] > FILL_MAX_AGE_S:
+            hist.pop(0)
+
+    def fill_count(self, min_age: float = 0.0):
+        """Our energy from the last reading of the fill (at least min_age old) and the fast moves completed since on the
+        fight clock, timed from the fill's last step up; None when there is no reading of the one out in the last
+        FILL_MAX_AGE_S or ours has thrown since (task 57)."""
+        a = getattr(self, "_fill_anchor", None)
+        if min_age > 0:
+            older = [h for h in getattr(self, "_fill_hist", []) if time.time() - h[2] >= min_age]
+            a = older[-1] if older else None
+        if not FILL_COUNT or a is None or a[3] != self.active or time.time() - a[2] > FILL_MAX_AGE_S:
+            return None
+        if getattr(self, "spent_at", 0.0) >= a[2]:
+            return None
+        fast = self.team[self.active].fast
+        dur = fast.turns * 0.5
+        F = getattr(self, "fight_total", 0.0)
+        # the last step up of this one at or before the reading (within 4 s of fight)
+        steps = [x for x in getattr(self, "_fill_steps", []) if x[0] == self.active and x[1] <= a[1] and a[1] - x[1] < 4.0]
+        step = steps[-1][1] if steps else a[1]
+        moves = int((F - step) / dur) - int((a[1] - step) / dur)
+        return min(100.0, a[0] + max(0, moves) * fast.energy_gain)
 
     def foe_extra(self, foe) -> int:
         """Energy added to their count for a call on it: FOE_MARGIN (in effect their fast move under way: a charged move

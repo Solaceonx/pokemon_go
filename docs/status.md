@@ -7839,3 +7839,9 @@ more than a fast move at 15.0% of 5,807 held-out readings (by fight time 12.1%);
 **Task 57, Done when:** their charge-ups found before their banner 98.0% held out (95%: met); our count within one fast
 move of the fill 95.1% held out (95%: met at the point estimate, offline); their count short at 8.7% held out (under 10%:
 met, on the live branch behind POGO_EARLY_RATE=0.8, the owner's call); dry runs on three recordings each: done.
+- *Both counts live (the owner, 2026-12-05: "better counts of energy is never a bad thing no?? for both sides?"):*
+  their early floor on by default (`POGO_EARLY_RATE`, 0.8; 0 turns it off), and our count timed on the fill's steps
+  (`Player.note_fill`, `fill_count`; `POGO_FILL_COUNT=0` keeps the old count) wherever a look has no fresh reading.
+  Checked inside the player on the dry runs of 134625, 113141 and 095958 (`fill_check` in the log: the count from a
+  reading 0.45 s or more old against the look's reading): within one fast move at 91.4% of 139 looks (2-turn moves 96.2%,
+  1-turn 75.8% of 33); the old count against the same readings 84%. Tests pass.
