@@ -58,8 +58,8 @@ strongest players' decisions on the exams.
 
 | # | Task | Needs |
 |---|---|---|
-| **58** | **The owner's flagged positions: every play the owner called wrong in a live battle, as an exam any engine or cloned model must pass** — Claude on the owner's Mac, under way (the owner, 2026-12-05) | Python, numpy; the live logs |
-| **57** | **Read the screen one way, checked against the game's own proofs: one screen-state reader, one rule check for every energy number, and an audit over all recorded battles** — Claude on the owner's Mac, under way (branch `task57-screen`) | Python, numpy, PyAV; the recordings on the owner's Mac; about an hour of one core to decode |
+| **58** | **The owner's flagged positions: every play the owner called wrong in a live battle, as an exam any engine or cloned model must pass** — Claude on the owner's Mac, under way (the owner, 2026-12-05); 5 positions, branch `task58-flagged`: the live engine takes the owner's answer on 2 (where rules overrode it), 3 having judged the matchup | Python, numpy; the live logs |
+| **57** | **Read the screen one way, checked against the game's own proofs: one screen-state reader, one rule check for every energy number, and an audit over all recorded battles** — Claude on the owner's Mac (branch `task57-screen`); 2026-12-05: **their countdown found before 98% of their unwarned charged moves (was 25%), live**; the energy counts not to target (ours off by more than a fast move 12-16% of readings, theirs short 26% plain); a hold for a drawn button not yet live | Python, numpy, PyAV; the recordings on the owner's Mac; about an hour of one core to decode |
 | **50** | **Opponents that play like strong players, and a test bench of them: a policy fitted on the creators' records and rated opponents, scored on players held out** — open (the owner, 2026-11-27; the goal: #1) | Python, numpy; small data |
 | **51** | **The engine's search against strong players: shields and baits first, played to the end with task 50's opponent inside** — open (the owner, 2026-11-27); first step measured 2026-11-27 (`status.md`) | Task 50; 3 workers, hours per comparison |
 | **52** | **Team choice for the rated field, and the roster it needs: the field from rated battles, a picker over the owner's roster, a power-up list** — open (the owner, 2026-11-27) | Python; hours of computing |
@@ -368,6 +368,10 @@ read gets the streamer's typical opponent at that time of the session and a lowe
 and its checks, the records); **Claude on the owner's Mac does "Learn"** below (branch `task55-learn`): the models, the
 rating weighting and the judging, started on the data already here (task 46's 84 creator records, the owner's and
 KingMagikarp's exams) so the stream records plug in as they come.
+
+**First learning result (2026-12-05, `task55-learn`):** `scripts/lab/fit_policy.py creators`, one creator held out at a
+time: on all 84 creator records the cloned policy picks the creator's choice about 8 points more often than the
+trained bot on shields (72% against 64%), throws (60% against 52%) and swaps (67% against 59%) (`status.md`).
 
 **Learn.** Per decision kind (throw: fast, first or second charged move; shield; swap: stay or which; replace), a small
 numpy model over the options (as `pogo/people_shield.py` and `scripts/people_model.py`), inputs: `describe()`'s numbers, both players' ratings
