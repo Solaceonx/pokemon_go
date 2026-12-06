@@ -7816,3 +7816,12 @@ more than a fast move at 15.0% of 5,807 held-out readings (by fight time 12.1%);
   lag made it worse) and our hits on their bar as the ends of our fast moves (9.9%, no better). The brief's "within one
   fast move at 95%" asks a 0.5 s timing for 1-turn moves; the slow moves meet it. Going further needs the fill read on
   every frame, not only at the looks (a new decode of all recordings with each Pokémon's costs, about 2 to 3 hours).
+- *Our count, timed on the fill's own steps (`scripts/live/screen_fill.py`: the fill read ten times a second on the 107
+  held-out battles and every third other one; `screen_audit.recount_fill`):* from the last reading at least 0.45 s old
+  (as the live count runs between looks), the fast moves completed since timed from the fill's last step up (one of
+  ours landed), on the fight clock with the countdown off. Chosen on the 135 other battles (rate 1.0, the buttons' clock;
+  the clock hardly matters, 7.5 to 7.6% for three of four; a 0.1 s earlier step 7.3% there, 7.0% held out): held out,
+  off by more than a fast move at **6.9% of 5,230 readings, within one move 93.1%** (the live count 84%): 1-turn moves
+  13.3% (mostly by 1 to 1.5 moves, the count a little behind), 2-turn 4.5%, 3-turn 1.4%, 5-turn 3.4%. The 95% is not
+  reached: the 1-turn moves (a move every 0.5 s) hold it at 93%. Not live: the live count leads by the move under way
+  on purpose, for when a throw goes; timing it on the fill's steps is the change to make if the owner wants it.

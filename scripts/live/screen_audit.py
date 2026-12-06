@@ -441,6 +441,98 @@ def recount_ours(stems, logs: Path, how: str, fight_path: str | None, reader: Re
     return s
 
 
+FILL = ROOT / "runs" / "screen" / "fill"
+STEP_SHIFT = 0.0  # recount_fill: seconds the fill's step is seen after our fast move ends
+
+
+def recount_fill(stems, logs: Path, fight_path: str | None, reader: Reader, rate: float = 1.0, gap: float = 0.45,
+                 by_speed: bool = False, clock_kind: str | None = None) -> dict:
+    """Our count timed on the fill's own steps (screen_fill.py: the fill read ten times a second). At each look with a
+    reading, the count from the last reading at least `gap` older (as the live count runs from one look to the next)
+    plus the fast moves completed since, their timing taken from the fill's last step up (one of ours landed) and the
+    fight clock (the fight reader, the countdown off); compared with the look's reading."""
+    sys.path.insert(0, str(ROOT))
+    from pogo.gamedata import GameData
+    gd = GameData()
+    s = {"readings": 0, "off": 0, "over": 0, "under": 0, "by": {}}
+    for stem in stems:
+        if not (FILL / f"{stem}.npz").exists() or not (FRAMES / f"{stem}.npz").exists():
+            continue
+        z = np.load(FILL / f"{stem}.npz")
+        d = np.load(FRAMES / f"{stem}.npz")
+        rows = read_rows(logs / f"{stem}.jsonl")
+        team = next((r["team"] for r in rows if r.get("kind") == "team"), None)
+        if team is None:
+            continue
+        fast = {m[0]: m[1] for m in team}
+        species = [str(x) for x in z["species"]]
+        tf, ff, of = z["t"], z["fill"], z["out"]
+        kind = clock_kind or ("reader" if fight_path else "buttons")
+        if kind == "either":
+            on = fight_on(d, logs, stem, "reader", fight_path) | fight_on(d, logs, stem, "buttons", None)
+        else:
+            on = fight_on(d, logs, stem, kind, fight_path)
+        cdon = np.zeros(len(d["t"]), bool)
+        up = buttons_up(d)
+        for x in sustained(d["t"], reader.countdown(d) & ~up):
+            for k in np.flatnonzero((d["t"] >= x - HOLD) & (d["t"] <= x + 8.0)):
+                if up[k] and d["t"][k] > x:
+                    break
+                cdon[k] = True
+        on = on & ~cdon
+        # fight time, cumulative, on the frames' clock
+        dt = np.diff(d["t"], prepend=d["t"][0])
+        clock = np.cumsum(np.where(on, np.minimum(dt, 0.2), 0.0))
+        fight_at = lambda x: float(np.interp(x, d["t"], clock))  # noqa: E731
+        throws = sorted(r["t"] for r in rows if r.get("kind") == "throw_started")
+        raw = ~np.isnan(ff)
+        # a reading is taken when the frame before (0.1 s) read the same within 5, as the live player takes them
+        valid = raw & np.concatenate([[False], raw[:-1] & (np.abs(np.diff(np.nan_to_num(ff))) <= 5)
+                                      & (np.diff(tf) <= 0.25) & (of[1:] == of[:-1])])
+        for r in rows:
+            if r.get("kind") != "look":
+                continue
+            o = r.get("obs", {})
+            read, sp = o.get("my_energy"), o.get("my_species")
+            if read is None or sp not in fast or fast[sp] not in gd.moves or sp not in species:
+                continue
+            m = gd.moves[fast[sp]]
+            dur, gain = m.turns * 0.5, m.energy_gain
+            t = r["t"]
+            idx = species.index(sp)
+            # the base: the last reading of this one, at least `gap` before, with no throw of ours since
+            k = np.flatnonzero(valid & (of == idx) & (tf <= t - gap))
+            if not len(k):
+                continue
+            b = int(k[-1])
+            tb = float(tf[b])
+            if t - tb > 6.0 or any(tb < x <= t for x in throws):
+                continue
+            base = float(ff[b])
+            # the last step up of the fill before the base: one of our fast moves ended there
+            j = np.flatnonzero(valid & (of == idx) & (tf <= tb) & (tf >= tb - 4.0))
+            step = None
+            for a, c in zip(j[:-1][::-1], j[1:][::-1]):
+                if 0.5 * gain <= ff[c] - ff[a] <= 1.6 * gain and tf[c] - tf[a] <= 0.35:
+                    step = float(tf[c]) - STEP_SHIFT  # the fill is read rising a moment after the move ended
+                    break
+            if step is not None:
+                moves = int(rate * (fight_at(t) - fight_at(step)) / dur) - int(rate * (fight_at(tb) - fight_at(step)) / dur)
+            else:
+                moves = int(rate * (fight_at(t) - fight_at(tb)) / dur)
+            e = min(100.0, base + moves * gain)
+            s["readings"] += 1
+            off = abs(e - read) > gain
+            s["off"] += off
+            s["over"] += e - read > gain
+            s["under"] += read - e > gain
+            key = m.turns
+            s["by"].setdefault(key, [0, 0])
+            s["by"][key][0] += 1
+            s["by"][key][1] += off
+    return s
+
+
 def energy_audit(stems, logs: Path) -> dict:
     """The two energy counts against the game's word, from the logs alone.
     Ours: at every look with a reading of the buttons' fill, the count it replaced was off by more than one fast move's
