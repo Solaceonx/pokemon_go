@@ -311,6 +311,21 @@ main work is the reader on stream layouts (webcam and overlays over the phone, o
 streamer (the phone's crop), checked on the pilot. **Pilot done when:** per streamer, the share of battles passing every
 check (aim 70% or more), decisions per battle, and GB used, in `status.md`.
 
+**Improve the extraction too (the owner, 2026-12-05).** Before scaling up, measure the reader on the pilot and make it
+better, the way task 57 does for the live player (branch `task57-screen`): score each reading against what the game
+itself proves, with no hand labels. Every banner "X used Y" proves that side had at least the move's cost when it
+began; every minigame proves our side did; the shield prompt, the countdown before every charged move, the replace
+prompt and each step of an HP bar mark the moments the fight was off or on. `scripts/live/screen_audit.py` is that
+audit for the live recordings; `pogo/screen_readers.py` has a countdown test by the disc's ring that works on any
+background (sky, night, under the prompt), where the old colour test missed about two in three. Stream layouts need the
+phone's crop and scale per streamer first. Report per streamer, before and after: battles passing every check,
+decisions per battle, and the share of throws whose energy count was short of the cost.
+
+**The official Pokémon GO channel (the owner, 2026-12-05).** Also check the official Pokémon GO channels for top-level
+play (for example championship match broadcasts): how many battles there are, whether the layout can be read (a
+broadcast may show both players' screens), and add it as a source if it can. Ask the owner before downloading, as for
+the streams.
+
 **Ratings (the owner).** When the two players are paired, the game shows both trainers' ratings for a few seconds: read
 them (OCR on those frames) into each battle's record, the streamer's and their opponent's. They say how strong each side
 is, so decisions can be weighed or split by rating (a model of strong players, and one of the people at a given rating),
