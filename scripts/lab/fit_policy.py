@@ -188,7 +188,22 @@ def owner_rows(path: Path, window: int) -> dict:
     return out
 
 
-def creator_rows(everything: bool = False) -> dict:
+def rating_weight(folder: Path, low: float = 1800.0, high: float = 2600.0, floor: float = 0.25) -> float:
+    """A battle's weight by the opponent's rating (task 55, the owner: a top player against a weak opponent plays
+    loosely): `ratings.json` beside the record ({"mine": .., "theirs": ..}, read from the pairing screen) gives `floor` at
+    `low` and below, 1 at `high` and above, straight between; no rating read: the floor. The curve is to be chosen on
+    held-out battles once ratings come with the stream records."""
+    f = folder / "ratings.json"
+    if not f.exists():
+        return floor
+    try:
+        theirs = float(json.loads(f.read_text(encoding="utf-8"))["theirs"])
+    except (ValueError, KeyError, TypeError):
+        return floor
+    return float(min(1.0, max(floor, floor + (1 - floor) * (theirs - low) / (high - low))))
+
+
+def creator_rows(everything: bool = False, folder: str | None = None, weigh: bool = False) -> dict:
     """Task 55 (learning half, the owner 2026-12-05): the creators' checked decisions (task 46's records, as the
     creator exam reads them: scripts/lab/creator_exam.py points()), each position rebuilt with the trained bot watching
     our side; the creator's choice is the label. A throw or a hold is asked with the matchup already judged (the throw
@@ -199,6 +214,8 @@ def creator_rows(everything: bool = False) -> dict:
     sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "scripts" / "lab")]
     import creator_exam as ce
     from pogo.agents import varied
+    if folder:  # task 55's stream records, in the creators' form: FOLDER/<streamer>/<battle>/
+        ce.CREATORS = Path(folder)
     ce.setup()
     pool = ce._w["pool"]
     q = QNet.load(SHIPPED_Q)
@@ -241,8 +258,9 @@ def creator_rows(everything: bool = False) -> dict:
         if target >= len(mask) or not mask[target]:
             skipped += 1
             continue
+        w = rating_weight(ce.CREATORS / d["channel"] / d["game"]) if weigh else 1.0
         rows.append({"head": head, "x": list(x), "mask": mask, "bot": int(pick), "target": target,
-                     "game": channels.index(d["channel"])})
+                     "game": channels.index(d["channel"]), "weight": w})
     print(f"{len(pts)} creator decisions from {len(channels)} channels {channels}; {skipped} not rebuilt or not a "
           f"decision the bot asks; {len(rows)} kept", flush=True)
     out = {}
@@ -252,7 +270,7 @@ def creator_rows(everything: bool = False) -> dict:
             out[head] = {"x": np.array([row["x"] for row in r], float),
                          "mask": np.array([row["mask"] + [False] * (POLICY_HEADS[head] - len(row["mask"])) for row in r], bool),
                          "bot": np.array([row["bot"] for row in r]), "target": np.array([row["target"] for row in r]),
-                         "game": np.array([row["game"] for row in r])}
+                         "game": np.array([row["game"] for row in r]), "weight": np.array([row["weight"] for row in r])}
     print(", ".join(f"{h} {len(r['x'])} ({100 * (r['bot'] != r['target']).mean():.1f}% departed from the bot)"
                     for h, r in out.items()), flush=True)
     return out
@@ -298,7 +316,8 @@ def fit_heads(data: dict, train: dict, args, seed: int) -> PolicyNet:
     net = PolicyNet.new(inputs=width, hidden=args.hidden, seed=seed, bot_input=args.bot_input)
     for head, rows in data.items():
         t = train[head]
-        net.fit(head, inputs(rows, args.bot_input)[t], rows["mask"][t], rows["target"][t], epochs=args.epochs,
+        w = rows["weight"][t] if "weight" in rows else None
+        net.fit(head, inputs(rows, args.bot_input)[t], rows["mask"][t], rows["target"][t], weight=w, epochs=args.epochs,
                 batch=args.batch, rate=args.rate, decay=args.decay, seed=seed)
     net.params = {h: p for h, p in net.params.items() if h in data}
     return net
@@ -319,6 +338,8 @@ def main() -> None:
     parser.add_argument("--swap-window", type=int, default=6, help="owner: turns after a new matchup a switch counts as its swap")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--all-records", action="store_true", help="creators: every record, not only those passing every check")
+    parser.add_argument("--records", help="creators: another folder of records in the creators' form (task 55's streams)")
+    parser.add_argument("--rating-weight", action="store_true", help="creators: weigh each battle by the opponent's rating")
     args = parser.parse_args()
     big = args.source == "engine"
     args.hidden = args.hidden or (64 if big else 16)
@@ -331,7 +352,7 @@ def main() -> None:
         data = engine_rows(args.games or [str(ROOT / "runs" / "engine-loop" / "round_1" / "games")])
         folds = [{h: r["game"] % 10 == 0 for h, r in data.items()}]
     elif args.source == "creators":
-        data = creator_rows(args.all_records)
+        data = creator_rows(args.all_records, args.records, args.rating_weight)
         channels = np.unique(np.concatenate([r["game"] for r in data.values()]))
         folds = [{h: r["game"] == c for h, r in data.items()} for c in channels]  # one creator held out at a time
     else:

@@ -7735,3 +7735,11 @@ creator held out at a time it picks the creator's choice about 8 points more oft
   imagining the trained bot, 150 pairings, seed 5541, 17 min on 2 workers): head to head 37.3% ± 4.1, crowd -2.0 ±
   8.8, people -8.3 ± 8.4. Worse, as `matching` and the people styles were (task 28, 35): with 84 records the policy is
   not a good enough model of the opponent to plan against. Wait for task 55's streams.
+- **Learning curve** (one creator held out at a time; 25 to 75% of the others' decisions, three draws each): shield
+  66.7, 69.9, 71.3, 72.9% (the trained bot 63.6%); throw 55.3, 57.9, 58.1, 59.6% (51.6%); swap 65.8, 65.2, 67.1, 67.4%
+  (59.1%), at 25, 50, 75, 100% of about 56 battles. Still rising, about 2 to 3 points a doubling: some 5 points more at
+  about 330 battles, 10 at about 1,300, if it keeps the pace.
+- **Ready for the streams:** `fit_policy.py creators --records FOLDER` reads records in the creators' form
+  (FOLDER/<streamer>/<battle>/ with states, observations, events and verdict); `--rating-weight` weighs each battle by
+  the opponent's rating from `ratings.json` beside it ({"mine": .., "theirs": ..}): 0.25 at 1,800 or below, 1 at 2,600
+  or above, straight between, 0.25 when not read (to be chosen on held-out battles once ratings come).
