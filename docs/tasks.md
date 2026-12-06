@@ -58,6 +58,7 @@ strongest players' decisions on the exams.
 
 | # | Task | Needs |
 |---|---|---|
+| **58** | **The owner's flagged positions: every play the owner called wrong in a live battle, as an exam any engine or cloned model must pass** — Claude on the owner's Mac, under way (the owner, 2026-12-05) | Python, numpy; the live logs |
 | **57** | **Read the screen one way, checked against the game's own proofs: one screen-state reader, one rule check for every energy number, and an audit over all recorded battles** — Claude on the owner's Mac, under way (branch `task57-screen`) | Python, numpy, PyAV; the recordings on the owner's Mac; about an hour of one core to decode |
 | **50** | **Opponents that play like strong players, and a test bench of them: a policy fitted on the creators' records and rated opponents, scored on players held out** — open (the owner, 2026-11-27; the goal: #1) | Python, numpy; small data |
 | **51** | **The engine's search against strong players: shields and baits first, played to the end with task 50's opponent inside** — open (the owner, 2026-11-27); first step measured 2026-11-27 (`status.md`) | Task 50; 3 workers, hours per comparison |
@@ -99,6 +100,24 @@ strongest players' decisions on the exams.
 19 (retrain, adopted), 20 (mid-matchup swap head, not adopted), 26 (losses: 72% had a decisive decision in
 hindsight, but no change helps once wins are counted). Task 1 (catalogue of videos) is partly
 covered by `data/video_sources.csv`; task 3 (fast frame recognition for live play) waits on task 13.
+
+## 58. The owner's flagged positions: an exam any engine must pass — Claude on the owner's Mac, under way (the owner, 2026-12-05)
+
+**Why.** The owner does not want a new hand rule for each mistake found in a live battle ("eventually we should just end
+up with an engine that can do all of this"). Each one becomes a test position instead, with the owner's answer, that
+every engine, setting and cloned model (tasks 55, 56) is scored on: Clodsire on 7% with Stone Edge loaded not sent in
+against a fresh Crobat (20261205-160212), Double Iron Bash thrown into Pyroar where Superpower won (20261205-104949),
+Vigoroth switched out against a Talonflame that had Flame Charge (20261205-090716), Melmetal fast-moving a 4% Dedenne on
+97 energy (20261205-104541), and the owner's earlier calls quoted in `scripts/live/play_android.py`.
+
+**Build.** `data/exam/flagged.json`: per position the battle, the time, the kind (throw, switch, shield, hold), the
+options, the owner's answer and their words; the state from the live log's view nearest before it, as
+`scripts/live/battle_review.py` rebuilds it. `scripts/lab/flagged_exam.py`: each engine spec asked at every position,
+its agreement with the owner, and the play-out judge's value of every option (does the judge agree with the owner?).
+New flagged plays are added as the owner calls them.
+
+**Done when:** the positions of 2026-12-05 and the earlier quoted ones are in, and today's engine, the rulebook and the
+trained bot are scored, in `status.md`.
 
 ## 57. Read the screen one way, checked against the game's own proofs — Claude on the owner's Mac, under way (the owner, 2026-12-05; branch `task57-screen`)
 
@@ -344,6 +363,11 @@ and the opponents' side of each battle becomes data on players across the ladder
 battle's decisions by the opponent's rating (full weight against strong opponents, less against weak ones; choose the
 curve on held-out battles), and (3) report agreement split by the opponent's rating band. A battle whose rating was not
 read gets the streamer's typical opponent at that time of the session and a lower weight.
+
+**Split (the owner, 2026-12-05): Marco's PC does the data** (downloads, the reader on stream layouts, the extraction
+and its checks, the records); **Claude on the owner's Mac does "Learn"** below (branch `task55-learn`): the models, the
+rating weighting and the judging, started on the data already here (task 46's 84 creator records, the owner's and
+KingMagikarp's exams) so the stream records plug in as they come.
 
 **Learn.** Per decision kind (throw: fast, first or second charged move; shield; swap: stay or which; replace), a small
 numpy model over the options (as `pogo/people_shield.py` and `scripts/people_model.py`), inputs: `describe()`'s numbers, both players' ratings
