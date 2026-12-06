@@ -442,6 +442,8 @@ def recount_ours(stems, logs: Path, how: str, fight_path: str | None, reader: Re
 
 
 FILL = ROOT / "runs" / "screen" / "fill"
+TARGET_FRAME = False  # recount_fill: compare with the fill on the frame at the look, not the look's reading
+RATE_1TURN = 0.0  # recount_fill: its own rate for 1-turn fast moves (0: the common one)
 STEP_SHIFT = 0.0  # recount_fill: seconds the fill's step is seen after our fast move ends
 
 
@@ -498,6 +500,7 @@ def recount_fill(stems, logs: Path, fight_path: str | None, reader: Reader, rate
                 continue
             m = gd.moves[fast[sp]]
             dur, gain = m.turns * 0.5, m.energy_gain
+            rate_here = RATE_1TURN if (m.turns == 1 and RATE_1TURN) else rate
             t = r["t"]
             idx = species.index(sp)
             # the base: the last reading of this one, at least `gap` before, with no throw of ours since
@@ -508,6 +511,11 @@ def recount_fill(stems, logs: Path, fight_path: str | None, reader: Reader, rate
             tb = float(tf[b])
             if t - tb > 6.0 or any(tb < x <= t for x in throws):
                 continue
+            if TARGET_FRAME:  # the fill on the frame at the look (the look's own reading can be 0.35 s old)
+                kk = np.flatnonzero(valid & (of == idx) & (np.abs(tf - t) <= 0.06))
+                if not len(kk):
+                    continue
+                read = float(ff[kk[0]])
             base = float(ff[b])
             # the last step up of the fill before the base: one of our fast moves ended there
             j = np.flatnonzero(valid & (of == idx) & (tf <= tb) & (tf >= tb - 4.0))
@@ -517,9 +525,10 @@ def recount_fill(stems, logs: Path, fight_path: str | None, reader: Reader, rate
                     step = float(tf[c]) - STEP_SHIFT  # the fill is read rising a moment after the move ended
                     break
             if step is not None:
-                moves = int(rate * (fight_at(t) - fight_at(step)) / dur) - int(rate * (fight_at(tb) - fight_at(step)) / dur)
+                moves = (int(rate_here * (fight_at(t) - fight_at(step)) / dur)
+                         - int(rate_here * (fight_at(tb) - fight_at(step)) / dur))
             else:
-                moves = int(rate * (fight_at(t) - fight_at(tb)) / dur)
+                moves = int(rate_here * (fight_at(t) - fight_at(tb)) / dur)
             e = min(100.0, base + moves * gain)
             s["readings"] += 1
             off = abs(e - read) > gain

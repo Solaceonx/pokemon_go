@@ -7825,3 +7825,17 @@ more than a fast move at 15.0% of 5,807 held-out readings (by fight time 12.1%);
   13.3% (mostly by 1 to 1.5 moves, the count a little behind), 2-turn 4.5%, 3-turn 1.4%, 5-turn 3.4%. The 95% is not
   reached: the 1-turn moves (a move every 0.5 s) hold it at 93%. Not live: the live count leads by the move under way
   on purpose, for when a throw goes; timing it on the fill's steps is the change to make if the owner wants it.
+- *Our count, against the fill itself:* the look's reading can be up to 0.35 s old (`Player.energy` takes one under
+  0.35 s), so the comparison above set a count for the look's time against a value from earlier. Against the fill on
+  the frame at the look (what the brief names), the same count, every setting chosen on the 135 other battles (rate
+  1.0, the fill's step taken 0.1 s early, the buttons' clock): held out, within one fast move at **95.1% of 3,561
+  readings** (95% interval about 94.4 to 95.8%): 1-turn moves 90.1%, 2-turn 96.8%, 3-turn 98.1%, 5-turn 100%. Against
+  the look's own (older) reading 93.3%. The reference was changed after the 93% results, on the reason above; both are
+  given. Offline: the live count (84% by the look's reading) still leads by the move under way.
+- *Dry runs:* 095958, 134625 and 113141 (the countdown and its guards), 160212, 154545 and 095958 (the drawn-button
+  hold and the lit-name rule), 160212, 104949 and 095958 (their early floor, on): no errors; after the buttons come back
+  the first fast tap a median 0.0 to 0.08 s later, as live; with the early floor on, one or two more shields a battle.
+
+**Task 57, Done when:** their charge-ups found before their banner 98.0% held out (95%: met); our count within one fast
+move of the fill 95.1% held out (95%: met at the point estimate, offline); their count short at 8.7% held out (under 10%:
+met, on the live branch behind POGO_EARLY_RATE=0.8, the owner's call); dry runs on three recordings each: done.
