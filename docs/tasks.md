@@ -371,7 +371,12 @@ KingMagikarp's exams) so the stream records plug in as they come.
 
 **First learning result (2026-12-05, `task55-learn`):** `scripts/lab/fit_policy.py creators`, one creator held out at a
 time: on all 84 creator records the cloned policy picks the creator's choice about 8 points more often than the
-trained bot on shields (72% against 64%), throws (60% against 52%) and swaps (67% against 59%) (`status.md`).
+trained bot on shields (72% against 64%), throws (60% against 52%) and swaps (67% against 59%) (`status.md`). Still rising
+about 2 to 3 points each time the data doubles. As a light piKL anchor on the trained bot (lam 0.02) it agrees with the
+owner's exam more (69% against 60%) at the same strength; as the engine's imagined opponent it is worse (too few
+records). **For Marco's records to plug in:** the creators' form (FOLDER/<streamer>/<battle>/ as task 46 writes), with
+`ratings.json` beside each battle ({"mine": rating, "theirs": rating}, read at the pairing screen); then
+`python3 scripts/lab/fit_policy.py creators --records FOLDER --rating-weight` on branch `task55-learn`.
 
 **Learn.** Per decision kind (throw: fast, first or second charged move; shield; swap: stay or which; replace), a small
 numpy model over the options (as `pogo/people_shield.py` and `scripts/people_model.py`), inputs: `describe()`'s numbers, both players' ratings
