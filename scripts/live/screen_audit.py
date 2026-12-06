@@ -242,7 +242,7 @@ def recount(stems, logs: Path, how: str, fight_path: str | None, reader: Reader,
     sys.path.insert(0, str(ROOT))
     from pogo.gamedata import GameData
     gd = GameData()
-    names = ("time", "tracker_lo", "tracker_hi", "tracker_lo+margin", "max(lo,time)")
+    names = ("time", "tracker_lo", "tracker_hi", "tracker_lo+margin", "max(lo,time)", "tracker_lo+under_way", "max(lo+under_way,time)")
     s = {n: {"throws": 0, "short": 0, "spare": [], "faints": 0, "over": 0} for n in names}
 
     def cheapest(species):
@@ -296,7 +296,10 @@ def recount(stems, logs: Path, how: str, fight_path: str | None, reader: Reader,
                 margin = max(1, -(-2 // turns)) * gain  # play_android.foe_margin: one fast move or 2 turns
                 est = {"time": energy.get(who, 0.0), "tracker_lo": last_look[3], "tracker_hi": last_look[4],
                        "tracker_lo+margin": last_look[3] + margin,
-                       "max(lo,time)": max(last_look[3], energy.get(who, 0.0))}
+                       "max(lo,time)": max(last_look[3], energy.get(who, 0.0)),
+                       # a charged move goes at the end of the fast move under way: that move's energy is theirs too
+                       "tracker_lo+under_way": last_look[3] + gain,
+                       "max(lo+under_way,time)": max(last_look[3] + gain, energy.get(who, 0.0))}
                 if kind == "throw":
                     cost = gd.moves[what].energy
                     for n in names:
@@ -336,7 +339,8 @@ def calibrate(logs: Path, how: str, fight_path: str | None, reader: Reader, rate
     best_t = min(scored)[2]
     best_m = min(scored, key=lambda x: x[1])[2]
     out = {}
-    for r, names in ((best_t, ("time", "tracker_lo", "tracker_hi", "tracker_lo+margin")), (best_m, ("max(lo,time)",))):
+    for r, names in ((best_t, ("time", "tracker_lo", "tracker_hi", "tracker_lo+margin", "tracker_lo+under_way")),
+                     (best_m, ("max(lo,time)",))):
         res = recount(test, logs, how, fight_path, reader, r)
         for n in names:
             out[n if n not in ("time", "max(lo,time)") else f"{n} at rate {r}"] = res[n]

@@ -7778,3 +7778,17 @@ Thievul (stay), both plays where a hand rule overrode the engine (throw_before_t
 only having judged the matchup; it misses Crobat (it stays; the owner: Clodsire in for Stone Edge) and Corsola (it
 throws Rock Slide into 4 HP). The play-out judge agrees with the owner on the three it can tell; Crobat and Talonflame
 were already decided.
+
+**Their count, what else was tried (2026-12-05, later; held-out 107 battles, the rate chosen on the other 404):**
+- the hits our hit-step filter drops as too soon (`their_hit_ignored`): in only 51 of 370 short throws; counting them
+  takes short from 15.5% to 14.0% (all prompts);
+- the fast move under way: the count is short by a median of exactly one fast move in every situation (lead, new,
+  back again; first 20 s or later), because a charged move goes at the end of the fast move under way. The plain
+  count plus that move: short 11.8% (the plain count 26.1%); FOE_MARGIN does the same (11.6%), so the margin is this
+  physics, not a safety allowance;
+- the higher of that and a count by fight time (rate 0.5 chosen on the 404): short 11.0%.
+None reaches 10%. The other side's check (a Pokémon fainting to fast moves with no throw in its last 10 s had under
+its cheapest move) says "had a move" at 63% of 97 such faints in the 404 for every estimate: many players faint
+holding a move, so that check cannot tune a count. What is left is two fast moves or more, mostly in a Pokémon's
+first 20 s (its entry known late or its first hits missed); finding it needs our bar's steps on every frame (not kept
+in the samples: about 3 more hours of decoding) and the entry moment from the frames. Stopped here.
