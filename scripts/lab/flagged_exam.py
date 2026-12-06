@@ -121,14 +121,17 @@ def main() -> None:
         f_ok = sum(v for k, v in r["fresh"].items() if k in ok) / max(1, sum(r["fresh"].values()))
         j_ok = sum(v for k, v in r["judged"].items() if k in ok) / max(1, sum(r["judged"].values()))
         vals = {k: v for k, v in r["values"].items() if v is not None}
-        best = max(vals, key=vals.get) if vals else None
+        top = max(vals.values()) if vals else None
+        decided = bool(vals) and (top < 0.08 or min(vals.values()) > 0.92)  # every option loses, or every one wins
+        agrees = bool(vals) and max(v for k, v in vals.items() if k in ok) >= top - 0.02 if any(k in ok for k in vals) else False
+        best = "agrees" if agrees and not decided else "cannot tell (decided)" if decided else "disagrees"
         agree_f += f_ok
         agree_j += j_ok
-        judge_agree += best in ok
+        judge_agree += best == "agrees"
         print(f"{r['id']} {r['battle']} {p['kind']}: owner {'/'.join(r['owner'])}, played {r['played']}")
         print(f"   engine fresh {r['fresh']}  as judged {r['judged']}")
         print("   play-outs (win share): " + ", ".join(f"{k} {v:.2f}" for k, v in vals.items())
-              + f"; the judge {'agrees' if best in ok else 'disagrees'} with the owner")
+              + f"; the judge {best}" + (" with the owner" if best != "cannot tell (decided)" else ""))
     if n:
         print(f"{n} positions: the live engine picks an option the owner accepts {100 * agree_f / n:.0f}% of the time "
               f"fresh, {100 * agree_j / n:.0f}% having judged the matchup; the play-out judge agrees with the owner on "
