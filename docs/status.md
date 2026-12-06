@@ -7810,3 +7810,9 @@ more than a fast move at 15.0% of 5,807 held-out readings (by fight time 12.1%);
   The live count: 15.8%. Consecutive fill readings are consistent (0.5% impossible jumps), so what is left is the
   count's timing; counting from our hits did worse (15.0%). Not put live: the live count leads by the move under way
   on purpose (for when a throw goes), and changing it changes throws.
+- *Our count, where the rest is (held out, the best method):* off by more than a fast move at 29% and 15% of readings
+  for 1-turn moves (3 and 4 energy, a move every 0.5 s, the time between two looks), 7 to 10% for 2-turn moves, 4 to
+  5% for 3-turn and 1.4% for 5-turn. Two more tries, chosen on the other battles: the fill a moment behind the move (any
+  lag made it worse) and our hits on their bar as the ends of our fast moves (9.9%, no better). The brief's "within one
+  fast move at 95%" asks a 0.5 s timing for 1-turn moves; the slow moves meet it. Going further needs the fill read on
+  every frame, not only at the looks (a new decode of all recordings with each Pokémon's costs, about 2 to 3 hours).

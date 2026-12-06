@@ -29,6 +29,8 @@ sys.path.insert(0, str(ROOT))
 import pogo.screen_readers as sr  # noqa: E402
 
 FRAMES = ROOT / "runs" / "screen" / "frames"
+LAG = 0.0  # recount_ours: seconds the fill shows a fast move after it ends
+SNAP_HITS = False  # recount_ours: our hits on their bar mark the end of a fast move
 KEEP_PHASE = False  # recount_ours: keep the move under way across a reading
 PER_CLASS = 40  # fight reader: frames kept per battle and label when fitting
 HOLD = 0.25  # a countdown is believed once it has stayed this long (play_android.countdown_up)
@@ -387,17 +389,24 @@ def recount_ours(stems, logs: Path, how: str, fight_path: str | None, reader: Re
                 fast = {m[0]: m[1] for m in r.get("team", [])}
                 break
         marks = sorted([(r["t"], "look", r) for r in rows if r.get("kind") == "look"]
-                       + [(r["t"], "throw", r) for r in rows if r.get("kind") == "throw_started"], key=lambda x: x[0])
+                       + [(r["t"], "throw", r) for r in rows if r.get("kind") == "throw_started"]
+                       + ([(r["t"], "hit", r) for r in rows if r.get("kind") == "my_hit"] if SNAP_HITS else []),
+                       key=lambda x: x[0])
         base, ft, sp, mi = None, 0.0, None, 0
 
-        def now():  # completed fast moves only, as the fill shows them
+        def now():  # completed fast moves only, as the fill shows them (LAG: the fill a moment behind the move)
             m = gd.moves[fast[sp]]
-            return min(100.0, base + int(rate * ft / (m.turns * 0.5)) * m.energy_gain)
+            return min(100.0, base + int(max(0.0, rate * ft - LAG) / (m.turns * 0.5)) * m.energy_gain)
         for i in range(1, len(t)):
             while mi < len(marks) and marks[mi][0] <= t[i]:
                 _, kind, r = marks[mi]
                 mi += 1
                 ok = base is not None and sp in fast and fast[sp] in gd.moves
+                if kind == "hit":
+                    if ok:  # our move landed: the count's moves end here (snap the move under way to its end)
+                        dur = gd.moves[fast[sp]].turns * 0.5
+                        ft = max(ft, (int(rate * ft / dur) + (1 if (rate * ft) % dur > dur / 2 else 0)) * dur / rate)
+                    continue
                 if kind == "throw":
                     if ok and r.get("move") in gd.moves:
                         base, ft = max(0.0, now() - gd.moves[r["move"]].energy), 0.0
