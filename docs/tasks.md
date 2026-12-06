@@ -336,7 +336,12 @@ the streams.
 **Ratings (the owner).** When the two players are paired, the game shows both trainers' ratings for a few seconds: read
 them (OCR on those frames) into each battle's record, the streamer's and their opponent's. They say how strong each side
 is, so decisions can be weighed or split by rating (a model of strong players, and one of the people at a given rating),
-and the opponents' side of each battle becomes data on players across the ladder.
+and the opponents' side of each battle becomes data on players across the ladder. **Weigh by the opponent (the owner,
+2026-12-05):** a top player against a weak opponent can play loosely or take risks that only work on weak players, so
+(1) give the opponent's rating to the models as an input (the decision depends on who is across), (2) weight each
+battle's decisions by the opponent's rating (full weight against strong opponents, less against weak ones; choose the
+curve on held-out battles), and (3) report agreement split by the opponent's rating band. A battle whose rating was not
+read gets the streamer's typical opponent at that time of the session and a lower weight.
 
 **Learn.** Per decision kind (throw: fast, first or second charged move; shield; swap: stay or which; replace), a small
 numpy model over the options (as `pogo/people_shield.py` and `scripts/people_model.py`), inputs: `describe()`'s numbers, both players' ratings
