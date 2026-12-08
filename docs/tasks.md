@@ -101,6 +101,29 @@ strongest players' decisions on the exams.
 hindsight, but no change helps once wins are counted). Task 1 (catalogue of videos) is partly
 covered by `data/video_sources.csv`; task 3 (fast frame recognition for live play) waits on task 13.
 
+## 59. Health and their moves, checked against the recordings — Claude on the owner's Mac, under way (the owner, 2026-12-08)
+
+**Why.** Judging flagged plays (task 58), the owner found the bot's picture wrong where the play-out judge called a
+mistake: Talonflame believed at 19% with Fly, on screen 33% with Brave Bird (20261202-225334, 116.9 s). Task 57 proved
+the countdown and the energy counts on the recordings; health (both sides) and their moves were never checked.
+
+**First measurement (511 recorded battles, 27,886 decision views).** The bar is unread at about 40% of them (the
+tracker's rules stand in). Where the bar is read, picture and bar differ by 10 points or more at about 1% of plain
+fighting, but at **half the looks just after our charged move** (87 of 175, their health): the tracker takes our hit off
+when the bar "has not caught up", and a shielded hit never shows. Against the settled bar 2.5-6 s later the bar was right
+61 times, the picture 6 (frames: "BLOCKED!" over a bar that did not move). Our own health at their charged move differs
+too, but there the hit waits for their countdown ring and our buttons are hidden, so no action is taken on it. Named
+moves reach the picture (97.7%); before naming, the guessed pair lacks a move they go on to use at 31% of views (a guess,
+not a reading: the judge should use the moves revealed later).
+
+**Build.** A switch in `pogo/tracker.py` to trust a read bar at the look after our charged move; `scripts/live/health_audit.py`
+replays the tracker over the logs and scores its picture against the settled bar, old and new; the review judge and the
+flagged exam take their moves as revealed by the end of the battle.
+
+**Done when.** On held-out battles the picture after our charged move is off the settled bar at under 10% of looks (from
+about 50%), plain fighting no worse, tests pass, a dry run replays cleanly; exam positions rebuilt from the screen's
+health and the revealed moves.
+
 ## 58. The owner's flagged positions: an exam any engine must pass — Claude on the owner's Mac, under way (the owner, 2026-12-05)
 
 **Why.** The owner does not want a new hand rule for each mistake found in a live battle ("eventually we should just end
