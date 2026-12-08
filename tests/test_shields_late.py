@@ -58,6 +58,33 @@ class TheirShield(unittest.TestCase):
         look(tr, 13.0, foe_shields=1)
         self.assertEqual(tr.foe.mon.hp, round(0.5 * tr.foe.mon.build.hp))
 
+    def test_bar_read_at_the_throw_is_believed(self):
+        """Task 59: their bar read at the look that brings our move is taken as it is: a shielded hit never shows, and
+        their counter falls later (of 67 such looks settled 2.5-6 s on, the bar was right at 61, the rules at 6)."""
+        tr = battle()
+        tr.me.mon.energy = 100
+        before = tr.foe.mon.hp
+        look(tr, 10.5, my_charged=0, foe_hp=1.0)  # "BLOCKED!" over a bar that did not move; their counter still 2
+        self.assertGreaterEqual(tr.foe.mon.hp, before - 1)
+
+    def test_old_rule_takes_the_hit_off(self):
+        old = Tracker.TRUST_BAR_AFTER_THROW
+        Tracker.TRUST_BAR_AFTER_THROW = False
+        try:
+            tr = battle()
+            tr.me.mon.energy = 100
+            before = tr.foe.mon.hp
+            look(tr, 10.5, my_charged=0, foe_hp=1.0)
+            self.assertLess(tr.foe.mon.hp, before - 1)
+        finally:
+            Tracker.TRUST_BAR_AFTER_THROW = old
+
+    def test_a_hit_the_bar_shows_is_taken(self):
+        tr = battle()
+        tr.me.mon.energy = 100
+        look(tr, 10.5, my_charged=0, foe_hp=0.4)
+        self.assertEqual(tr.foe.mon.hp, round(0.4 * tr.foe.mon.build.hp))
+
 
 if __name__ == "__main__":
     unittest.main()

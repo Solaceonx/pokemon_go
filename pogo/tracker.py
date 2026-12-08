@@ -202,6 +202,12 @@ class Tracker:
     RESYNC = True
     LEAST_HIT = True  # their unnamed charged move: the least it could be taken off at once
     FOE_BAR_DOUBT = True  # their bar's big drops held back for a second reading, as ours
+    # Task 59 (2026-12-08): at the look that brings our charged move, their bar read there is taken as it is. Before, a
+    # bar that had not fallen by 0.6 of the hit was taken for one that had not caught up and the hit was taken off by the
+    # rules; but a shielded hit never shows (their counter falls 0.5 to 5 s later): of 67 such looks in 511 recorded
+    # battles settled by the bar 2.5-6 s on, the bar was right at 61 ("BLOCKED!" over a bar that did not move), the
+    # rules at 6 (a hit that knocked them out). False: the old rule.
+    TRUST_BAR_AFTER_THROW = True
     def __init__(self, gd: GameData, my_team: list[Build], path: Path | None = None,
                  moves_known: list[bool] | None = None, energy: str = "rhythm", trust_my_energy: bool = True,
                  foe_fast: dict | None = None):
@@ -512,7 +518,7 @@ class Tracker:
             self._my_throw_open = None if blocked or foe_shields_before == 0 else (obs.t, foe, foe_shields_before, foe.mon.hp)
             if obs.foe_hp is not None and they_changed != "faint":
                 seen = round(obs.foe_hp * foe.mon.build.hp)
-                if foe.mon.hp - seen < 0.6 * expected:  # their bar has not caught up with the hit yet
+                if not self.TRUST_BAR_AFTER_THROW and foe.mon.hp - seen < 0.6 * expected:  # bar not caught up (old rule)
                     foe.mon.hp = max(1, foe.mon.hp - expected)  # 1 at least, as for ours (_their_attacks)
                     obs = Observation(**{**asdict(obs), "foe_hp": None})
             elif obs.foe_hp is None and not they_changed and (obs.foe_shields is not None or foe_shields_before == 0) \

@@ -6,6 +6,30 @@ says how to run things.
 
 Last updated 2026-10-18.
 
+## Task 59: health checked against the recordings; their bar believed at the look after our charged move (2026-12-08)
+
+Judging flagged plays, the owner found the picture wrong (225334: Talonflame believed at 19%, on screen 33%). 511
+recorded battles, 27,886 logged views: the bar is unread at about 40% of them; where read, picture and bar differ by 10
+points or more at about 1% of plain fighting, but at half the looks that bring our charged move. Frames (sample of 56 in
+.session_scratch/2026-12-08_health, not in git): "BLOCKED!" over a bar that had not moved, the picture with the hit taken
+off. The tracker took our hit off whenever the bar had not fallen by 0.6 of it ("not caught up"); a shielded hit never
+shows and their counter falls 0.5 to 5 s later. `Tracker.TRUST_BAR_AFTER_THROW` (on): a bar read at that look is taken as
+it is. `scripts/live/health_audit.py` replays the tracker over the logs (with the player's shield and switch hints) and
+scores it against the bar settled later, put back by the fast moves seen landing between; under the old rule the replay
+matches the live views exactly at the looks where our controls came back (46.6% v 46.6%). Their health off by 10 points or
+more at the look where our controls come back after our charged move: **42.2% -> 6.2%** (837 looks, 533 battles since
+11-22); held out (stem digit sum % 5 == 0) **43.0% (±7.1) -> 8.6% (±4.0)** of 186. Plain fighting unchanged (1.6% ours,
+2.2% theirs). Tests: 785 pass (3 new in tests/test_shields_late.py). Dry run 20261205-160212: clean, decisions like the
+task 57 dry run (fast 210, charged 32, switch 14 v 221/30/14).
+
+Not changed, measured: our own health at their charged move looks wrong often, but the hit waits for their countdown ring
+and our buttons are hidden then; at looks with our buttons drawn and our bar unread it is off at 4.6% (59 of 1,287).
+Their moves: a named move reaches the picture at 97.7% of later views (the misses are mostly our own move's banner read
+as theirs); before naming, the guessed pair lacks a move they go on to use at 31% of views (a guess; the review judge
+and the flagged exam already play out with the moves known by the battle's end). Of the 25 plays sent to the owner for
+task 58, the picture's health matched the screen in 22; wrong: 225334 Talonflame 19% (screen 33%), 010532 Cramorant 63%
+(screen 100%, a shielded Stone Edge taken off), 012659 Greninja 98% (93%).
+
 ## A shield prompt seen again just after their move named: the same move (2026-12-02)
 
 002536 (loss): 1.4 s after "Altaria used Flamethrower" the prompt was seen again (its close-up), taken for their next move
