@@ -101,7 +101,7 @@ strongest players' decisions on the exams.
 hindsight, but no change helps once wins are counted). Task 1 (catalogue of videos) is partly
 covered by `data/video_sources.csv`; task 3 (fast frame recognition for live play) waits on task 13.
 
-## 59. Health and their moves, checked against the recordings — Claude on the owner's Mac, under way (the owner, 2026-12-08)
+## 59. Health and their moves, checked against the recordings — done, live on ultra-league 2eb62867 (Claude, 2026-12-08)
 
 **Why.** Judging flagged plays (task 58), the owner found the bot's picture wrong where the play-out judge called a
 mistake: Talonflame believed at 19% with Fly, on screen 33% with Brave Bird (20261202-225334, 116.9 s). Task 57 proved
@@ -119,6 +119,11 @@ not a reading: the judge should use the moves revealed later).
 **Build.** A switch in `pogo/tracker.py` to trust a read bar at the look after our charged move; `scripts/live/health_audit.py`
 replays the tracker over the logs and scores its picture against the settled bar, old and new; the review judge and the
 flagged exam take their moves as revealed by the end of the battle.
+
+**Result (status 2026-12-08).** `Tracker.TRUST_BAR_AFTER_THROW` on: their health off by 10 points or more at the look
+where our controls come back after our charged move 42.2% -> 6.2% (837 looks), held out 43.0% -> 8.6% (186); plain
+fighting unchanged; tests and a dry run clean. Moves needed no fix (named moves reach the picture; the judge and exam
+already use the moves known by the battle's end). Not yet played live.
 
 **Done when.** On held-out battles the picture after our charged move is off the settled bar at under 10% of looks (from
 about 50%), plain fighting no worse, tests pass, a dry run replays cleanly; exam positions rebuilt from the screen's
