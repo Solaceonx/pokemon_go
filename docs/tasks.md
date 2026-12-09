@@ -58,6 +58,10 @@ strongest players' decisions on the exams.
 
 | # | Task | Needs |
 |---|---|---|
+| **60** | **One learned screen reader for every reading: frames labelled by a large vision model, checked against the game's own proofs, trained into a small numpy reader that replaces the hand-written tests** — for Brandon (the owner, 2026-12-09) | Brandon's DGX Spark; the recordings (about 27 GB, all but the held-out battles) and logs from the owner's Mac; PyTorch there (the owner's OK); numpy weights back |
+| **61** | **A stronger judge: every played battle reviewed again with 10 to 20 times the play-outs, health and moves as the screen and the battle's end showed them** — optional, for Brandon (the owner, 2026-12-09) | Brandon's CPU cores; the logs and records only (no video) |
+| **56** | **Several engines, one bench: the clone of top players, the clone with search, the clone improved by self-play, and the people-at-our-rank model, each judged by live results above the line-up's odds and a simulation checked against live first** — for Brandon after task 55 (the owner, 2026-12-03; rewritten 2026-12-09) | Brandon's DGX Spark (GPU training, 20 cores for self-play); task 55's records; numpy weights back |
+| **55** | **Learn from top players' streams (behavior cloning)** — data side: **Brandon** (was Marco), with task 60's reader; learning: Claude on the owner's Mac (branch `task55-learn`) | Brandon's machine; downloads asked one by one; 10 to 15 GB kept for 2,000 battles |
 | **58** | **The owner's flagged positions: every play the owner called wrong in a live battle, as an exam any engine or cloned model must pass** — Claude on the owner's Mac, under way (the owner, 2026-12-05); 5 positions, branch `task58-flagged`: the live engine takes the owner's answer on 2 (where rules overrode it), 3 having judged the matchup | Python, numpy; the live logs |
 | **57** | **Read the screen one way, checked against the game's own proofs: one screen-state reader, one rule check for every energy number, and an audit over all recorded battles** — Claude on the owner's Mac, **done 2026-12-05** (branch `task57-screen`, merged to `ultra-league`); 2026-12-05: **their countdown found before 98% of their unwarned charged moves (was 25%), live**; **their count short under 10% reached** (8.7% held out: the move under way and an early fight-time floor; on `ultra-league`, off until the owner says, POGO_EARLY_RATE=0.8); **ours within one fast move of the fill 95.1%** (held out, timed on the fill's own steps; offline, the live count unchanged); dry runs done: **done 2026-12-05** (status.md; going live with the two counts is the owner's call) | Python, numpy, PyAV; the recordings on the owner's Mac; about an hour of one core to decode |
 | **50** | **Opponents that play like strong players, and a test bench of them: a policy fitted on the creators' records and rated opponents, scored on players held out** — open (the owner, 2026-11-27; the goal: #1) | Python, numpy; small data |
@@ -100,6 +104,109 @@ strongest players' decisions on the exams.
 19 (retrain, adopted), 20 (mid-matchup swap head, not adopted), 26 (losses: 72% had a decisive decision in
 hindsight, but no change helps once wins are counted). Task 1 (catalogue of videos) is partly
 covered by `data/video_sources.csv`; task 3 (fast frame recognition for live play) waits on task 13.
+
+## 61. A stronger judge over every played battle — for Brandon, any time (the owner, 2026-12-09)
+
+**Why.** The play-out judge (`scripts/live/battle_review.py`, 24 play-outs an option by default) decides which of our
+plays were "mistakes", and its calls feed the owner's exams and the training labels. On the owner's first flagged list
+it was wrong on three of four shield calls (it said never shield where the owner said the shield was right), and on two
+of 25 positions it judged from wrong health (task 59).
+
+**Build.** Re-review every league battle since 2026-11-22 (about 770, logs and `games/live/` records, no video) with 10
+to 20 times the play-outs, on Brandon's cores (`--workers`, one NumPy thread each). Take health from the screen's bar
+where it was read (task 59's settled reading) and their moves as the battle's end showed them. Compare with today's
+reviews: how many "mistake" calls change, and on the owner's answered positions (task 58), how often each agrees with
+the owner. Report shield calls separately.
+
+The stronger reviews also help task 56's bench (value given up per decision, as judged with many play-outs).
+
+**Done when:** the reviews are stored beside the old ones (`review_strong.json`), with the agreement with the owner
+before and after in `docs/status.md`.
+
+## 60. One learned screen reader for every reading — open, for Brandon (the owner, 2026-12-09)
+
+**Why.** The live player reads the screen with about 15 separate hand-written pixel tests (header, both health bars,
+the energy fill, button rims, the names under the buttons, the countdown ring, the shield prompt, Get Ready, type
+icons, banners, the result screen) and a text recogniser for names and banners that takes 0.3 to 0.5 s a read. Each test
+was tuned after a lost battle, and each fails in its own way. Task 57 measured and fixed the countdown (found before 98%
+of their charged moves, was 25%) and both energy counts; task 59 found that a shielded hit of ours was counted as landed
+(their health wrong at 42% of the looks just after our charged move, now 6%). Still today: their health bar is unread at
+about 40% of decisions, their charged move goes unnamed about 20% of the time, and their energy count is short at about 9%
+of their throws. The owner wants a general fix, not one more patch.
+
+**The idea.** Use a large vision-language model, offline on Brandon's DGX Spark, as a tireless labeller: it looks at
+frames from our recorded battles and writes down what is on screen. Keep only the labels the game's own proofs agree with.
+Train a small, fast reader on them. The live player loads that reader as plain numpy weights: no model, no service, no
+network at play time (the repository's rule).
+
+**Data** (the owner sends it; private, deleted when the task is done):
+- 511 recorded live battles: `battle-STAMP.h264` with `battle-STAMP.times` (one line per frame, epoch seconds), 31 GB,
+  under `.session_scratch/` on the owner's Mac. A frame's log time is its `.times` value minus the `"start"` row's
+  `epoch` in the log (the recording starts about 20 s before the log). Frames are 540 x 1200 (the reader code scales
+  from that size).
+- Their logs, `runs/live/STAMP.jsonl` on branch `ultra-league`: every look (`"kind": "look"`, the readings the player
+  used), every tap, decision, banner, prompt and result.
+- Task 57's audit (`scripts/live/screen_audit.py`, `scripts/live/screen_frames.py`, `pogo/screen_readers.py`) and task
+  59's (`scripts/live/health_audit.py`): the scores the new reader must beat.
+- Held out: battles whose stamp's digits sum to a multiple of 5 (as tasks 57 and 59), about 100. **They stay on the
+  owner's Mac:** Brandon never sees them; Claude scores the returned reader on them there. Brandon holds out his own
+  fifth of the rest for his own checks while he works.
+- Before labelling everything, run the labeller on 20 battles and check its labels against the proofs (step 2): a day
+  saved if a question needs rewording.
+- Decode with PyAV as `scripts/live/screen_frames.py` does. On the Spark, hardware decoding is fine if it gives the same
+  frames.
+
+**What to read, per frame** (the reader's outputs):
+1. Screen state: fighting; their charge-up (countdown ring); shield prompt; our throw (Get Ready, minigame); switch;
+   faint/replace prompt; result screen; other.
+2. Both health bars: share of the bar filled (0 to 1), or "not visible"; plus the orange strip a hit leaves.
+3. Our energy: each charged button's fill and whether it is drawn and lit.
+4. Text: the banner "X used Y!" (who and which move, also when it wraps onto two lines), "BLOCKED!", "SUPER EFFECTIVE!",
+   "NOT VERY EFFECTIVE...", stat changes ("ATTACK FELL!"), "No Protect Shields remaining!".
+5. The header: both sides' names, shield counts, Pokémon left (the balls), type icons.
+6. Later, if it works: the pairing screen's ratings (task 55 needs them).
+
+**Build, in steps; each judged before the next.**
+1. **Label.** Run an open-weights vision-language model that fits in the Spark's 128 GB (a 70B-class model at 8 or 4
+   bits, or the best that fits), locally only: no cloud service, as the frames show our accounts' names. Ask it
+   structured questions per frame (JSON out: each output above). Sample frames sensibly: every 0.5 s through fights, and
+   every frame for a second around each event in the log (taps, banners, prompts, hits), about 100,000 to 200,000
+   frames.
+2. **Check the labels against proofs, not trust.** The game proves things with timestamps (task 57's list): a banner
+   "X used Y" means that side had at least the move's cost when it began; our minigame means ours did; the shield
+   prompt, the replace prompt and the result screen are themselves; a health bar only falls within one Pokémon's time
+   out, and each step is a hit whose size the damage formula gives (`pogo/battle.py` `damage`, with our team exact);
+   "BLOCKED!" goes with their shield counter falling within 5 s. Score the model's labels on these per output; keep an
+   output only where it agrees at 97% or more; send Claude a contact sheet of 50 frames where labels and proofs
+   disagree, for a look by eye (as task 59 did).
+3. **Train the small reader.** Inputs: the frame cut to a few fixed crops (header, both bar zones, the buttons, the
+   banner band) at reduced size. A small convolutional network per crop, or one shared. Train in PyTorch on the Spark
+   (the owner's OK first), then export the weights as numpy arrays (`.npz`) with a short numpy forward pass in
+   `pogo/screen_readers.py`. Speed budget: **under 15 ms per frame for everything, on one core of the owner's Mac, in
+   numpy** (measure it there; the live loop looks about twice a second and checks the countdown more often).
+4. **Score it as the live player would use it.** Extend `scripts/live/screen_audit.py` and `scripts/live/health_audit.py`
+   so each reading can come from the old tests or the new reader, and print both side by side on the held-out battles.
+5. **Wire it in behind a switch** (`POGO_READER=learned`, off by default) in `pogo/android_screen.py`, one reading at a
+   time, the old test kept as the fallback; then a dry run (`scripts/live/replay.py`) on three held-out recordings, then
+   the owner decides whether it plays.
+
+**Done when** (on held-out battles, each against today's numbers in `docs/status.md`):
+- countdown found before their charged move: 98% or more (today 98.0%), false alarms no more than today's 0.01 a minute;
+- our energy within one fast move of the fill: 95% or more (today 95.1% offline, 91% inside the live player);
+- their health: off by 10 points or more at under 5% of the looks where our controls come back after our charged move
+  (today 6.2%, held out 8.6%), and unread at under 10% of fighting looks (today about 40%);
+- their charged move named: 95% or more (today about 80%), with the right move;
+- "BLOCKED!" seen within 0.5 s of their shield at 95% or more;
+- their name right at 99% (checked against each battle's end screen, `"end"` row `foes`);
+- scored by Claude on the owner's Mac on the held-out battles, with the reader as Brandon sends it back;
+- speed under 15 ms a frame on the owner's Mac; all tests pass (`python3 -m unittest discover tests`,
+  `python3 scripts/check_pvpoke.py` 108 of 108); a clean dry run on three held-out recordings.
+
+**What comes back to the repository:** the reader code and its `.npz` weights (a few MB at most), the label-checking and
+training scripts, and the results with what did not help in `docs/status.md`. No frames, videos or labels in git.
+
+**Later, the same reader for the streams (task 55):** stream frames are the same game in another layout (webcam,
+overlays, other phones). With a crop per streamer, the reader and the labeller apply there too.
 
 ## 59. Health and their moves, checked against the recordings — done, live on ultra-league 2eb62867 (Claude, 2026-12-08)
 
@@ -280,68 +387,94 @@ when first needed). At the season's end stop when ahead, to keep the rating.
 **Done when:** ongoing. `status.md` gets a line per day: rating before and after, record, mechanics errors by kind (goal:
 none in 25 battles), and each loss's deciding call, which goes to tasks 50 to 52.
 
-## 56. A new engine: imitation first, then reinforcement learning — open, for Marco after task 55 (the owner, 2026-12-03)
+## 56. Several engines, one bench — for Brandon after task 55 (the owner, 2026-12-03; rewritten 2026-12-09)
 
-**Why.** Today's engine is the rulebook with a network on top and a search that imagines both sides as that same bot
-(README, "The ideas you need"). Everything it knows came from playing copies of itself, so its strength in simulation
-(engine 65% against the trained bot) does not carry to people: on the owner's exam the engine agrees least (36%; the
-plain rulebook 67%), live we win 10 to 17 points under the line-ups' odds, and its edge falls from +17 against the
-trained bot to −2 against PvPoke's AI (`docs/benchmarking.md`). Our reinforcement learning from scratch stalled (tasks
-37, 38: best 37% against the engine). Game AIs that reached the top (AlphaGo; the Clash Royale bots in the owner's
-summary) learned from human games first and improved from there. This task builds that, beside today's engine, not on
-top of it: nothing of the rulebook inside.
+**Why.** Today's engine is the rulebook with a network on top and a search that imagines both sides as that same bot.
+Everything it knows came from playing copies of itself, so its strength in simulation (65% against the trained bot) does
+not carry to people: on the owner's exam it agrees least (36%; the plain rulebook 67%), live we win 10 to 17 points under
+the line-ups' odds, and its edge falls from +17 against the trained bot to −2 against PvPoke's AI. Our reinforcement
+learning from scratch stalled (tasks 37, 38). Game AIs that reached the top learned from human games first and improved
+from there. The owner (2026-12-09): "eventually we should end up with a few different engines". No single score says
+which is best, so build several, judge them all the same way, and let the owner choose which plays where.
 
-**Inputs from other tasks.** Strong players' decisions with ratings (task 55: streams of Doonebug97, ItsAXN,
-HomeSliceHenry, Reis2Occasion, thepokemango); the people we meet (our live battles' opponents, `games/live/`, 640+ battles;
-task 42); the owner's website games and both exams; exact values of positions with two or fewer a side
-(`pogo/endgame.py`, `scripts/solve_corpus.py` on branch `task42-fit`).
+**Inputs.** Task 55's stream records (strong players, with ratings) and task 46's 84 creator records; our live battles'
+opponents (`games/live/`, 770+ battles: people at our rank); the owner's and KingMagikarp's exams and the owner's flagged
+positions (task 58); exact values where two or fewer are left a side (`pogo/endgame.py`, `scripts/solve_corpus.py` on
+branch `task42-fit`); task 61's stronger reviews.
 
-**Build, in steps; each judged before the next.**
-1. **The imitation player (behavior cloning).** A policy network with an output per decision (throw now or wait, and
-   which move; shield; swap and to whom; replacement), trained to give the human's actual choice high probability.
-   Inputs: what the player sees (`describe()`, `known_foes`), both ratings, and **the battle so far**: a sequence of the
-   events (their throws, shields, swaps, our own), or as a first version running counts (their shield rate this battle,
-   swaps right after their own charged move: 30% of people do it; a near-dead Pokémon kept back; energy banked on a
-   swap-in). One model conditioned on rating gives both "strong players" and "the people at our rating".
-   *Done when:* on held-out streamers it predicts the choice 5 points or more above the rulebook (60% on the owner's
-   games) and is calibrated (of choices it gives 60 to 70%, 60 to 70% happen).
-2. **It plays.** As a player on its own in the simulator against the rulebook, the trained bot and today's engine; and
-   as the opponent today's engine imagines (in place of the trained bot), judged on live battles held out.
-3. **A value network** (how good a position is): trained on exact solver values where two or fewer are left, and on
-   the outcomes of battles between imitation players (positions as people reach them, not as our bot does).
-4. **Improve by self-play and search (reinforcement learning).** From the imitation policy, not from scratch: a search
-   with the policy as its instinct and the value network as its judge picks better moves; the policy is trained toward
-   them (expert iteration, as AlphaZero), or by policy gradient (PPO). Opponents: a league, never only itself — imitation
-   players at several ratings, the people-at-our-rank model, the rulebook crowd, and earlier versions of itself. Keep it
-   near human play (a penalty on moving far from the imitation policy) so it does not learn to beat only itself.
-5. **Play at speed.** The live player has about 0.3 s a decision: the policy alone, or a small search with it.
+**The engines** (each built beside today's, nothing of the rulebook inside unless said):
+- **E0, today's engine** (rulebook, network, search): the baseline, unchanged.
+- **E1, the clone.** A policy network with an output per decision (throw now or wait and which move; shield; swap and
+  to whom; replacement), trained to give the strong player's actual choice high probability. Inputs: what the player
+  sees (`describe()`, `known_foes`), both ratings, and the battle so far as a sequence of events (their throws, shields,
+  swaps, ours). One model conditioned on rating gives "strong players" and "people at a given rating".
+  *Done when:* on held-out streamers it predicts the choice 5 points or more above the rulebook and is calibrated.
+- **E2, the clone with search.** A value network (how good a position is: exact solver values where two or fewer are
+  left, outcomes of battles between clones elsewhere), and a small search with E1 as its instinct and the value network
+  as its judge, within the live player's 0.3 s a decision.
+- **E3, the clone improved by self-play.** From E1/E2, not from scratch: expert iteration (the search's choices become
+  the policy's targets, as AlphaZero) or PPO, against a league, never only itself: clones at several ratings, the
+  people-at-our-rank model, the rulebook crowd, E0, and its own earlier versions. A penalty for moving far from E1 keeps
+  it near human play, so it does not learn to beat only itself. The Spark's 20 cores run the battles; its GPU trains.
+- **P, the people-at-our-rank model** (task 42's open half): E1 conditioned on our rating band and fitted on our live
+  opponents. Not to play with: the opponent the other engines imagine and train against, and a test opponent.
 
-**Judge** — never by battles against itself or against the opponents it trained on (that is how `matching` looked good
-and ranked last with both players): held-out human decisions (agreement, and value given up by the solver where it
-reaches); the owner's and KingMagikarp's exams (and the larger one, `scripts/exam2_positions.py`); in simulation against
-today's engine over 4,000 battles, a gain of 3 points or more with its margin; then live on the account the owner
-chooses, one checked battle first, against today's engine in alternate sets.
+**One bench for all, built to predict live results** (`scripts/lab/bench.py`, one command, a table out). The owner
+(2026-12-09): the exams are not a good bench. They are small (5 to 40 positions, margins of 10 to 15 points), they
+score agreement with one person rather than winning, a position where the choice barely matters counts as much as a
+decisive one, and some were built on a wrong picture (task 59). They stay as a **blunder check** (an engine should not
+repeat a play the owner flagged), not as the score. The score:
+1. **Live, the final word:** wins above the line-up's odds (each battle's expected result from the two teams, computed
+   before play as the live records already do), in alternate sets against E0 on the accounts the owner chooses, with the
+   95% margin. Roughly: a 10-point difference shows in about 150 battles an engine (a few days on three accounts), a
+   5-point one in about 600 (two to three weeks).
+2. **Simulation that is checked against live first (the fast bench).** Our real teams against the real opponent teams
+   of our live battles, their side played by P (the people-at-our-rank model), fitted on battles it is then not scored
+   on. Before it may rank engines, it must reproduce what really happened on held-out live battles: E0's win rate per
+   line-up within a few points of the live one (today's simulation says we should win 10 to 17 points more than we do:
+   that is the gap a good P must close), and the same order as live for every engine variant that has played enough live
+   battles. Only then is "beats E0 by 3 points with its margin" in simulation worth a live trial.
+3. **Exact where it can be:** value given up against the solver in endgames (two or fewer a side), on real positions
+   from live and stream battles, with health and moves as the screen showed them.
+4. **Imitation, for E1 only:** agreement with held-out strong players' decisions (thousands of them), split by the
+   opponent's rating band; it says how human an engine plays, not how strong.
+Never judged by battles against itself or against the opponents it trained on (that is how `matching` looked good and
+ranked last with both players).
 
-**Practicalities.** Training belongs on Marco's PC (a GPU helps the sequence model). The repository's rule is standard
-library plus numpy: **ask the owner** before training with PyTorch or similar; whatever is trained, the live player
-loads plain numpy weights. Saved weights stay small; no examples or videos in git. Results, including what did not
-help, in `status.md`.
+**Done when:** each engine's row in the bench table in `docs/status.md`, with what did not help; the owner chooses
+which engine plays which account or league. An engine may win one column and lose another: that is why there are
+several.
 
-## 55. Learn from top players' streams (behavior cloning) — open, for Marco (the owner, 2026-12-03)
+**Practicalities.** Training on Brandon's DGX Spark (the owner's OK for PyTorch). Whatever is trained, the live player
+loads plain numpy weights and must decide within 0.3 s on the owner's Mac: Brandon exports, Claude wires it in behind
+a switch and dry-runs it. Weights stay small; no examples or videos in git.
 
-**Why.** Every layer of the bot learned only against copies of itself (the rulebook, the crowd of varied rulebooks, the
-trained bot inside the engine's look-ahead), so it plays as if people play like it. They do not. From the 642 live
-battles' records (2026-12-03): people swap right after their own charged move **30% ± 2** of the time when they have one
-to swap to; after shielding one of our throws they shield the next **37% ± 5**, after taking one **21% ± 2**; they keep a
-near-dead Pokémon to soak our charged move, timed by our energy (the owner: Double Iron Bash is four Thunder Shocks a
-move, "they just had to count to 4"). On the owner's exam the plain rulebook agrees with the owner most (67%) and the
-engine least (36%). Game AIs that reached the top elsewhere (the owner's Clash Royale summary) start from imitation of
-many human games, then improve by self-play; our self-play from scratch (tasks 37, 38) stalled.
+## 55. Learn from top players' streams (behavior cloning) — data: Brandon; learning: Claude on the owner's Mac (the owner, 2026-12-03; rewritten 2026-12-09)
 
-**Data.** Twitch VODs of **Doonebug97, ItsAXN, HomeSliceHenry, Reis2Occasion, thepokemango** (the owner's choice). **Ask the owner
-before every download, and ask each streamer** (their footage; personal research use). Twitch keeps VODs only 14 to 60
-days: take them while they are up, or use their YouTube uploads. Storage, at about 10 battles an hour of VOD and 23
-decisions a battle (task 46's creator exam: 657 from 29 records):
+**Why.** Every layer of the bot learned only against copies of itself, so it plays as if people play like it. They do
+not. From the 642 live battles' records (2026-12-03): people swap right after their own charged move 30% ± 2 of the time
+when they can; after shielding one of our throws they shield the next 37% ± 5, after taking one 21% ± 2; they keep a
+near-dead Pokémon to soak our charged move, timed by our energy. On the owner's exam the plain rulebook agrees with the
+owner most (67%) and the engine least (36%). Game AIs that reached the top started from many human games, then improved
+by self-play; our self-play from scratch (tasks 37, 38) stalled. The owner wants the bot to end up as an engine that
+learned this, not a pile of hand rules.
+
+**Who does what (the owner, 2026-12-09).**
+- **Brandon's machine: the data.** Downloads, the reader on stream layouts (task 60's reader), the extraction and its
+  checks, the records, and the ratings.
+- **Claude on the owner's Mac: the learning** (branch `task55-learn`): the models, the rating weighting, the judging.
+  Brandon may also train the larger sequence model (below) if the owner allows PyTorch there; the live player still
+  loads numpy weights only.
+- **Marco** was given the data side on 2026-12-05. If he has started, the owner decides who continues; the two should not
+  both build it.
+
+**Sources.** Twitch VODs of Doonebug97, ItsAXN, HomeSliceHenry, Reis2Occasion, thepokemango (the owner's choice), their
+YouTube uploads, and the official Pokémon GO channels (championship broadcasts: check how many battles there are and
+whether the layout can be read; a broadcast may show both players' screens). **Ask the owner before every download, and
+ask each streamer** (their footage; personal research use). Twitch keeps VODs only 14 to 60 days: most from before the
+2026-12-01 move changes expire soon, so take those first.
+
+**Storage.** About 10 battles an hour of VOD, 23 decisions a battle.
 
 | Goal | Battles | Decisions | VOD hours | 1080p60 (~2.7 GB/h) | 720p60 (~1.6 GB/h) |
 |---|---|---|---|---|---|
@@ -349,81 +482,46 @@ decisions a battle (task 46's creator exam: 657 from 29 records):
 | Useful | ~500 | ~11,500 | ~50 | ~135 GB | ~80 GB |
 | Large | ~2,000 | ~46,000 | ~200 | ~540 GB | ~320 GB |
 
-Process and delete: one VOD on disk at a time (5 to 10 GB); keep the records (~100 KB a battle, ~0.2 GB for 2,000) and,
-to re-run a better reader later, **only the battle stretches (not menus or chat between battles) of the phone area, at
-10 fps and reduced resolution: about 5 to 7 MB a battle, 10 to 15 GB for 2,000 battles** (the owner, 2026-12-05). Check
-on the pilot that the reader still passes its checks on those copies before deleting a VOD. No video in git.
+Process and delete: one VOD on disk at a time. Keep the records (~100 KB a battle) and, to re-run a better reader later,
+only the battle stretches of the phone area at 10 fps and reduced resolution: about 5 to 7 MB a battle, 10 to 15 GB
+for 2,000 battles (the owner, 2026-12-05). Check on the pilot that the reader still passes its checks on those copies
+before deleting a VOD. No video in git.
 
-**Extract.** `docs/full_vod_extraction.md` ("Extract all battles.cmd" on the PC takes a Twitch VOD or YouTube link) and
-task 46's creator pipeline (84 creator videos, 29 passing every check, 657 decisions; `scripts/lab/creator_*.py`). The
-main work is the reader on stream layouts (webcam and overlays over the phone, other phones' shapes): a layout per
-streamer (the phone's crop), checked on the pilot. **Pilot done when:** per streamer, the share of battles passing every
-check (aim 70% or more), decisions per battle, and GB used, in `status.md`.
+**Extract.**
+1. A layout per streamer: where the phone sits in the stream and at what scale (webcam and overlays around it). The
+   vision model from task 60 can find it on a few frames per VOD; check it by eye on the pilot.
+2. Cut the battles (`docs/full_vod_extraction.md`; task 46's pipeline, `scripts/lab/creator_*.py`, 84 creator videos,
+   29 passing every check, 657 decisions).
+3. Read each frame with task 60's reader, and fill the gaps with the vision model where the reader is unsure.
+4. Check each battle against the game's proofs, as task 57 does for our recordings: banners, minigames, prompts, health
+   steps. A battle passes when every check passes; report per streamer the share that pass (aim 70% or more), decisions
+   per battle, and the share of throws whose energy count was short of the cost.
+5. **Ratings.** At pairing the game shows both trainers' ratings for a few seconds: read them into each battle's
+   record, the streamer's and the opponent's.
+6. **Seasons.** The moves changed on 2026-12-01: read each battle with its date's move data (the new season's on
+   `ultra-league`, the old one in `tests/data/season_2026_10`, `POGO_DATA`).
 
-**Improve the extraction too (the owner, 2026-12-05).** Before scaling up, measure the reader on the pilot and make it
-better, the way task 57 does for the live player (branch `task57-screen`): score each reading against what the game
-itself proves, with no hand labels. Every banner "X used Y" proves that side had at least the move's cost when it
-began; every minigame proves our side did; the shield prompt, the countdown before every charged move, the replace
-prompt and each step of an HP bar mark the moments the fight was off or on. `scripts/live/screen_audit.py` is that
-audit for the live recordings; `pogo/screen_readers.py` has a countdown test by the disc's ring that works on any
-background (sky, night, under the prompt), where the old colour test missed about two in three. Stream layouts need the
-phone's crop and scale per streamer first. Report per streamer, before and after: battles passing every check,
-decisions per battle, and the share of throws whose energy count was short of the cost.
+**Record format** (so it plugs straight into the learning): the creators' form, `FOLDER/<streamer>/<battle>/` as task 46
+writes it, with `ratings.json` beside each battle (`{"mine": rating, "theirs": rating}`; a missing one is left out). Then
+on the owner's Mac: `python3 scripts/lab/fit_policy.py creators --records FOLDER --rating-weight` (branch `task55-learn`).
 
-**Seasons and move changes (2026-12-05).** The moves changed with the season on 2026-12-01 (energy, power, turns). Read
-each battle with the move data of its date: the new season's on `ultra-league` since 2026-12-01, the old season's in
-`tests/data/season_2026_10` (`POGO_DATA`); otherwise energy counts, damage and "could they afford it" are wrong. Most
-VODs still up are from before the change and expire in 14 to 60 days: take them now. Give the models relative inputs
-(fast moves until a move is paid, share of health a hit takes) and the season and league; train on all, weight recent
-battles higher, and judge on battles from after the change.
+**Pilot done when:** per streamer, the share of battles passing every check, decisions per battle and GB used, in
+`docs/status.md`; then the owner chooses how far to scale.
 
-**The official Pokémon GO channel (the owner, 2026-12-05).** Also check the official Pokémon GO channels for top-level
-play (for example championship match broadcasts): how many battles there are, whether the layout can be read (a
-broadcast may show both players' screens), and add it as a source if it can. Ask the owner before downloading, as for
-the streams.
+**Learn (Claude, on the owner's Mac; already running on task 46's 84 creator records).** First result (2026-12-05):
+held out one creator at a time, the cloned policy picks the creator's choice about 8 points more often than the trained
+bot on shields, throws and swaps, and still rises 2 to 3 points each time the data doubles. Per decision kind (throw,
+shield, swap, replace) a small numpy model over the options; inputs: `describe()`'s numbers, both ratings, `known_foes`,
+and this battle's history of the opponent. **Weigh by the opponent (the owner):** the opponent's rating as an input,
+each battle's decisions weighted by it, results split by rating band. Give relative inputs (fast moves until a move is
+paid, share of health a hit takes) and the season; weight recent battles higher; judge on battles after the change.
+**A sequence model** of the battle so far (the "tracking over time" the owner asked for) is easier in PyTorch: it can be
+trained on Brandon's machine, with the owner's OK, and exported to numpy.
 
-**Ratings (the owner).** When the two players are paired, the game shows both trainers' ratings for a few seconds: read
-them (OCR on those frames) into each battle's record, the streamer's and their opponent's. They say how strong each side
-is, so decisions can be weighed or split by rating (a model of strong players, and one of the people at a given rating),
-and the opponents' side of each battle becomes data on players across the ladder. **Weigh by the opponent (the owner,
-2026-12-05):** a top player against a weak opponent can play loosely or take risks that only work on weak players, so
-(1) give the opponent's rating to the models as an input (the decision depends on who is across), (2) weight each
-battle's decisions by the opponent's rating (full weight against strong opponents, less against weak ones; choose the
-curve on held-out battles), and (3) report agreement split by the opponent's rating band. A battle whose rating was not
-read gets the streamer's typical opponent at that time of the session and a lower weight.
-
-**Split (the owner, 2026-12-05): Marco's PC does the data** (downloads, the reader on stream layouts, the extraction
-and its checks, the records); **Claude on the owner's Mac does "Learn"** below (branch `task55-learn`): the models, the
-rating weighting and the judging, started on the data already here (task 46's 84 creator records, the owner's and
-KingMagikarp's exams) so the stream records plug in as they come.
-
-**First learning result (2026-12-05, `task55-learn`):** `scripts/lab/fit_policy.py creators`, one creator held out at a
-time: on all 84 creator records the cloned policy picks the creator's choice about 8 points more often than the
-trained bot on shields (72% against 64%), throws (60% against 52%) and swaps (67% against 59%) (`status.md`). Still rising
-about 2 to 3 points each time the data doubles. As a light piKL anchor on the trained bot (lam 0.02) it agrees with the
-owner's exam more (69% against 60%) at the same strength; as the engine's imagined opponent it is worse (too few
-records). **For Marco's records to plug in:** the creators' form (FOLDER/<streamer>/<battle>/ as task 46 writes), with
-`ratings.json` beside each battle ({"mine": rating, "theirs": rating}, read at the pairing screen); then
-`python3 scripts/lab/fit_policy.py creators --records FOLDER --rating-weight` on branch `task55-learn`.
-
-**Learn.** Per decision kind (throw: fast, first or second charged move; shield; swap: stay or which; replace), a small
-numpy model over the options (as `pogo/people_shield.py` and `scripts/people_model.py`), inputs: `describe()`'s numbers, both players' ratings
-and `known_foes`, plus this battle's history of the opponent (their shields so far, their swaps after their own charged
-moves, a near-dead Pokémon kept back, energy banked on a swap-in). Split by stream session; test on a held-out fifth
-and leaving one streamer out. Baselines on the owner's games: rulebook 60%, trained bot 62%, engine 54% top choice right.
-
-**Use, in this order, each judged before the next:** (1) as the opponent the engine imagines (a "strong people" style;
-a separate fit on our live battles' opponents, task 42, gives "people at our rank"); (2) as our own starting player in
-place of the rulebook, then improved by per-decision play-outs and the exact solver (`scripts/solve_measure.py`,
-branch `task42-fit`). **Judge** on held-out streamers' decisions, the owner's and KingMagikarp's exams, no loss of more
-than 2 points in simulation against today's engine, and then live on the account the owner chooses. A sequence model of
-the battle so far (the "tracking over time" the owner asked for) is much easier to train with PyTorch or similar on the
-PC; the repository's rule is numpy only, so ask the owner, and export plain numpy weights for the live player. Task 56
-builds a whole new engine on this model. **Never** judge by
-battles against the cloned player itself (how `matching` looked good and ranked last).
-
-**Done when:** the pilot report; then 500+ battles and a model that beats the rulebook's agreement by 5 points or more
-on held-out streamers, with its simulation and exam results in `status.md`.
+**Use, in this order, each judged before the next:** (1) as the opponent the engine imagines; (2) as our own starting
+player in place of the rulebook, improved by play-outs and the exact solver. **Judge** with task 56's bench: held-out
+streamers' decisions for how human it plays; simulation checked against live, then live results above the line-up's
+odds, for how strong; the owner's flagged positions only as a check for known blunders.
 
 ## 54. A play-out check before every switch: does it win fresh battles? — open, for Marco's PC (the owner, 2026-12-01)
 
