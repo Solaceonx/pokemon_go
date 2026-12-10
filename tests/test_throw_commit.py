@@ -31,6 +31,57 @@ def player():
     return p
 
 
+class CountOnlyThrow(unittest.TestCase):
+    def test_unpaid_frame_leaves_fast_taps_running(self):
+        p = player()
+        p.phone = NS(frame=lambda: (None, 0))
+        p.tapping = True
+        p.charge_paid_on_frame = lambda *_: False
+        p.throw(1.0, 1, GD.moves["MYSTICAL_FIRE"], count_only=True)
+        self.assertTrue(p.tapping)
+        self.assertEqual(p.logged, ["throw_cancelled"])
+
+    def test_stale_name_after_faint_cannot_authorize_a_charge(self):
+        p = player()
+        p.tapping = True
+        p.last_mon_count_at = 1.0
+        p.names = NS(my_name_at=0.9)
+        p.throw(1.1, 1, GD.moves["MYSTICAL_FIRE"])
+        self.assertTrue(p.tapping)
+        self.assertEqual(p.logged, ["throw_cancelled"])
+
+
+class HeldSwitch(unittest.TestCase):
+    def setUp(self):
+        self.p = p = player()
+        p.active, p.decision, p.fight_total = 1, FAST, 20.0
+        self.view = NS(foe=NS(build=NS(species_id="medicham")), legal=lambda: [FAST, SWITCH[2]])
+        p.defer_switch(98.2, self.view, 2)
+
+    def test_switch_survives_a_charged_animation(self):
+        self.p.fight_total += 0.3
+        self.p.resume_held_switch(109.0, self.view)
+        self.assertEqual(self.p.decision, SWITCH[2])
+
+    def test_switch_expires_on_a_new_matchup_or_during_fighting(self):
+        self.view.foe.build.species_id = "azumarill"
+        self.p.resume_held_switch(98.4, self.view)
+        self.assertIsNone(self.p.held_switch)
+        self.assertEqual(self.p.decision, FAST)
+        self.p.defer_switch(98.5, self.view, 2)
+        self.p.fight_total += 1.6
+        self.p.resume_held_switch(100.2, self.view)
+        self.assertIsNone(self.p.held_switch)
+        self.assertEqual(self.p.decision, FAST)
+
+    def test_held_switch_waits_through_isolated_button_like_frames(self):
+        self.p.unlit_charge_outlines = lambda _look, rgb: rgb
+        for t, visible in ((106.00, True), (106.03, False), (106.37, True), (106.40, False),
+                           (108.57, True), (108.62, True)):
+            self.assertFalse(self.p.held_switch_has_controls(t, None, visible))
+        self.assertTrue(self.p.held_switch_has_controls(108.69, None, True))
+
+
 class CouldFaint(unittest.TestCase):
     """20261128-090802 at 139 s: Clodsire on 78 of 213 threw Stone Edge into Houndoom on 21 of 118 with 23 energy."""
 

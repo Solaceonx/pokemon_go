@@ -40,6 +40,21 @@ class EnergyAtThrow(unittest.TestCase):
         tr.their_energy_at_throw(3.0)
         self.assertEqual((tr.foe.lo, tr.foe.hi, tr.beat, tr.turn), before)
 
+    def test_visible_hits_fill_a_timing_gap_without_double_counting(self):
+        tr = stunfisk_for(1.5)
+        gain = tr.foe.mon.build.fast.energy_gain
+        tr.ahead = 1  # already paid before the HP animation settled
+        self.assertEqual(tr.their_energy_at_throw(1.0, landed_hits=2), (2 * gain, 2 * gain))
+        tr.ahead = 0
+        self.assertEqual(tr.their_energy_at_throw(1.0, landed_hits=1), (2 * gain, 2 * gain))
+        self.assertEqual(tr.their_energy_at_throw(1.0, landed_hits=2), (3 * gain, 3 * gain))
+
+    def test_prompt_uses_legal_moves_without_knowing_the_incoming_move(self):
+        tr = stunfisk_for(1.5)
+        for species, cost in (("sceptile", 35), ("lopunny", 40)):
+            tr.their_active_seen(2.0, species)
+            self.assertEqual(tr.their_charge_floor(), cost)
+
 
 class PromptCall(unittest.TestCase):
     """Player.at_their_throw: the shield call sees their energy as they throw, the margin on top; put back after."""
@@ -56,12 +71,13 @@ class PromptCall(unittest.TestCase):
             if stub:
                 del sys.modules["cv2"]
         p = object.__new__(pa.Player)
-        p.tracker = stunfisk_for(1.5)
-        p.last_look, p.fight_frame_t = 1.5, 2.5  # the fight on for 1 s after the last look
+        p.tracker = stunfisk_for(7.5)
+        p.active = p.tracker.me.active
+        p.last_look, p.fight_frame_t = 7.5, 8.5  # the fight on for 1 s after the last look
         gain = p.tracker.foe.mon.build.fast.energy_gain
         before = (p.tracker.foe.lo, p.tracker.foe.hi, p.tracker.foe.mon.energy)
         with p.at_their_throw(margin=1):
-            self.assertEqual(p.tracker.foe.hi, 3 * gain)  # one landed, one under way by then, and the margin
+            self.assertEqual(p.tracker.foe.hi, 7 * gain)  # five landed, one under way, and the margin
         self.assertEqual((p.tracker.foe.lo, p.tracker.foe.hi, p.tracker.foe.mon.energy), before)
 
 

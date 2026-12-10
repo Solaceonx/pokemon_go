@@ -174,24 +174,25 @@ class TypesGuard(unittest.TestCase):
     """Player.check_active: our header's type icons do not bring back one the tracker has fainted (2026-11-22, 151353:
     misread icons put Feraligatr, fainted, back out for 3 s, and Virizion's bar was put to it)."""
 
-    def setup(self, left):
+    def setup(self, left, *, replacing=False, stale_header=False):
         import threading
         p = object.__new__(pa.Player)
         p.my_left_seen = left
         p.logged = []
         p.log = lambda kind, t, **kw: p.logged.append(kind)
         p.switching, p.active, p._last_active, p.active_changed_at = None, 0, 0, 0.0
-        p.names = types.SimpleNamespace(my_name_at=None, labels_at=None, _lock=threading.Lock(), _mine_sig=None,
+        p.names = types.SimpleNamespace(my_name_at=5.0 if stale_header else None, labels_at=None, _lock=threading.Lock(), _mine_sig=None,
                                         _label_sig=None, my_name="", labels=[])
         p.header_checked = p.types_checked = p.labels_checked = None
-        p.header_says = lambda: None
+        p.header_says = lambda: 2 if stale_header else None
         p.header_confirmed_at = 0.0
         p.team = [GD.default("melmetal"), GD.default("altaria"), GD.default("jellicent")]
         p.tracker = Tracker(GD, list(p.team))
         p.tracker.me.team[2].hp = 0
         p.types_seen = (2, 5.0)
+        p.replace_unconfirmed = replacing
         p.tell_correction = lambda: None
-        p.check_active(5.5)
+        p.check_active(5.0 if replacing else 5.5, faint_seen=replacing)
         return p
 
     def test_a_fainted_one_is_not_taken_for_out(self):
@@ -203,6 +204,16 @@ class TypesGuard(unittest.TestCase):
         p = self.setup(left=3)  # 2026-11-23, 205934: a faint from a false prompt
         self.assertEqual(p.active, 2)
         self.assertNotIn("types_ignored", p.logged)
+
+    def test_stale_type_during_an_explicit_replacement_cannot_take_over(self):
+        p = self.setup(left=3, replacing=True)
+        self.assertEqual(p.active, 0)
+        self.assertNotIn("active_corrected", p.logged)
+
+    def test_stale_name_during_an_explicit_replacement_cannot_take_over(self):
+        p = self.setup(left=3, replacing=True, stale_header=True)
+        self.assertEqual(p.active, 0)
+        self.assertNotIn("active_corrected", p.logged)
 
 
 class NewcomersBar(unittest.TestCase):

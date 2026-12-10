@@ -4,7 +4,53 @@ Read this before suggesting improvements. It says what the project is, what has 
 measured, what has already been tried and did not work, and what is open. The README
 says how to run things.
 
-Last updated 2026-10-18.
+Last updated 2026-12-10.
+
+## ManGo integration handoff (2026-12-10)
+
+The opt-in Android adapter and phone reader changes are on the `mango-phone-integration`
+branch. [Setup and replay instructions](../handoff/mango/README.md) pin the ManGo
+revision and reproduce the two December data files and three source/test changes
+byte for byte. With that checkout selected, all 813 integration-branch tests passed
+with the OS priority call mocked for the sandbox. The simulator reproduced 108 of
+108 PvPoke reference battles.
+
+## Charge ownership and sac-swap recognition (2026-12-10)
+
+In `230803` the Poké Ball counter fell at about 93.7 s, before the stale Mystical Fire retry at 96.5 s.
+Charged taps now check the current counter and type icons. The runner drops a queued move if its owner has
+left and can confirm an incoming Pokémon from three distinct type-icon frames after the count falls.
+The final dry run identified Clodsire at 94.716 s (live: 96.647 s) and sent no charged taps during the transition.
+
+Charged taps also check the opponent's name pixels and type icons. A queued retry can wait up to 250 ms while
+the opponent's icons are briefly absent as combat returns. The recorded Brick Break retry in `20261202-233310`
+was blocked at 191.202 s even with Gastrodon still in the name reader. In `20261128-003412` the first useful
+on-screen change was at 181.616 s, after Earthquake had been tapped at 181.547 s.
+
+Sixty simulated battles (seeds 629418–629477) drove synthetic HUD frames through the retry guard. It stopped stale
+retries at 93 faint transitions and 115 opponent switches, including two switches into a charge, and accepted 60
+ordinary retries. Full dry runs exercised ManGo and the native engine with zero tracker or engine errors. The
+particular result screen in `230803` was missed in the final dry run. All 811 tests passed with the OS priority
+call mocked for the sandbox. The simulator reproduced 108 of 108 PvPoke reference battles.
+
+## ManGo on the Motorola after the control recovery fixes (2026-12-09)
+
+Great League: Mega Edition, third account, Clodsire / Rillaboom / Clefable. The updated runner won the last two
+battles of the interrupted set (`223302`, `223514`) to finish 3–2. The reward was Dratini (CP 556), caught on the
+second Ultra Ball. The next set went 5–0 (`223833`, `224120`, `224414`, `224726`, `225032`). The runner stopped
+on the fifth result.
+
+After a recognized control return, the first combat tap arrived within 146 ms at all 48 measured returns across
+the seven battles. In `224414`, the reader recovered with both charge buttons unlit at 145.068 s, and a fast tap
+followed 93 ms later. The held switch to Rillaboom in `223302` was confirmed by the header at 3.352 s. That battle
+logged one unaccepted Earthquake at 103.263 s near the end. The set review flagged the Body Slam taken by
+Rillaboom at 9 HP with two shields in `225032`. Judging the call requires valuing the shields for the bench.
+
+The next two ranked sets with the same team went 0–5 and 4–1. The 5–0 rewards included Snorlax (CP 1801),
+caught in two Ultra Balls. The 4–1 rewards included Snorlax (CP 1811), caught on the first throw. In `232915`
+the game went to a white screen after queueing and the runner never saw a combat frame. After reopening the app,
+the loss result and the in-game battle count confirmed the fourth battle had counted. The last battle, `233355`,
+was a win. The game reported the daily limit after those rewards were claimed.
 
 ## Task 59: health checked against the recordings; their bar believed at the look after our charged move (2026-12-08)
 

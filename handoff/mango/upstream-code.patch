@@ -1,0 +1,71 @@
+diff --git a/mango_pomdp/gamedata.py b/mango_pomdp/gamedata.py
+index c5a9daf..221c70e 100644
+--- a/mango_pomdp/gamedata.py
++++ b/mango_pomdp/gamedata.py
+@@ -17,0 +18,2 @@ import math
++from contextlib import contextmanager
++from contextvars import ContextVar
+@@ -169,0 +172,11 @@ _current = "great_league"
++_active_data: ContextVar[GameData | None] = ContextVar("mango_active_data", default=None)
++
++
++@contextmanager
++def using_data(data: GameData):
++    """Make an injected ruleset visible to policies during one search."""
++    token = _active_data.set(data)
++    try:
++        yield
++    finally:
++        _active_data.reset(token)
+@@ -173,0 +187,3 @@ def load(name: str | None = None) -> GameData:
++    data = _active_data.get()
++    if name is None and data is not None:
++        return data
+diff --git a/scripts/trim_data.py b/scripts/trim_data.py
+index 60da7a9..2351d6d 100644
+--- a/scripts/trim_data.py
++++ b/scripts/trim_data.py
+@@ -119 +119 @@ def common(entries):
+-    entries = [{**e, "uses": e.get("uses") or 0} for e in entries]
++    entries = [{**e, "uses": e.get("uses") or 0} for e in entries if e["moveId"] in moves_by_id]
+@@ -122,2 +122,2 @@ def common(entries):
+-            if e["uses"] / total >= MIN_SHARE and e["moveId"] in moves_by_id}
+-    return kept or {entries[0]["moveId"]: entries[0]["uses"]}
++            if e["uses"] / total >= MIN_SHARE}
++    return kept or {e["moveId"]: e["uses"] for e in entries[:1]}
+@@ -156 +156,2 @@ for sid in keep:
+-    picks = [r["moveset"]] + ([[required[sid]["fast"], *required[sid]["charged"]]] if sid in required else [])
++    recommended = [m for m in r["moveset"] if m != "none"]  # single-charge Pokémon
++    picks = [recommended] + ([[required[sid]["fast"], *required[sid]["charged"]]] if sid in required else [])
+@@ -176 +177 @@ for sid in keep:
+-        "moveset": r["moveset"][:3],
++        "moveset": recommended[:3],
+diff --git a/tests/test_pomdp.py b/tests/test_pomdp.py
+index 7c99d36..f19de40 100644
+--- a/tests/test_pomdp.py
++++ b/tests/test_pomdp.py
+@@ -645,0 +646,6 @@ class PlannerTests(unittest.TestCase):
++        # Establish Bubble first so the comparison isolates evidence from
++        # holding the charge, without also learning Azumarill's fast move.
++        for _ in range(b.sides[1].mon.fast.turns):
++            n = len(b.log)
++            b.step([Scripted([WAIT]), Scripted()])
++            bot.observe(b.log[n:])
+@@ -1039,8 +1045,9 @@ class FormTests(unittest.TestCase):
+-        self.assertIsNone(throw(40, jumpluff))   # Bone Club does 8: no bait while Rock Slide is out of reach
+-        # Rock Slide is in reach, but at 55 of a full Jumpluff's 153 HP it isn't worth a shield: there's
+-        # nothing to bait toward, so throw it. Once it would knock Jumpluff out, the bait is on.
+-        self.assertEqual(throw(50, jumpluff), "Rock Slide")
+-        self.assertEqual(throw(50, jumpluff, hp=50), "Bone Club")
+-        self.assertEqual(throw(40, jumpluff, hp=5), "Bone Club")   # it would knock them out
+-        self.assertEqual(throw(40, melmetal), "Bone Club")   # super effective: the best move anyway
+-        self.assertEqual(throw(50, jumpluff, shields=0), "Rock Slide")   # no shields: the bigger hit
++        rock_slide = marowak.charged[1]
++        self.assertIsNone(throw(rock_slide.energy - 1, jumpluff))
++        # Rock Slide is affordable but a full-health Jumpluff can take it.
++        # Once the hit would knock it out, Bone Club is a credible bait.
++        self.assertEqual(throw(rock_slide.energy, jumpluff), "Rock Slide")
++        self.assertEqual(throw(rock_slide.energy, jumpluff, hp=damage(rock_slide, marowak.species, jumpluff)), "Bone Club")
++        self.assertEqual(throw(rock_slide.energy - 1, jumpluff, hp=5), "Bone Club")
++        self.assertEqual(throw(rock_slide.energy, melmetal), "Bone Club")
++        self.assertEqual(throw(rock_slide.energy, jumpluff, shields=0), "Rock Slide")

@@ -7,6 +7,60 @@ from tests.test_ice_beam_review import GD
 
 
 class UrgentThrowRecovery(unittest.TestCase):
+    def pending_brick_break(self, target):
+        bot = player(target, seen=target)
+        bot.gd = GD
+        bot.team = [GD.build("vigoroth", ["SCRATCH", "ROCK_SLIDE", "BRICK_BREAK"])]
+        bot.fight_since = bot.energy_read = None
+        bot.my_left_seen = 2
+        bot.visibly_paid = Mock(return_value=[1])
+        bot.touch = Mock()
+        now = pa.time.time()
+        bot.queued_checked = now
+        bot.queue_throw(1, bot.team[0].charged[1], now, target, retap=True)
+        bot.queued_after_attack = True
+        return bot
+
+    def test_raw_faint_count_discards_the_move_before_a_retry(self):
+        bot = self.pending_brick_break("gastrodon")
+        with patch.object(pa.screen, "header_visible", return_value=True), \
+             patch.object(pa.screen, "left", return_value=1):
+            bot.watch_queued(2.0, object(), pa.time.time(), True, controls_back=True)
+        self.assertIsNone(bot.queued)
+        bot.touch.assert_not_called()
+        self.assertEqual(bot.logged[-1][1]["why"], "attacker fainted or left")
+
+    def test_queued_charge_waits_for_their_reappearing_type_icons(self):
+        bot = self.pending_brick_break("gastrodon")
+        theirs = []
+        with patch.object(pa.screen, "header_visible", return_value=True), \
+             patch.object(pa.screen, "left", return_value=2), \
+             patch.object(pa.screen, "header_types", side_effect=lambda _, side: ["normal"] if side == "mine" else theirs):
+            bot.watch_queued(2.0, object(), pa.time.time(), True, controls_back=True)
+            bot.touch.assert_not_called()
+            theirs[:] = ["fairy"]
+            bot.watch_queued(2.3, object(), pa.time.time(), True, controls_back=True)
+            bot.touch.assert_not_called()
+        self.assertEqual(bot.names.species, "gastrodon")  # OCR still has the outgoing target.
+
+    def test_queued_charge_fires_when_the_original_target_is_visible(self):
+        bot = self.pending_brick_break("gastrodon")
+        with patch.object(pa.screen, "header_visible", return_value=True), \
+             patch.object(pa.screen, "left", return_value=2), \
+             patch.object(pa.screen, "header_types", side_effect=[["normal"], ["ground", "water"]]):
+            bot.watch_queued(2.0, object(), pa.time.time(), True, controls_back=True)
+        bot.touch.assert_called_once()
+
+    def test_same_type_swap_blocks_a_retry_before_the_new_name_is_read(self):
+        bot = self.pending_brick_break("gastrodon")
+        bot.names.read_sig = object()
+        bot.names.known = Mock(return_value=False)
+        with patch.object(pa.screen, "header_visible", return_value=True), \
+             patch.object(pa.screen, "left", return_value=2), \
+             patch.object(pa.screen, "header_types", side_effect=[["normal"], ["ground", "water"]]):
+            bot.watch_queued(2.0, object(), pa.time.time(), True, controls_back=True)
+        bot.touch.assert_not_called()
+
     def test_bright_labeled_buttons_can_override_an_unreadable_fill(self):
         bot = player('marowak')
         bot.team = [GD.default('araquanid')]

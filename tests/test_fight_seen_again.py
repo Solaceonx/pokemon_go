@@ -1,7 +1,9 @@
 """After a charged move the fast taps go on as soon as the fight is on screen (Player.fight_seen_again). 20261201-015042: on a
 dark arena the empty buttons' outlines did not show, and the taps came back 11 s after our throw."""
 import unittest
+from unittest.mock import patch
 from tests.test_throw_commit import NS, player  # noqa: F401  (loads play_android with the cv2 stub)
+import play_android as pa
 
 
 def look(header=True, bars=2, buttons=()):
@@ -29,6 +31,12 @@ class FightSeenAgain(unittest.TestCase):
     def test_a_close_up_shows_a_lone_bar_and_no_button(self):
         self.assertFalse(self.seen(10, bars=1))
 
+    def test_minigame_rings_without_battle_bars_do_not_unlock_taps(self):
+        rings = look(bars=0, buttons=("left", "right"))
+        self.assertFalse(self.p.attack_controls_returned(30.5, rings, None))
+        self.assertFalse(self.seen(6, bars=0, buttons=("left", "right")))
+        self.assertEqual(self.p.attack_controls_blocked_at, 28.0)
+
     def test_not_without_the_header(self):
         self.assertFalse(self.seen(10, header=False))
 
@@ -40,6 +48,49 @@ class FightSeenAgain(unittest.TestCase):
     def test_not_before_the_zoom(self):
         self.p.attack_controls_not_before = 40.0
         self.assertFalse(self.seen(10))
+
+    def test_long_animation_does_not_unlock_taps_without_screen_evidence(self):
+        self.p.charge_buttons_present = lambda *_: False
+        self.assertFalse(self.p.attack_controls_returned(40.5, look(header=False, bars=1), None))
+        self.assertFalse(self.p.attack_controls_returned(41.0, look(header=False, bars=1), None))
+        self.assertEqual(self.p.logged.count("attack_controls_still_hidden"), 1)
+        self.assertEqual(self.p.attack_controls_blocked_at, 28.0)
+        self.assertTrue(self.seen(3, t=41.1, buttons=("left",)))
+
+    def test_new_button_fill_dates_combat_without_releasing_taps(self):
+        self.p.block_attack_controls(28.0)
+        self.p.frame_t, self.p.off_time = 31.09, 3.00
+        frame = look(header=False, bars=2, buttons=("left", "right"))
+        for b in frame.buttons.values():
+            b.update(fill=0.35, step=0.24, lopsided=0.01)
+        with patch.object(pa.screen, "button_rim", side_effect=[2, 2, 12, 13]):
+            self.p.watch_charge_button_fade(30.99, frame, None)
+            self.p.watch_charge_button_fade(31.05, frame, None)
+        self.assertEqual(self.p.attack_controls_blocked_at, 28.0)
+        self.assertFalse(self.p.tapping)
+        self.p.note_attack_controls_return(31.10)
+        self.assertEqual(self.p.controls_resumed_at, 31.10)
+        self.assertAlmostEqual(self.p.combat_resumed_at, 30.90)
+        self.assertAlmostEqual(self.p.off_time, 2.81)
+
+    def test_stable_unlit_outlines_release_with_one_hp_bar(self):
+        self.p.charge_buttons_hidden_at = 29.8
+        frame = look(bars=1)
+        with patch.object(pa.screen, "button_rim", return_value=12):
+            self.assertFalse(self.p.attack_controls_returned(30.0, frame, object()))
+            self.assertFalse(self.p.attack_controls_returned(30.06, frame, object()))
+            self.assertTrue(self.p.attack_controls_returned(30.12, frame, object()))
+        self.assertTrue(self.p.unlit_controls)
+        self.assertIsNone(self.p.attack_controls_blocked_at)
+
+    def test_rims_during_a_countdown_do_not_release_unlit_controls(self):
+        self.p.charge_buttons_hidden_at = 29.8
+        frame = look(bars=1)
+        frame.countdown = True
+        with patch.object(pa.screen, "button_rim", return_value=12):
+            self.assertFalse(self.p.attack_controls_returned(30.0, frame, object()))
+            self.assertFalse(self.p.attack_controls_returned(30.12, frame, object()))
+        self.assertEqual(self.p.attack_controls_blocked_at, 28.0)
 
 
 class TheirMoveOverEarly(unittest.TestCase):
@@ -109,3 +160,11 @@ class PromptAgainAfterTheirMove(unittest.TestCase):
         except AttributeError:
             pass  # the stub lacks the rest of the prompt's handling; the decision is made before it
         self.assertIn("prompt_again", self.p.logged)
+
+    def test_prompt_without_a_shield_is_only_valid_while_the_last_tap_settles(self):
+        self.p.tracker = NS(me=NS(shields=0))
+        no_shields = NS(my_shields=0)
+        self.assertFalse(self.p.shields_available_for_prompt(no_shields))
+        self.p.prompt_first = self.time.time() - 1.0
+        self.assertTrue(self.p.shields_available_for_prompt(no_shields))
+        self.assertTrue(self.p.shields_available_for_prompt(NS(my_shields=1)))

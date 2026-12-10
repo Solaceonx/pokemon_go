@@ -201,6 +201,16 @@ DEBUG_ACTIVE = _os.environ.get("POGO_DEBUG_ACTIVE") == "1"  # log what check_act
 # test is the live record.
 LIVE_ENGINE = ("judge=turn,horizon=40,shield_evidence=1,shield_uncertain=1,shield_nonlethal_odds=1,"
                "people_shield=runs/people-shield/shield.npz,people_add=0.5")
+
+
+def runner_tactics_enabled() -> bool:
+    return _os.environ.get("POGO_RUNNER_TACTICS", "1") != "0"
+
+
+def live_engine_spec() -> str:
+    return _os.environ.get("POGO_ENGINE", LIVE_ENGINE)
+
+
 # The opening switch is played out against staying, in processes of their own, while the game takes no switch yet
 # (Player.check_opening, opening_worker.py): not made when staying wins this much more of the battles. Off, waiting for
 # the test on Marco's PC (task 54); POGO_OPENING_CHECK=0.03 turns it and SWITCH_CHECK_S on. docs/status.md, 2026-12-01
@@ -411,6 +421,11 @@ def view_record(view) -> dict:
         except Exception:  # noqa: BLE001
             continue
         out[name] = [[mv.id, round(pr, 3)] for mv, pr in v] if name == "foe_move_odds" else {str(k): round(pr, 3) for k, pr in v.items()}
+    if hasattr(view, "foe_move_counts"):
+        out["foe_move_counts"] = view.foe_move_counts
+    if hasattr(view, "foe_observed_moves"):
+        out["foe_observed_moves"] = {species: [fast, sorted(charged)]
+                                     for species, (fast, charged) in view.foe_observed_moves.items()}
     return out
 
 
@@ -1013,16 +1028,24 @@ class Player:
         ul = getattr(gd, "league", None) == 2500 and (ROOT / "runs" / "ul-eval" / "eval.npz").exists()
         ev = Evaluator.load(ROOT / _os.environ.get("POGO_EVAL", "runs/ul-eval/eval.npz" if ul else "runs/eval/eval.npz"))
         pool, teams, builds = cup_field(gd)  # POGO_FIELD: a cup's field, else the open top 50
+        self.runner_tactics = runner_tactics_enabled()
+        self.engine_spec = live_engine_spec()
         self.engine = RealTime(Evaluator(ev.model), pool, q=QNet.load(str(ROOT / _os.environ.get("POGO_Q", "runs/general-decide/q.npz"))),
-                               seed=int(time.time()) % 100000, **{**WEBSITE, **engine_settings(_os.environ.get("POGO_ENGINE", LIVE_ENGINE))},
+                               seed=int(time.time()) % 100000, **{**WEBSITE, **engine_settings(self.engine_spec)},
                                turn_ms=500, cap_ms=300, clock=time.perf_counter)
         self.lab = _os.environ.get("POGO_LAB") or None
         if self.lab:
             self.engine = lab_engine(gd, self.lab, int(time.time()) % 100000, pool=pool)
         if teams:  # their bench imagined from the real teams that hold the ones seen (pogo.engine.imagine)
             self.engine._teams, self.engine._team_builds = teams, builds
+        self.mango = _os.environ.get("POGO_MANGO")
+        if self.mango:
+            if self.lab:
+                raise ValueError("Choose one of POGO_LAB and POGO_MANGO")
+            from mango_engine import MangoEngine
+            self.engine = MangoEngine(gd, self.mango, self.engine, log, seed=int(time.time()) % 100000)
         self.openings = None
-        if OPENING_CHECK > 0 and not self.lab and not teams:  # started now: they are ready by the first decision
+        if self.runner_tactics and OPENING_CHECK > 0 and not self.lab and not self.mango and not teams:
             try:
                 from opening_worker import Openings
                 self.openings = Openings(OPENING_WORKERS)
@@ -1213,17 +1236,21 @@ class Player:
                 # Names remain readable before the bars/buttons establish combat.
                 # A switch must reach the tracker before its first shield prompt.
                 self.names.offer(rgb, t)
-                if self.switching is not None or (self.queued is not None and self.queued_after_attack):
+                faint_seen = bool(look.my_left and look.my_left < self.my_left_seen)
+                if self.switching is not None or faint_seen or (self.queued is not None and self.queued_after_attack):
                     self.names.offer_mine(rgb, t)
                     if self.switching is not None:
                         self.confirm_switch_header(t)
+                    elif faint_seen:
+                        self.read_my_types(rgb, t)
+                        self.check_active(t, faint_seen=True)
             if self.last_fight is not None and t - self.last_fight > 20.0 and t - self.header_seen > 20.0:
                 # No fight on screen for 20 s, and no result: the game has gone (2026-11-07: it crashed to the
                 # home screen and the player went on for 200 s, tapping a prompt it thought it saw). Touch nothing.
                 self.tapping = False
                 self.log("no_fight", t, since=round(self.last_fight, 2))
                 return None
-            if look.shield_prompt:
+            if look.shield_prompt and self.shields_available_for_prompt(look):
                 self.block_attack_controls(t)
                 self.pause_clock(t)
                 self.armed = None
@@ -1284,6 +1311,7 @@ class Player:
                 # The move banner can overlap frames classified as fighting or a queued action.
                 self.read_used(t, rgb)
             if self.attack_controls_blocked_at is not None:
+                self.watch_charge_button_fade(t, look, rgb)
                 if not self.attack_controls_returned(t, look, rgb) and not self.fight_seen_again(t, look):
                     self.pause_clock(t)
                     self.tapping = False
@@ -1304,13 +1332,18 @@ class Player:
                     continue
                 if self.queued is not None and self.queued_after_attack and self.queued_retry_at is not None:
                     continue  # preserve the confirmation watch for a charge actually tapped
-            if not self.offline_charge_search() and self.recover_urgent_throw(t, rgb):
+            if (getattr(self, "runner_tactics", True) and not self.offline_charge_search()
+                    and self.recover_urgent_throw(t, rgb)):
                 continue
             # The fight is on screen after three frames in a row with the header and a bar: in close-ups and
             # changes of Pokémon a false bar shows on a frame or two (2026-11-07, GO Battle League: looks given then
             # counted fast moves that were not happening, and a Shadow Ball was tapped on 53 counted, 16 real).
             buttons_up = bool(look.buttons) and any(look.buttons[k]["present"] for k in ("left", "right"))
             both_buttons = bool(look.buttons) and all(look.buttons[k]["present"] for k in ("left", "right"))
+            if getattr(self, "unlit_controls", False):
+                self.unlit_controls = self.unlit_charge_outlines(look, rgb)
+                buttons_up = buttons_up or self.unlit_controls
+                both_buttons = both_buttons or self.unlit_controls
             # The header with a bar, or with both buttons drawn: they are drawn only in the fight (2026-11-08, 231958:
             # after their Surf both buttons were back, paid, at 143.1 s, our bar under "BLOCKED!" and theirs read on
             # some frames only; the fight was taken up again 1.5 s later, the fast taps with it)
@@ -1600,18 +1633,22 @@ class Player:
         frames in a row agree: self.types_seen = (slot, time). In training the header shows nicknames, and the owner's
         Melmetal and Umbreon are both ".gl1" (2026-11-08: Gengar was out and taken for Melmetal a whole battle, its
         minigames hunting Steel icons); the icons say steel, dark, ghost and poison."""
+        if getattr(self, "types_frame_at", None) == t:
+            return
+        self.types_frame_at = t
         types = set(screen.header_types(rgb, "mine"))
-        slot = None
-        if types:
-            fits = [j for j, b in enumerate(self.team)
-                    if {x for x in self.gd.species[b.species_id]["types"] if x != "none"} == types]
-            slot = fits[0] if len(fits) == 1 else None
+        slot = self.slot_with_types(types) if types else None
         self.types_hist = (getattr(self, "types_hist", []) + [slot])[-3:]
         if slot is not None and self.types_hist.count(slot) == 3:
             self.types_seen = (slot, t)
         if DEBUG_ACTIVE and t - getattr(self, "_dbg_types_t", -9.0) > 0.5:
             self._dbg_types_t = t
             self.log("dbg_types", t, types=sorted(types), slot=slot, hist=self.types_hist)
+
+    def slot_with_types(self, types: set):
+        fits = [slot for slot, build in enumerate(self.team)
+                if set(build.types) - {"none"} == types]
+        return fits[0] if len(fits) == 1 else None
 
     def header_says(self):
         """The team slot our header names (GO Battle League shows the species), or None."""
@@ -1631,7 +1668,7 @@ class Player:
         best = max(range(len(self.team)), key=lambda j: scores[j])
         return best if scores[best] >= 1 and scores.count(scores[best]) == 1 else None
 
-    def check_active(self, t: float) -> None:
+    def check_active(self, t: float, *, faint_seen: bool = False) -> None:
         """Which of ours is out, from the move names under the buttons (our header shows nicknames). While a switch
         is being checked, check_switch reads them."""
         if DEBUG_ACTIVE and t - getattr(self, "_dbg_active_t", -9.0) > 0.5:
@@ -1650,13 +1687,27 @@ class Player:
         # counts only if it is newer than the last change of belief (2026-11-08: names under the buttons read before
         # a switch were applied after it, and the belief flipped back for a moment).
         mine = self.header_says() if (self.names.my_name_at or -1) > self.active_changed_at else None
-        key = (self.names.my_name_at, self.active)
+        ts = getattr(self, "types_seen", None)
+        replacing = getattr(self, "replace_unconfirmed", False)
+        if replacing and mine is not None and self.tracker.me.team[mine].hp <= 0:
+            mine = None  # the outgoing name may still be visible after the replacement tap
+        by_faint_types = False
+        # After the counter falls, the new type icons can precede the name
+        # reading. The old name no longer vetoes a stable incompatible type.
+        if (faint_seen and not replacing and ts is not None and ts[1] == t
+                and self.tracker.me.team[ts[0]].hp > 0):
+            suspect = self.active if mine is None else mine
+            if not set(self.team[ts[0]].types) <= set(self.team[suspect].types):
+                mine = ts[0]
+                by_faint_types = True
+        key = (t if by_faint_types else self.names.my_name_at, self.active)
         if mine is not None and key != self.header_checked:
             self.header_checked = key
             if mine != self.active:
                 kind = self.tell_correction()
+                evidence = {"by": "types after faint"} if by_faint_types else {"header": self.names.my_name}
                 self.log("active_corrected", t, was=self.team[self.active].name, now=self.team[mine].name,
-                         header=self.names.my_name, how=kind)
+                         how=kind, **evidence)
                 self.switch_went_late(t, mine)
                 self.corrected_from = (self.active, time.time())
                 self.active = mine
@@ -1674,8 +1725,8 @@ class Player:
             self.header_confirmed_at = time.time()
             return
         # Our header's type icons: in training the header shows nicknames, which can be the same for two of ours
-        ts = getattr(self, "types_seen", None)
-        if ts is not None and ts[1] > self.active_changed_at + 0.3 and (ts, self.active) != getattr(self, "types_checked", None) \
+        if ts is not None and not replacing \
+                and ts[1] > self.active_changed_at + 0.3 and (ts, self.active) != getattr(self, "types_checked", None) \
                 and time.time() - getattr(self, "header_confirmed_at", 0.0) > 8.0:
             self.types_checked = (ts, self.active)
             down = sum(1 for m in self.tracker.me.team if m.hp <= 0)
@@ -1697,6 +1748,8 @@ class Player:
             return
         self.labels_checked = (at, self.active)
         best = self.labels_say()
+        if replacing and best is not None and self.tracker.me.team[best].hp <= 0:
+            return
         if best is not None and best != self.active:
             kind = self.tell_correction()
             self.log("active_corrected", t, was=self.team[self.active].name, now=self.team[best].name, labels=self.names.labels,
@@ -1743,7 +1796,8 @@ class Player:
         Snorlax (sent in), the header put Snorlax back out 0.3 s later, and Clodsire stayed at 7 HP: 52 s later, ahead of
         Cherrim, the bot tapped a switch to it 16 times as Solar Beam was charged. Since 2026-11-09 a switch was chosen
         with one left in 11 battles, 10 of them losses."""
-        if self.header_says() != self.active or (self.names.my_name_at or -1) <= self.active_changed_at:
+        since = max(self.active_changed_at, getattr(self, "last_mon_count_at", None) or -1.0)
+        if self.header_says() != self.active or (self.names.my_name_at or -1) <= since:
             return
         for j, mon in enumerate(self.tracker.me.team):
             if j != self.active and mon.hp > 0:
@@ -2041,40 +2095,39 @@ class Player:
                 # One of ours fainted with no prompt answered: with one left the game sends it in itself
                 # (2026-11-08: Jellicent fainted, Stunfisk came in unasked, and the player, still taking Jellicent
                 # for out, threw "Bubble Beam" on Stunfisk's Mud Bomb button and hunted Water icons: Nice).
-                # Which one went is told by who is out now, as last seen: our header's type icons (read in the last
-                # 3 s), else its name, else a correction of who is out just made; the one out is alive and the
-                # other is the one that fainted. Only with none of those, the one believed out. (2026-11-09: in 5 of
-                # 8 battles the counter fell seconds after the game had sent our last one in, the belief already
-                # corrected to it, and the one out, alive, was put at 0 HP: the engine then decided on a dead team.)
+                # A count can fall before the last Pokémon is identified. The
+                # old active's type or name cannot establish that it survived.
                 ts = getattr(self, "types_seen", None)
                 prev = getattr(self, "corrected_from", None)
                 out_now, how = None, None
-                if ts is not None and t - ts[1] < 3.0:
+                header = self.header_says() if (self.names.my_name_at or -1) > self.last_look else None
+                if header is not None and header != self.active:
+                    out_now, how = header, "header"
+                elif ts is not None and ts[1] > self.last_look and ts[0] != self.active:
                     out_now, how = ts[0], "types"
-                elif self.header_says() is not None:
-                    out_now, how = self.header_says(), "header"
                 elif prev is not None and time.time() - prev[1] < 10.0 and prev[0] != self.active:
                     out_now, how = self.active, "correction"
                 alive = [j for j in range(len(self.team)) if self.tracker.me.team[j].hp > 0]
-                gone = [j for j in alive if j != out_now] if out_now is not None else [self.active]
-                if out_now is None or len(gone) == 1:
-                    was = gone[0] if gone else self.active
+                gone = [j for j in alive if j != out_now]
+                if out_now is not None and len(gone) == 1:
+                    was = gone[0]
                     self.tracker.me.team[was].hp = 0
-                    if out_now is None:
-                        alive = [j for j in range(len(self.team)) if self.tracker.me.team[j].hp > 0]
-                        out_now = alive[0] if len(alive) == 1 else None
-                    if out_now is not None and self.tracker.me.team[out_now].hp <= 0:
+                    if self.tracker.me.team[out_now].hp <= 0:
                         # out, so alive: the tracker had put it at 0 (230719: damage while who was out was unsure)
                         share = look.bars.get("mine") if look.bars else None
                         self.tracker.me.team[out_now].hp = max(1, round((share or 0.1) * self.team[out_now].hp))
                         self.log("hp_restored", t, who=self.team[out_now].name, hp=self.tracker.me.team[out_now].hp)
                     self.log("fainted_unprompted", t, was=self.team[was].name, left=my_left,
-                             now=self.team[out_now].name if out_now is not None else None, by=how)
+                             now=self.team[out_now].name, by=how)
                     self.replacements += 1
-                    if out_now is not None and out_now != self.active:
+                    if out_now != self.active:
                         self.active = out_now
                         self.switching = self.switch_wanted = None
                         self.energy_read = self._energy_raw = None
+                elif out_now is None:
+                    self.last_mon_count_at = t
+                    self.energy_read = self._energy_raw = None
+                    self.log("last_mon_identity_pending", t)
         if self.my_left_seen == 1:
             self.only_one_left(t)
         if foe_left is not None and foe_left < self.foe_left_seen:
@@ -2106,7 +2159,7 @@ class Player:
                               my_charged=self.pending_mine, foe_charged=self.pending_theirs, paused=paused,
                               foe_hits=self.hits_since_look, foe_move=self.foe_move_seen if self.pending_theirs else None,
                               foe_hit_at=self.their_hits[-1] if self.hits_since_look and self.their_hits else None,
-                              controls_resumed_at=getattr(self, "controls_resumed_at", None) if thrown else None,
+                              controls_resumed_at=getattr(self, "combat_resumed_at", None) if thrown else None,
                               my_hits=self.my_hits_since_look, foe_out_for=out_for,
                               foe_form_confirmed=self.foe_form_confirmed(self.names.species))
             self.hits_since_look = self.my_hits_since_look = 0
@@ -2190,7 +2243,7 @@ class Player:
         away, and not while a switch or a throw is under way. The owner, 2026-11-18: "a lot of stuff you can figure
         out in advance". A decision searched at its moment took a median 90 ms on the loop, a quarter of them the
         300 ms cap, with a throw waiting on it."""
-        if not PRECOMPUTE or self.switching is not None or self.switch_wanted is not None or self.armed is not None:
+        if not PRECOMPUTE or getattr(self, "mango", None) or self.switching is not None or self.switch_wanted is not None or self.armed is not None:
             return
         if self.pre is not None and not self.pre["done"]:
             return  # one at a time
@@ -2310,6 +2363,40 @@ class Player:
             c["over"] = True
             self.switch_wanted = None
 
+    def defer_switch(self, t: float, view, slot: int) -> None:
+        if view is None:
+            return
+        key = self.active, view.foe.build.species_id, slot
+        held = getattr(self, "held_switch", None)
+        if held is None or held[0] != key:
+            self.held_switch_controls = None
+        first = held[1] if held is not None and held[0] == key else t
+        self.held_switch = (key, first, getattr(self, "fight_total", 0.0))
+
+    def resume_held_switch(self, t: float, view) -> None:
+        held = getattr(self, "held_switch", None)
+        if held is None or view is None:
+            return
+        (active, opponent, slot), since, fight = held
+        if (active != self.active or opponent != view.foe.build.species_id or SWITCH[slot] not in view.legal()
+                or t - since > 20.0 or getattr(self, "fight_total", 0.0) - fight > 1.5):
+            self.held_switch = None
+            return
+        if self.decision in SWITCH:
+            if self.decision != SWITCH[slot]:
+                self.held_switch = None
+            return
+        self.decision, self.decided_for, self.armed = SWITCH[slot], active, None
+
+    def held_switch_has_controls(self, t: float, look, rgb) -> bool:
+        if not self.unlit_charge_outlines(look, rgb):
+            self.held_switch_controls = None
+            return False
+        recent = getattr(self, "held_switch_controls", None)
+        since = recent[0] if recent is not None and t - recent[1] <= 0.16 else t
+        self.held_switch_controls = since, t
+        return t - since >= 0.10
+
     def mind_opening(self, t: float) -> None:
         """The opening switch waits for its check (check_opening) to 2 s, and is not made when staying won it: for the
         first OPENING_UNTIL seconds, while the two that led are out."""
@@ -2422,8 +2509,17 @@ class Player:
     def act(self, t: float, look, rgb=None) -> None:
         view = self.view()
         search_charges = self.offline_charge_search()
+        runner_tactics = getattr(self, "runner_tactics", True)
+        charge_overrides = runner_tactics and not search_charges
+        if (getattr(self, "mango", None) and view is not None and t - self.last_look >= 0.08
+                and self.tapping and self.armed is None and self.queued is None and self.switching is None
+                and self.switch_wanted is None and self.decision == FAST
+                and view.me.mon.energy + view.me.mon.build.fast.energy_gain
+                >= min(move.energy for move in view.me.mon.build.charged)):
+            with self.engine_sees():
+                self.engine.ponder(view)
         recovery = getattr(self, "urgent_throw_recovery", None)
-        if not search_charges and recovery is not None and recovery[0] == self.active and t <= recovery[2]:
+        if charge_overrides and recovery is not None and recovery[0] == self.active and t <= recovery[2]:
             # Keep the independent fast taps running while the paid action
             # waits for the new target and visible buttons. A switch started
             # before the controls return would block that emergency throw.
@@ -2459,7 +2555,7 @@ class Player:
             if search_charges and getattr(self.engine, "last_charge_plan", None) is not None:
                 extra["charge_plan"] = self.engine.last_charge_plan
             self.log("decision", t, action=self.name(self.decision), ms=round((time.perf_counter() - t0) * 1000), **extra)
-            if not search_charges:
+            if charge_overrides:
                 self.keep_throw(t, view)
             if self.decision == FAST and self.slow_pause is None:
                 self.pause_hold_until = 0.0  # decided on the energy as it is: the fast taps go on
@@ -2468,14 +2564,15 @@ class Player:
                 self.paid_fast_streak = getattr(self, "paid_fast_streak", 0) + 1 if self.slow_paid() else 0
             else:
                 self.paid_fast_streak = 0
-            if not search_charges:
+            if charge_overrides:
                 self.no_weaker_move(t, view)
                 self.owner_prefers(t, view)
                 self.hold_for_better(t, view)
             if self.armed is not None and self.decision != FAST:
                 self.log("armed_replaced", t, by=self.name(self.decision))  # a switch now, or a move paid for now
                 self.armed = None
-            if self.decision == FAST and self.armed is None and self.switching is None and self.switch_wanted is None:
+            if (runner_tactics and self.decision == FAST and self.armed is None and self.switching is None
+                    and self.switch_wanted is None):
                 self.look_ahead(t, view)
         mon = self.team[self.active]
         if self.decision != FAST and self.decided_for != self.active:
@@ -2483,6 +2580,7 @@ class Player:
             # Stunfisk seen 0.2 s later, and Stunfisk's Discharge tapped with no energy)
             self.log("decision_dropped", t, was=self.name(self.decision), why="active changed")
             self.decision, self.armed = FAST, None
+        self.resume_held_switch(t, view)
         if self.slow_pause is not None:
             slot, until, read0, since = self.slow_pause
             e = self.energy()
@@ -2550,7 +2648,7 @@ class Player:
         if rgb is not None and view is not None and self.settled_out(t, view) and self.hp_now(t, view) < URGENT_PAID_HP:
             urgent_paid = self.visibly_paid(rgb)
             have = max(have, max((mon.charged[k].energy for k in urgent_paid), default=0))
-        if not search_charges and view is not None and self.settled_out(t, view) and self.switching is None:
+        if charge_overrides and view is not None and self.settled_out(t, view) and self.switching is None:
             matchup = (self.active, view.foe.build.species_id)
             prepared = getattr(self, "better_charge", None)
             if prepared is not None and prepared[:2] != matchup:
@@ -2565,7 +2663,7 @@ class Player:
                 self.armed = None
         else:
             stronger_ready = False
-        if (not search_charges and view is not None and self.decision not in SWITCH and self.settled_out(t, view)
+        if (charge_overrides and view is not None and self.decision not in SWITCH and self.settled_out(t, view)
                 and not stronger_ready):
             # Never faint with a charged move in hand (the owner, 2026-11-07): when our health is low and a move is
             # paid for, throw the hardest-hitting one now, whatever the engine planned. Only once the one out has
@@ -2614,13 +2712,13 @@ class Player:
                     self.throw_now_t = t
                     self.log("throw_before_theirs", t, move=mon.charged[k].id, foe_energy=[foe.lo, foe.hi], hurt=hurt,
                              view=view_record(view))
-        if (not search_charges and view is not None and self.decision in CHARGED
+        if (charge_overrides and view is not None and self.decision in CHARGED
                 and self.farm_down(view, mon, have, t, mon.charged[self.decision - CHARGED[0]])):
             if time.time() - self.farm_logged > 1.0:
                 self.log("farm_down", t, held=mon.charged[self.decision - CHARGED[0]].id, foe_hp=view.foe.hp)
                 self.farm_logged = time.time()
             self.decision, self.armed = FAST, None
-        if view is not None and self.switching is None and self.switch_wanted is None:
+        if runner_tactics and view is not None and self.switching is None and self.switch_wanted is None:
             slot = self.save_the_low_one(t, view, mon, have) if SAVE_LOW else None
             if slot is not None:
                 self.switch_wanted, self.decision, self.armed = slot, SWITCH[0] + slot, None
@@ -2718,7 +2816,7 @@ class Player:
                 self.unsure_hold = (self.active, time.time() + mon.fast.turns * 0.5 + 0.3, time.time())
                 self.tapping = False
                 self.log("unsure_hold", t, move=mon.charged[k].id, have=have)
-        if not self.lead_judged and view is not None and self.active == 0 and t < 6.0:
+        if runner_tactics and not self.lead_judged and view is not None and self.active == 0 and t < 6.0:
             self.lead_judged = True  # once, at the first look naming their lead
             try:
                 to, scores = safe_swap(self.team, self.active, view.foe.build)
@@ -2756,26 +2854,41 @@ class Player:
         self.drop_stale_wish()
         if self.switch_wanted is not None and self.switching is None and self.decision == FAST and t >= 1.5 and not checking:
             self.decision = SWITCH[0] + self.switch_wanted  # still wanted: tap it now
-        if getattr(self, "replace_unconfirmed", False) and (self.header_says() == self.active
-                                                            or time.time() - self.replace_tapped > 8.0):
-            self.replace_unconfirmed = False  # the header names who is in (the loop corrects self.active by it)
+        if getattr(self, "replace_unconfirmed", False):
+            tapped_at = self.replace_tapped - (self.t0 or self.replace_tapped)
+            confirmed = (self.names.my_name_at or -1.0) > tapped_at and self.header_says() == self.active
+            if confirmed or time.time() - self.replace_tapped > 8.0:
+                self.replace_unconfirmed = False
         if self.decision in SWITCH and time.time() >= self.switch_ready_at and t >= 1.5 \
                 and not getattr(self, "replace_unconfirmed", False):
             slot = self.decision - SWITCH[0]
             order = [j for j in range(len(self.team)) if j != self.active and self.tracker.me.team[j].hp > 0]
             if slot not in order:
                 self.switch_wanted = None
-            if slot in order and rgb is not None and not self.switch_tap_safe(rgb):
+            held = getattr(self, "held_switch", None)
+            resume_switch = held is not None and held[0][2] == slot
+            if (slot in order and rgb is not None and ((resume_switch and not self.held_switch_has_controls(t, look, rgb))
+                    or not self.switch_tap_safe(rgb))):
                 # The buttons gone, or their name not yet read since it changed: the game would ignore the tap, or the
                 # one it was chosen against may be gone; chosen again once the fight is back (2026-12-02, 232926)
                 if t - getattr(self, "_switch_held_t", -9.0) > 1.0:
                     self._switch_held_t = t
                     self.log("switch_held", t, to=self.team[slot].name)
+                self.defer_switch(t, view, slot)
                 self.decision, self.switch_wanted, slot = FAST, None, None
             if slot in order and rgb is not None and self.switch_checked(t, view, slot):
                 before = screen.bench_strip(rgb)
                 self.clear_of_fast_taps()
+                if resume_switch:
+                    current, captured_at = self.phone.frame()
+                    if not self.unlit_charge_outlines(screen.read(current, captured_at), current):
+                        self.defer_switch(t, view, slot)
+                        self.decision = FAST
+                        return
                 self.touch(BENCH[order.index(slot)], f"switch to {self.team[slot].name}")
+                if getattr(self, "held_switch", None) is not None:
+                    self.log("held_switch_tapped", t, to=self.team[slot].name)
+                    self.held_switch = None
                 if slot == self.open_with:
                     self.open_with = None
                 self.switch_wanted = None
@@ -3329,9 +3442,13 @@ class Player:
                     and self.tracker.me.active == self.active):
                 mine.energy = max(0, min(100, round(reading[0])))
             if foe is not None:
-                lo, hi = self.tracker.their_energy_at_throw(max(0.0, self.fight_frame_t - self.last_look))
+                hit_key = (self.active, foe.mon.build.species_id)
+                hits = self.hits_since_look if getattr(self, "hits_key", None) == hit_key else 0
+                lo, hi = self.tracker.their_energy_at_throw(max(0.0, self.fight_frame_t - self.last_look), hits)
+                floor = self.tracker.their_charge_floor()
+                center = max(floor, (lo + hi) // 2)
                 hi = min(100, hi + (self.foe_extra(foe) if margin else 0))
-                foe.mon.energy, foe.lo, foe.hi = min(100, foe.mon.energy + hi - foe.hi), lo, hi
+                foe.mon.energy, foe.lo, foe.hi = center, max(floor, lo), max(floor, hi)
             yield
         finally:
             mine.energy = my_energy
@@ -3522,6 +3639,14 @@ class Player:
             return []
         return [k for k, (label, rim) in enumerate(zip(labels, rims)) if label is True and rim >= 100]
 
+    def charge_paid_on_frame(self, rgb, k: int, cost: int) -> bool:
+        if k in self.visibly_paid(rgb):
+            return True
+        if not screen.header_visible(rgb) or screen.button_rim(rgb, k) < 10:
+            return False
+        energy = screen.my_energy(rgb, [m.energy for m in self.team[self.active].charged])
+        return energy is not None and energy >= cost
+
     def recover_urgent_throw(self, t: float, rgb) -> bool:
         """An emergency throw interrupted by a faint can be chosen against the incoming target."""
         recovery = getattr(self, "urgent_throw_recovery", None)
@@ -3550,7 +3675,9 @@ class Player:
         return True
 
     def charge_buttons_present(self, look, rgb) -> bool:
-        return look.header and bool(look.buttons) and all(
+        # The swipe minigame can show two button-like rings under the header.
+        # Require a battle HP bar to corroborate them.
+        return look.header and bool(look.bars) and bool(look.buttons) and all(
             look.buttons[side]["present"] and screen.button_rim(rgb, slot) >= 10
             for slot, side in enumerate(("left", "right")))
 
@@ -3571,6 +3698,7 @@ class Player:
         self.seen_again = 0
         if self.attack_controls_blocked_at is None:
             self.attack_controls_blocked_at = t
+            self.attack_controls_wait_logged = False
             if self.queued is not None and (not self.queued_retapped or self.queued_after_attack):
                 self.queued_after_attack = True
                 self.queued_retapped = self.queued_second = False
@@ -3579,21 +3707,70 @@ class Player:
         self.attack_controls_not_before = t + minimum
         self.gone_after_block = False  # the fight seen gone since (fight_seen_again), on a later frame than this one
         self.last_block_t, self.whole_again = t, 0
+        self.charge_buttons_hidden_at = self.charge_buttons_fade_at = None
+        self.unlit_controls, self.unlit_controls_since = False, None
+
+    def watch_charge_button_fade(self, t: float, look, rgb) -> None:
+        """Date the returning fill between frames, before the header is fully visible."""
+        rims = [screen.button_rim(rgb, k) for k in (0, 1)]
+        if max(rims) < 6:
+            self.charge_buttons_hidden_at = t
+        if len(look.bars) < 2 or min(rims) < 10 or not look.buttons:
+            self.charge_buttons_fade_at = None
+            return
+        hidden = self.charge_buttons_hidden_at
+        if (self.charge_buttons_fade_at is None and hidden is not None and t - hidden <= 0.20
+                and all(b["lopsided"] < 0.08 for b in look.buttons.values())
+                and any(b["fill"] >= 0.15 and b["step"] >= 0.12 for b in look.buttons.values())):
+            self.charge_buttons_fade_at = t
+
+    def note_attack_controls_return(self, t: float, *, by: str | None = None) -> None:
+        self.controls_resumed_at = self.combat_resumed_at = t
+        fade = getattr(self, "charge_buttons_fade_at", None)
+        if fade is not None and 0 <= t - fade <= 0.25:
+            # Use ManGo's fade-in lead for the combat clock once fight evidence
+            # confirms the transition. Taps still use the confirmed frame.
+            resumed = max(self.attack_controls_blocked_at, fade - 0.15)
+            self.combat_resumed_at = resumed
+            if self.frame_t is not None:
+                self.off_time = max(0.0, self.off_time - max(0.0, self.frame_t - resumed))
+            self.log("combat_resume_from_fill", t, fade=round(fade, 3), resumed=round(resumed, 3))
+        self.attack_controls_blocked_at = None
+        self.log("attack_controls_back", t, **({"by": by} if by is not None else {}))
 
     def attack_controls_returned(self, t: float, look, rgb) -> bool:
         if t >= self.attack_controls_not_before and self.charge_buttons_present(look, rgb):
-            self.log("attack_controls_back", t)
-            self.controls_resumed_at = t
-            self.attack_controls_blocked_at = None
+            self.note_attack_controls_return(t)
             self.their_move_until = 0.0
             return True
-        if t - self.attack_controls_blocked_at >= 12.0:
-            # A very low-contrast field can hide empty buttons during combat.
-            # The queued retry still requires a visibly paid button on a fresh frame.
-            self.attack_controls_blocked_at = None
-            self.log("attack_controls_timeout", t)
-            return True
+        # A low-contrast pair may have two clear rims and move icons while
+        # the fill detector marks both absent. Only stable combat frames can
+        # release fast taps through this path. Paid actions still check fill.
+        if (getattr(self, "charge_buttons_hidden_at", None) is not None and look is not None and rgb is not None
+                and t >= self.attack_controls_not_before and self.unlit_charge_outlines(look, rgb)):
+            since = getattr(self, "unlit_controls_since", None)
+            if since is None or t - getattr(self, "unlit_controls_last", t) > 0.16:
+                since = self.unlit_controls_since = t
+            self.unlit_controls_last = t
+            if t - since >= 0.10:
+                self.unlit_controls = True
+                self.note_attack_controls_return(t, by="unlit buttons")
+                self.their_move_until = 0.0
+                return True
+        else:
+            self.unlit_controls_since = None
+        if t - self.attack_controls_blocked_at >= 12.0 and not getattr(self, "attack_controls_wait_logged", False):
+            # Chained animations can outlast the usual charge interval. Keep
+            # waiting for the controls or the fight detector's confirmation.
+            self.attack_controls_wait_logged = True
+            self.log("attack_controls_still_hidden", t)
         return False
+
+    @staticmethod
+    def unlit_charge_outlines(look, rgb) -> bool:
+        return (look.header and bool(look.bars) and not getattr(look, "countdown", False)
+                and not getattr(look, "shield_prompt", False) and not getattr(look, "replace_prompt", False)
+                and all(screen.button_rim(rgb, k) >= 10 for k in (0, 1)))
 
     def fight_seen_again(self, t: float, look) -> bool:
         """The fast taps go on as soon as the fight is back on screen: the header with both bars, or with a button drawn,
@@ -3603,7 +3780,7 @@ class Player:
         every day before it was 0.1 s (the owner: "you're not even tapping!"). Charged taps and the queued re-tap still
         wait for the buttons, and the turn clock for their_move_until: a fast tap into an animation does nothing."""
         buttons = bool(look.buttons) and any(look.buttons[k]["present"] for k in ("left", "right"))
-        seen = look.header and (len(look.bars) == 2 or buttons)
+        seen = look.header and (len(look.bars) == 2 or (bool(look.bars) and buttons))
         if not look.header and not look.bars and not buttons:
             # The move's close-up under way: header, bars and buttons all gone. Once it has been, the fight back on
             # three frames running is the fight, not the old buttons before the close-up: no need to wait out the
@@ -3625,9 +3802,7 @@ class Player:
             return False
         early = self.whole_again >= 6 and t < self.attack_controls_not_before
         self.seen_again = self.whole_again = 0
-        self.attack_controls_blocked_at = None
-        self.controls_resumed_at = t
-        self.log("attack_controls_back", t, by="whole fight" if early else "fight")
+        self.note_attack_controls_return(t, by="whole fight" if early else "fight")
         return True
 
     def switch_tap_safe(self, rgb) -> bool:
@@ -3653,6 +3828,41 @@ class Player:
         self.queued_after_attack = False
         self.queued_controls_at = self.queued_retry_at = None
 
+    def charge_owner_changed(self, rgb) -> bool:
+        """A visible faint or incompatible type icons invalidate the old attacker's button."""
+        if rgb is None or not screen.header_visible(rgb):
+            return False
+        left = screen.left(rgb, "mine")
+        if 0 < left < getattr(self, "my_left_seen", left):
+            return True
+        types = set(screen.header_types(rgb, "mine"))
+        if types <= set(self.team[self.active].types):
+            return False
+        return self.slot_with_types(types) is not None
+
+    def charge_attacker_unsafe(self, rgb) -> bool:
+        if self.charge_owner_changed(rgb):
+            return True
+        ours = self.tracker.me.team[self.active]
+        return (ours.hp < 0.10 * ours.build.hp and screen.header_visible(rgb)
+                and "mine" not in screen.bars(rgb))
+
+    def charge_target_uncertain(self, rgb, target, *, require_types: bool = False) -> bool:
+        """Check the current HUD while the name reader catches up with a switch."""
+        if rgb is None or not screen.header_visible(rgb):
+            return False
+        if target is not None and self.names.species not in (None, target):
+            return True
+        if getattr(self.names, "read_sig", None) is not None and not self.names.known(rgb):
+            return True
+        if target is None:
+            return False
+        types = set(screen.header_types(rgb, "theirs"))
+        if not types:
+            return require_types
+        expected = self.gd.species.get(target, {}).get("types")
+        return expected is not None and not types <= set(expected)
+
     def throw(self, t: float, k: int, move, count_only: bool = False, stick: bool = False,
               verify_paid: bool = False) -> None:
         """Start a charged move and watch for confirmation.
@@ -3660,8 +3870,24 @@ class Player:
         A low-health throw can act without waiting for another look, but pending
         retries still belong to the target for which the first tap was sent.
         """
+        last_faint = getattr(self, "last_mon_count_at", None)
+        if last_faint is not None:
+            header = (self.names.my_name_at or -1) > last_faint and self.header_says() == self.active
+            types = getattr(self, "types_seen", None)
+            typed = types is not None and types[1] > last_faint and types[0] == self.active
+            if not (header or typed):
+                self.log("throw_cancelled", t, move=move.id, why="active Pokémon unconfirmed after faint")
+                return
+            self.last_mon_count_at = None
+        rgb = self.phone.frame()[0]
+        if count_only and not self.charge_paid_on_frame(rgb, k, move.energy):
+            self.log("throw_cancelled", t, move=move.id, why="energy unconfirmed on current frame")
+            return
         target = self.names.species or self.foe_seen_species
         foe = self.tracker.foe
+        if self.charge_attacker_unsafe(rgb):
+            self.log("throw_cancelled", t, move=move.id, why="attacker faint or HP bar gone")
+            return
         near_end = stick and foe is not None and foe.mon.hp <= 0.10 * foe.mon.build.hp
         # No fast taps from here until the move starts: a tap on the field after the charged tap takes its place
         # in the queue (2026-11-07: Discharge, paid for, tapped four times 0.7 s apart with fast taps between, went
@@ -3670,7 +3896,6 @@ class Player:
         # A paid-for button turns its type's light shade: with the button, that says which move this is, so which
         # of ours is out and which icons its minigame has (2026-11-07: after a switch the game ignored, "Bulldoze"
         # was tapped on Jellicent's Shadow Ball button and the minigame hunted Ground icons).
-        rgb = self.phone.frame()[0]
         named = self.label_move(rgb, k)
         far = screen.paid_shades(rgb, k)
         # Only when the button is plainly not our move's colour: a wrong correction would do the harm it is for.
@@ -3715,6 +3940,9 @@ class Player:
             # decided on the one that has gone: the next look (at once, see foe_name_new) decides on the one out
             self.log("throw_cancelled", t, move=move.id, why="their Pokémon changed", now=self.names.species)
             return
+        if self.charge_attacker_unsafe(now_rgb) or self.charge_target_uncertain(now_rgb, target):
+            self.log("throw_cancelled", t, move=move.id, why="charge matchup changed on screen")
+            return
         if verify_paid or (near_end and self.tracker.me.mon.hp < 0.10 * self.tracker.me.mon.build.hp):
             paid = self.visibly_paid(now_rgb)
             if not paid or target != self.names.species:
@@ -3724,6 +3952,9 @@ class Player:
             move = self.hardest(self.view(), build, paid)
             k = build.charged.index(move)
             count_only = False
+        if count_only and not self.charge_paid_on_frame(now_rgb, k, move.energy):
+            self.log("throw_cancelled", t, move=move.id, why="energy unconfirmed on current frame")
+            return
         point = controls.CHARGED_BUTTONS[k]
         self.queued = None  # only an actual new tap supersedes a pending one
         self.urgent_throw_recovery = None
@@ -3777,7 +4008,9 @@ class Player:
                 self.read_energy(rgb, when)
                 self.watch_hits(bt, bars)
                 self.names.offer(rgb, bt)  # a new target invalidates even an urgent retry
-            if screen.replace_prompt(rgb):  # ours fainted first: the loop answers the prompt
+            if screen.replace_prompt(rgb) or self.charge_owner_changed(rgb):
+                # Last-Pokémon replacements have no prompt. The raw counter
+                # can fall before the regular tracker look or the name changes.
                 self.log("throw_fainted", self.now(), move=move.id)
                 return
             # both buttons gone: a close-up, ours or theirs (the minigame keeps a health bar up, so `on` can stay true)
@@ -3851,8 +4084,9 @@ class Player:
             # of ours left to send in there is no prompt at all.
             last_one = getattr(self, "my_left_seen", None) == 1
             safe = time.time() - when < 0.12 and (last_one or bars.get("mine", 0.0) >= RETAP_MIN_BAR)
-            if drawn and safe and time.time() - last_tap > (0.2 if SPAM_CHARGED else 0.6) and (
-                    SPAM_CHARGED or (e is not None and e >= move.energy) or named):
+            retry = drawn and safe and time.time() - last_tap > (0.2 if SPAM_CHARGED else 0.6) and (
+                SPAM_CHARGED or (e is not None and e >= move.energy) or named)
+            if retry and not self.charge_target_uncertain(rgb, target):
                 self.touch(point, f"charged move {k + 1} again: {move.name}")
                 last_tap = time.time()
                 taps_sent += 1
@@ -3909,7 +4143,12 @@ class Player:
         are back showing the move not paid for, or after 40 s. True when its minigame was played."""
         queued = self.queued
         k, move, tapped, deadline, made = queued
-        if getattr(self, "queued_matchup", (self.active, self.names.species)) != (self.active, self.names.species):
+        owner, target = self.queued_matchup
+        if owner != self.active or self.charge_owner_changed(rgb):
+            self.log("queued_dropped", t, move=move.id, why="attacker fainted or left")
+            self.queued = self.cue_found = self.urgent_throw_recovery = None
+            return False
+        if target != self.names.species:
             self.queued_retapped = True  # watch for an already accepted move, but never retap it at a new target
             if self.queued_retry_at is None:
                 self.queued_after_attack = False
@@ -3933,15 +4172,21 @@ class Player:
             return False
         if self.cue_found is not None and time.time() - self.cue_found[1] > 1.5:
             self.cue_found = None
+        # A swap can blank the opponent's type icons before the new name
+        # arrives. Give that transition a short chance to resolve.
+        settling_target = (after_attack and controls_back and self.queued_controls_at is not None
+                           and t - self.queued_controls_at < 0.25)
+        target_uncertain = (fighting or controls_back) and self.charge_target_uncertain(
+            rgb, target, require_types=settling_target)
         if (after_attack and controls_back and not self.queued_retapped and self.cue_found is None
-                and time.time() - when < 0.15 and k in self.visibly_paid(rgb)):
+                and not target_uncertain and time.time() - when < 0.15 and k in self.visibly_paid(rgb)):
             self.queued_retapped = True
             self.queued_controls_at = self.queued_retry_at = t
             self.touch(controls.CHARGED_BUTTONS[k], f"charged move {k + 1} again (controls back): {move.name}")
             return False
         if (after_attack and controls_back and self.queued_retry_at is not None and not getattr(self, "queued_second", False)
                 and t - self.queued_retry_at > 1.3 and self.cue_found is None and time.time() - when < 0.15
-                and getattr(self, "queued_matchup", None) == (self.active, self.names.species)
+                and target == self.names.species and not target_uncertain
                 and k in self.visibly_paid(rgb)):
             # That tap was not taken (one taken starts 0.8 to 1.2 s later): once more. 2026-12-01, 091203: Stone Edge,
             # beaten by Acrobatics, tapped at 18.9 s as the controls came back; dropped at 21.3, thrown at 24.6
@@ -3950,7 +4195,7 @@ class Player:
             self.touch(controls.CHARGED_BUTTONS[k], f"charged move {k + 1} again (controls back, twice): {move.name}")
             return False
         if (not after_attack and fighting and not self.queued_retapped and self.fight_since is not None
-                and t - max(self.fight_since, made) > 1.0 and (e is None or e >= move.energy)
+                and not target_uncertain and t - max(self.fight_since, made) > 1.0 and (e is None or e >= move.energy)
                 and all(screen.button_rim(rgb, slot) >= 10 for slot in (0, 1))):
             # Theirs is over and ours has not gone: tap it again (2026-11-08, 231958: Discharge, beaten by their
             # Surf, waited 3.9 s with no fast taps after it, and went 1 s after the next tap)
@@ -4062,6 +4307,11 @@ class Player:
             self.off_time += max(0., t - self.frame_t)
         self.frame_t = t
 
+    def shields_available_for_prompt(self, look) -> bool:
+        """Use visible or tracked shields, including while a shield tap settles."""
+        return bool(look.my_shields or self.tracker.me.shields
+                    or (self.prompt_answered and self.prompt_shield and time.time() - self.prompt_first < 5.0))
+
     def on_shield_prompt(self, t: float, look) -> None:
         if self.prompt_answered and time.time() - self.prompt_seen > 1.5:
             if time.time() - getattr(self, "their_named_at", -99.0) < SAME_MOVE_S:
@@ -4084,6 +4334,10 @@ class Player:
                 self.prompt_tapped = time.time()
             return
         self.prompt_answered = True
+        # A new valid prompt starts a new animation, even during a block
+        # carried over from our own charged move.
+        self.attack_controls_blocked_at = t
+        self.attack_controls_wait_logged = False
         # their name read since the last look is the one throwing: the call is made on it (see foe_now)
         self.foe_now(t, "shield prompt")
         self.pending_theirs = True
@@ -4158,6 +4412,7 @@ class Player:
         if view is not None:
             try:
                 seen = view_record(view)  # the view the engine's call was made on, to ask it again (engine_view.py)
+                seen["foe_charge_floor"] = view.foe_charge_floor
             except Exception as error:  # noqa: BLE001
                 seen = {"error": str(error)}
         self.log("shield_prompt", t, shield=shield, foe_energy=(self.tracker.foe.lo, self.tracker.foe.hi) if self.tracker.foe else None,
@@ -4247,7 +4502,8 @@ class Player:
             slot = bench[0]
         if slot is None:
             return
-        if view is not None and len(bench) > 1:
+        if (getattr(self, "runner_tactics", True) and view is not None and len(bench) > 1
+                and not getattr(self, "mango", None)):
             slot = self.settled_replacement(t, view, slot, bench)
         point = controls.REPLACE_ONE if len(bench) == 1 else controls.REPLACE_TWO[bench.index(slot)]
         self.log("replace", t, to=self.team[slot].name, bench=[self.team[j].name for j in bench])
@@ -4360,7 +4616,7 @@ def main() -> None:
     ap.add_argument("--cp", type=int, default=1500, choices=(1500, 2500), help="the league's CP cap: 1500 Great, 2500 Ultra")
     ap.add_argument("--standing", help="rank and rating read just before, as JSON")
     a = ap.parse_args()
-    if a.live and engine_settings(_os.environ.get("POGO_ENGINE", LIVE_ENGINE)).get("charge_plans"):
+    if a.live and engine_settings(live_engine_spec()).get("charge_plans"):
         ap.error("charge plans are available for offline evaluation only")
     gd = GameData(league=a.cp)  # the engine's opponents and the guessed movesets are the league's
     team = load_team(gd, Path(a.team))
@@ -4379,7 +4635,9 @@ def main() -> None:
     commit, dirty, version_error = bot_version()
     player.start_info = {"commit": commit, "dirty": dirty, "version_error": version_error,
                          "account": a.account, "team_key": a.team_key,
-                         "engine": f"lab:{player.lab}" if player.lab else _os.environ.get("POGO_ENGINE", LIVE_ENGINE),
+                         "engine": "mango:pomcp-rt" if player.mango else (
+                             f"lab:{player.lab}" if player.lab else player.engine_spec),
+                         "runner_tactics": player.runner_tactics,
                          "field": _os.environ.get("POGO_FIELD") or None,
                          "league": a.league, "season": a.season,
                          "standing": json.loads(a.standing) if a.standing else None}

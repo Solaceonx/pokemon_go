@@ -155,6 +155,10 @@ class TrackedView:
         return self._t.energy_odds(self._t.foe)
 
     @property
+    def foe_charge_floor(self) -> int:
+        return self._t.their_charge_floor()
+
+    @property
     def foe_busy(self) -> int:
         """Turns left on the fast move they have in progress, assuming they attack without pause."""
         length = self._t.foe.mon.build.fast.turns
@@ -181,6 +185,20 @@ class TrackedView:
     @property
     def foe_shown(self) -> list[Mon]:
         return [self._t.foes[s].mon for s in self._t.order]
+
+    @property
+    def foe_move_counts(self) -> dict[str, int]:
+        return {move: count for move, count in self._t.foe.used.items() if count > 0}
+
+    @property
+    def foe_observed_moves(self) -> dict[str, tuple[str | None, set[str]]]:
+        evidence = {}
+        for species in self._t.order:
+            foe = self._t.foes[species]
+            build = foe.mon.build
+            fast = build.fast.id if foe.fast_from == "inferred" else None
+            evidence[build.home or build.species_id] = (fast, {m for m, n in foe.used.items() if n > 0})
+        return evidence
 
     @property
     def turn(self) -> int:
@@ -717,11 +735,11 @@ class Tracker:
         setattr(self, slot, (whose, hp))
         return True
 
-    def their_energy_at_throw(self, fight_seconds: float = 0.0) -> tuple[int, int]:
+    def their_energy_at_throw(self, fight_seconds: float = 0.0, landed_hits: int = 0) -> tuple[int, int]:
         """Their energy as they throw, asked between looks (at the shield prompt): the count at the last look plus the
         fast moves their rhythm has landed since, the one under way counted, since a charged move goes only once the
         fast move under way has ended (as for ours: in_air in update). fight_seconds: the fight on the screen since
-        the last look."""
+        the last look. Hits seen since that look can catch up the rhythm if it ran behind."""
         foe = self.foe
         if foe is None:
             return 0, 0
@@ -729,8 +747,18 @@ class Tracker:
             return foe.lo, foe.hi
         fast = foe.mon.build.fast
         done = self.turn + max(0, round(fight_seconds / TURN)) - self.beat
-        add = max(0, -(-done // fast.turns)) * fast.energy_gain
+        uncredited = max(0, landed_hits - self.ahead)
+        add = max(uncredited, -(-done // fast.turns)) * fast.energy_gain
         return min(ENERGY_CAP, foe.lo + add), min(ENERGY_CAP, foe.hi + add)
+
+    def their_charge_floor(self) -> int:
+        """Minimum payable cost once a real opposing charge has started."""
+        foe = self.foe
+        build = foe.mon.build
+        observed = {move for move, count in foe.used.items() if count > 0}
+        legal = {m.id for m in build.charged} | set(self.gd.species[build.species_id]["chargedMoves"])
+        # A count can include an inferred move, so retain the full legal pool.
+        return min((self.gd.moves[m].energy for m in legal | observed if m in self.gd.moves), default=0)
 
     def my_switch_tapped(self, t: float) -> None:
         """The player tapped a switch of ours at battle time t: the change it brings is a switch, not a faint."""
