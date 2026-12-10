@@ -10,8 +10,8 @@ supports the 1500 CP format, including the Mega Great League battles used in the
 
 Before the next phone session, make the changes in [IMPROVEMENTS.md](IMPROVEMENTS.md). It says what the
 2026-12-09 trial showed and gives the code for each change. Five changes are ready to make: one of them
-replaces the setup below with a ManGo checkout that needs no patches. Two more wait on simulations. Until
-the changes are made, the setup below reproduces the trial.
+replaces the setup below with a ManGo checkout that needs no patches. Until the changes are made, the setup
+below reproduces the trial.
 
 ## Set up the engine checkout
 

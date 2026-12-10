@@ -8,17 +8,17 @@ through ManGo, and simulations in ManGo's battle simulator. Written 2026-12-10.
 | # | Change | Status |
 |---|---|---|
 | 1 | Use a ManGo checkout with no patches | ready, code below |
-| 2 | Load the league's own data, with PvPoke's top teams as ManGo's team list | ready, code below |
+| 2 | Load the league's own data, with PvPoke's top teams as ManGo's team list | ready, optional (no effect measured) |
 | 3 | Give ManGo the energy reading the taps use | ready, code below |
 | 4 | Turn the low-health throw rules off when ManGo plays | ready, code below |
 | 5 | Log ManGo's view at every decision | ready, code below |
-| 6 | ManGo's standard search settings instead of the adapter's | waiting on simulations |
-| 7 | Keep or drop the adapter's own switch and shield bars | waiting on simulations |
+| 6 | ManGo's standard search settings instead of the adapter's | tested: no change, keep the adapter's |
+| 7 | Keep or drop the adapter's own switch and shield bars | tested: no change, keep them |
 | 8 | Throws refused for "energy unconfirmed on current frame" | tap layer, for you to look at |
 
 Changes 1 to 5 were made and tested on a local copy of this branch at `6c00040` (see "Checking the changes" at
-the end). Nothing in this file has been played on the phone yet. This file will be updated when the simulations
-for 6 and 7 finish.
+the end). Nothing in this file has been played on the phone yet. Changes 3 and 4 matter most: in simulation,
+the energy error cost 15 points and the throw rules 10.
 
 Make the changes on this branch, not on `main`. The adapter replaces all of ManGo's moves with this repository's
 `data/gamemaster.json`. This branch's copy matches PvPoke's game master of 2026-12-09 on every move, including
@@ -56,8 +56,8 @@ What went wrong, most important first:
    of the charged-move buttons. At most readings in the trial the two were about one fast move apart, in either
    direction. At 33 of the trial's 50 rule throws, ManGo had been told the move was not paid for yet, and 26 of
    those throws then went off. So many rule throws covered for ManGo not knowing it could throw. In simulation,
-   showing ManGo its energy one fast move short on a random half of its decisions cost about 11 points (an
-   interim result; see change 6).
+   showing ManGo its energy one fast move short on a random half of its decisions cost 15.1 ± 9.2 points over
+   192 battles. Adding the throw rules on top didn't win that back: 3.6 ± 5.9 points more were lost.
 3. **The data lacked 20 of the 51 species the trial met.** mango-pomdp now has all of them except Mewtwo,
    which PvPoke doesn't rank at 1500 CP (change 1).
 4. **The adapter's planner overrides shield less.** On the phone, ManGo shielded about 38% of the prompts. When
@@ -107,6 +107,9 @@ The adapter loaded `great_league.json` for every battle. That file has no team l
 unstructured prior and guessed the opponent's unseen Pokémon with no knowledge of which teams are common.
 `mega_great_league.json` has PvPoke's top Mega teams, with `source == "pvpoke"`. Its other teams (`yours`,
 `faced`) are not PvPoke's, so filter them out.
+
+In simulation the team list made no difference to the win rate (−0.5 ± 9.2 points over 192 battles), so this
+change is optional. It does make the adapter load the data of the league it is playing.
 
 In `scripts/live/mango_engine.py`, `MangoEngine.__init__`, add `import os` at the top and make these changes:
 
@@ -163,7 +166,9 @@ The margin `engine_sees` adds to the opponent's energy is left as it is.
 
 ### 4. Turn the low-health throw rules off for ManGo
 
-These rules stay as they are for the native engine. `POGO_MANGO_RULES=1` turns them back on for ManGo.
+These rules stay as they are for the native engine. `POGO_MANGO_RULES=1` turns them back on for ManGo. Turn
+them off even if change 3 leaves ManGo's energy imperfect: with the energy one fast move short, the rules still
+cost 3.6 ± 5.9 points (see "What the trial showed").
 `farm_down`, `save_the_low_one`, `bad_lead`, `kept_throw` and the charge-timing wait stay on.
 
 Near the other module-level settings:
@@ -225,52 +230,38 @@ PvPoke's team list:
         self.assertEqual(self.engine.format, "great_league")  # no league read: as before
 ```
 
-## Waiting on simulations
+## Tested in simulation: no change needed
 
-### 6. ManGo's standard search settings
+These were played in ManGo's simulator over 192 battles each: the 48 teams on 4 seeds, every version on the
+same battles. The baseline is the adapter's search settings with ManGo's own choices, which means without
+`LivePlanner`'s overrides. It won 47.9% of these battles.
 
-In ManGo's own tests, pomcp-rt uses 200 particles, depth 8, switching at any free turn, and the team list from
-change 2. The adapter uses 48 particles, depth 4 and switching only at a new matchup or in the pause.
-
-These interim results cover 583 of the 1,344 planned battles. Each version is compared with the adapter's
-settings, which won about 42% of these same battles:
-
-| Version | Win | vs the adapter's settings | Shields per prompt | Switches per battle |
+| Version | Win | vs the baseline | Shields per prompt | Switches per battle |
 |---|---|---|---|---|
-| ManGo's standard pomcp-rt | 51.2% | +9.5 ± 14.7 | 48% | 2.57 |
-| adapter + switching at any free turn | 39.8% | −2.4 ± 15.0 | 46% | 2.53 |
-| adapter + team list (change 2) | 44.0% | +2.4 ± 14.1 | 46% | 2.24 |
-| adapter + 200 particles, depth 8 | 36.1% | −6.0 ± 14.4 | 52% | 2.25 |
-| adapter + its planner overrides (change 7) | 44.6% | +2.4 ± 12.6 | 39% | 1.78 |
-| adapter, energy one fast move short half the time | 31.3% | −10.8 ± 14.3 | 52% | 2.12 |
-| the same + the low-health throw rules | 28.9% | −13.3 ± 12.9 | 52% | 2.05 |
+| ManGo's standard pomcp-rt | 46.9% | −1.0 ± 9.9 | 49% | 2.55 |
+| baseline + switching at any free turn | 43.2% | −4.7 ± 8.8 | 47% | 2.38 |
+| baseline + team list (change 2) | 47.4% | −0.5 ± 9.2 | 44% | 2.15 |
+| baseline + 200 particles, depth 8 | 37.0% | −10.9 ± 9.1 | 50% | 2.29 |
+| baseline + `LivePlanner`'s overrides (change 7) | 46.9% | −1.0 ± 8.2 | 37% | 1.82 |
+| baseline, energy one fast move short half the time | 32.8% | −15.1 ± 9.2 | 49% | 2.14 |
+| the same + the low-health throw rules | 29.2% | −18.8 ± 8.8 | 49% | 2.12 |
 
-None of these differences is significant yet. ManGo's standard bot is ahead, the short-energy versions are
-behind, and the rules don't make up for short energy.
+### 6. Keep the adapter's search settings
 
-**Time is the open question.** In these simulations every version has no clock and gets all 96 search rounds
-per decision. On the phone each action gets 125 ms once asked, and in the trial the adapter's settings
-finished a median 54 of 96 rounds in that time. ManGo's standard settings need more time per decision:
+ManGo's standard pomcp-rt uses 200 particles, depth 8, switching at any free turn, and the team list. It did no
+better than the adapter's 48 particles, depth 4 and switching only at a new matchup or in the pause
+(−1.0 ± 9.9 points). The bigger search on its own did worse (−10.9 ± 9.1). Keep the planner as it is:
+`particles=48, rollouts=96, depth=4, switch_at="zero-turn"`.
+
+These simulations gave every version all 96 search rounds per decision, with no clock. ManGo's standard
+settings need more time per decision than the adapter's:
 
 - each round at depth 8 takes about twice as long as at depth 4;
-- with switches allowed at any free turn, the bot has a real choice to search on every turn;
-- with no clock, ManGo's standard bot took about 140 s per battle, against 85 s for the adapter's settings.
+- with switches allowed at any free turn, the bot has a real choice to search on every turn.
 
-A second simulation will compare both settings under the phone's clock: 125 ms per action once asked, with
-thinking during waits. If ManGo's standard settings still win, change the planner in
-`MangoEngine.__init__` to:
+On the phone's 125 ms they could only do worse, so they weren't tested under the clock.
 
-```python
-        self.planner = _planner_type(RealTime)(
-            self.data, prior, particles=200, rollouts=96, depth=8, z_switch=2, styles=("mirror",),
-            mirror_eps=0.2, all_decisions=True, switch_at="any", seed=seed,
-        )
-```
-
-If they lose under the clock, the options are a longer `cap_ms` (a turn is 0.5 s, but tap timing needs part of
-it), a middle setting, or a faster computer driving the phone.
-
-### 7. The adapter's own switch and shield bars
+### 7. Keep `LivePlanner`'s switch and shield bars
 
 `LivePlanner` in `mango_engine.py` changes some of ManGo's choices:
 
@@ -281,14 +272,13 @@ it), a middle setting, or a faster computer driving the phone.
   least `z = 1.5`;
 - `_blind_default` shields when the worst likely charged move would knock our Pokémon out.
 
-In simulation these overrides bring shielding from 46 to 52% of prompts down to 39%, close to the phone's 38%.
-They also bring switches from about 2.3 per battle down to 1.8. Whether that wins or loses games is not
-settled yet (+2.4 ± 12.6 points). If they lose, remove only these four overrides.
+These overrides bring shielding down to 37% of prompts, from 44 to 50% without them. That is close to the
+phone's 38%. They also bring switches down to 1.8 per battle, from about 2.2 without them. Neither changed the
+win rate (−1.0 ± 8.2 points), so leave `LivePlanner` as it is.
 
-Keep the rest of `LivePlanner`, because it handles things ManGo's simulator doesn't model:
+The simulator doesn't model some of what `LivePlanner` does, so those parts weren't tested:
 
 - the warm start from pondered trees;
-- the per-round deadline;
 - the 0.23 s limit on shields and replacements;
 - the draws from `energy_odds` and `phase_odds`;
 - the `move_counts` model of the opponent's throws.
