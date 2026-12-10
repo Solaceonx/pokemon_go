@@ -238,13 +238,6 @@ were built on a wrong picture (old task 59). The owner: they are not a good benc
    plays from 2026-12-01 to 03 sent to the owner (answers for 1 to 5 so far; `.session_scratch/2026-12-05_exam/`).
    The owner's and KingMagikarp's exams stay as checks of the same kind.
 
-**Zero-turn switches after charged attacks** (Brandon, to do; [issue #25](https://github.com/Solaceonx/pokemon_go/issues/25)).
-Fix the simulator before using it to score charge-and-switch decisions. At the end of a charged attack sequence,
-give each eligible side a switch-or-stay choice. The swap starts the normal cooldown and the incoming Pokémon can
-act on the first normal turn back. Cover both sides switching, cooldowns, forced replacements, battle-ending moves,
-and back-to-back charged attacks. Replay recorded pivots, then compare search decisions in paired offline battles
-before trying the change live.
-
 **The strong judge** (Brandon, any time, if he has cores to spare; otherwise Claude in small batches).
 `scripts/live/battle_review.py` plays each option of every decision to the end (24 play-outs an option) and calls
 mistakes; on the owner's first list it was wrong on three of four shields and judged two of 25 positions from wrong
