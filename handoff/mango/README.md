@@ -6,6 +6,13 @@ ManGo observations, runs Henry's real-time POMCP planner, and translates its dec
 The native engine handles positions the adapter cannot represent. The adapter currently
 supports the 1500 CP format, including the Mega Great League battles used in the phone trial.
 
+## Changes for the next trial
+
+Before the next phone session, make the changes in [IMPROVEMENTS.md](IMPROVEMENTS.md). It says what the
+2026-12-09 trial showed and gives the code for each change. Five changes are ready to make: one of them
+replaces the setup below with a ManGo checkout that needs no patches. Two more wait on simulations. Until
+the changes are made, the setup below reproduces the trial.
+
 ## Set up the engine checkout
 
 The phone trial used ManGo commit `ded61980cfaa7133e132e74fa3d213a35b4284c9` with

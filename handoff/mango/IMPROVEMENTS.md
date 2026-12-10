@@ -20,6 +20,11 @@ Changes 1 to 5 were made and tested on a local copy of this branch at `6c00040` 
 the end). Nothing in this file has been played on the phone yet. This file will be updated when the simulations
 for 6 and 7 finish.
 
+Make the changes on this branch, not on `main`. The adapter replaces all of ManGo's moves with this repository's
+`data/gamemaster.json`. This branch's copy matches PvPoke's game master of 2026-12-09 on every move, including
+the 2026-12-06 rebalance of Brutal Swing, Cross Chop, Dig, Heat Wave, Mud Bomb, Rock Slide, Rock Throw and
+Triple Axel. The copy on `main` is PvPoke's of 2026-10-04 and differs on 13 moves, so don't bring it over.
+
 In this file:
 
 - **Points** are percentage points of win rate.
@@ -191,8 +196,8 @@ The trial's log has a full view only at throws, switches, rule throws and shield
 decisions and replacements have none, so they can't be replayed. Log the view at every ManGo decision:
 
 ```diff
--                    if self.decision != FAST or ready is not None or search_charges:
-+                    if self.decision != FAST or ready is not None or search_charges or getattr(self, "mango", None):
+-                    if self.decision != FAST or ready is not None or search_charges:  # view as the engine saw it (their energy
++                    if self.decision != FAST or ready is not None or search_charges or getattr(self, "mango", None):  # view as the engine saw it (their energy
 ```
 
 ### A test
