@@ -42,6 +42,9 @@ search that imagines both sides as that same bot and judges with a learned evalu
   on the Mac), wiring Brandon's models into the live player, dry runs, the bench (task 64). The Mac stays light: `nice`,
   one job at a time, nothing left running.
 - **Marco** (a 16-core PC): ready-to-run engine measurements (task 63, "Jobs ready to run") when he has time.
+- **Henry**: the author of **ManGo**, an engine built outside this project (a real-time POMCP planner,
+  [Jovenstriker/mango-pomdp](https://github.com/Jovenstriker/mango-pomdp), MIT). It plays on the phone through an adapter
+  on branch `mango-phone-integration` and is the second benchmark (tasks 63 and 64).
 
 **The order.** Task 63 (behavior cloning) is the main line. Task 62's reader helps it read the streams but need not come
 first (see 63, "Your call"). Task 64 runs alongside from the start: nothing is adopted without it. Tasks 65 (teams) and
@@ -141,6 +144,16 @@ engines in the end ("eventually we should end up with a few different engines") 
   itself.
 - **P, the people at our rank:** E1 fitted on our live opponents. Not to play with: the opponent the others imagine and
   train against, and task 64's simulated opponent.
+- **M, ManGo (Henry's engine), the second benchmark** (the owner, 2026-12-10). Built outside this project, so it does not
+  share our bot's habits. Never trained or tuned against: only played against, in simulation and live. What is there:
+  the adapter `scripts/live/mango_engine.py` (`MangoEngine.act(view)`, `.shield(view, foe_energy)`, Great League 1500 only,
+  falls back to E0 where it cannot represent a position) and the pinned ManGo version with its two patches in
+  `handoff/mango/README.md`, both on branch `mango-phone-integration`; `POGO_MANGO` selects it in the live player. Henry's
+  own measurement (his `NOTES.md`, 200 battles in his simulator): ManGo at real-time pacing against our live engine
+  +4.5 ± 4.1 points, about level. Live on 2026-12-09 (third account, Clodsire / Rillaboom / Clefable): 11-6 in 17
+  battles. **First job here:** a `mango` spec in `scripts/engine_versus.py` through the adapter, then E0 against ManGo
+  over 2,000 pairings both ways in our simulator (its search is heavy: the Spark's cores), so every later engine gets
+  a row "against ManGo" on task 64's bench.
 
 **The data, best first.**
 1. **Top players' streams:** Twitch VODs and YouTube uploads of Doonebug97, ItsAXN, HomeSliceHenry, Reis2Occasion and
@@ -231,9 +244,12 @@ were built on a wrong picture (old task 59). The owner: they are not a good benc
    live for every variant with enough live battles. Then "beats E0 by 3 points with its margin" earns a live trial.
 3. **Exact where it can be.** Value given up against the solver in endgames (two or fewer a side), on real positions
    from live and stream battles, with health and moves as the screen showed them.
-4. **How human it plays** (E1 and P only): agreement with thousands of held-out strong players' decisions, by rating
+4. **Against ManGo** (Henry's engine, task 63): head to head in our simulator over 2,000 pairings both ways, with the
+   margin, and live in alternate sets scored above the line-up's odds. A strong engine from outside the project; never
+   trained or tuned against.
+5. **How human it plays** (E1 and P only): agreement with thousands of held-out strong players' decisions, by rating
    band. It says how human, not how strong.
-5. **The owner's blunder check.** `data/exam/flagged.json` and `scripts/lab/flagged_exam.py` (branch `task58-flagged`):
+6. **The owner's blunder check.** `data/exam/flagged.json` and `scripts/lab/flagged_exam.py` (branch `task58-flagged`):
    every play the owner called wrong, with their answer; an engine should not repeat one. Not a score. Being added: 25
    plays from 2026-12-01 to 03 sent to the owner (answers for 1 to 5 so far; `.session_scratch/2026-12-05_exam/`).
    The owner's and KingMagikarp's exams stay as checks of the same kind.
@@ -257,7 +273,7 @@ answers, shields apart. Its values feed the bench's per-decision column and task
 if several settings were tried, rerun the chosen one on a fresh `--seed`; never judge an engine against the opponent it
 imagines or trained on; write every result in `docs/status.md`, no gain included.
 
-**Done when:** `bench.py` prints all five rows for E0; the simulation passes its check against live; each new engine
+**Done when:** `bench.py` prints all six rows for E0; the simulation passes its check against live; each new engine
 from task 63 gets its row before any live set.
 
 ---
