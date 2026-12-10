@@ -13,7 +13,9 @@ branch. [Setup and replay instructions](../handoff/mango/README.md) pin the ManG
 revision and reproduce the two December data files and three source/test changes
 byte for byte. With that checkout selected, all 813 integration-branch tests passed
 with the OS priority call mocked for the sandbox. The simulator reproduced 108 of
-108 PvPoke reference battles.
+108 PvPoke reference battles. All 121 tests in the patched ManGo checkout passed.
+The `20261209-224414` dry run completed with 52 ManGo searches, no fallbacks,
+and no engine or tracker errors.
 
 ## Charge ownership and sac-swap recognition (2026-12-10)
 
