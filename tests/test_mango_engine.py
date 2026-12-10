@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from pogo.battle import Mon, Side, View
 from pogo.gamedata import DATA, GameData
@@ -20,7 +21,8 @@ class MangoEngineTest(unittest.TestCase):
         self.fallback_calls = []
         self.logs = []
         fallback = SimpleNamespace(cap_ms=300, act=self.fallback)
-        self.engine = MangoEngine(self.data, os.environ["POGO_MANGO"], fallback, self.log, seed=7)
+        with patch.dict(os.environ, {"POGO_MANGO_FORMAT": ""}):
+            self.engine = MangoEngine(self.data, os.environ["POGO_MANGO"], fallback, self.log, seed=7)
 
     def fallback(self, view):
         self.fallback_calls.append(view)
@@ -37,6 +39,22 @@ class MangoEngineTest(unittest.TestCase):
         view.foe_energy_odds = {44: 0.35, 58: 0.65}
         view.foe_phase_odds = {0: 0.25, 1: 0.75}
         return view
+
+    def test_mega_league_uses_its_data_and_pvpoke_team_list(self):
+        from mango_pomdp.team_prior import TeamListPrior
+
+        self.data.league_name = "Great League: Mega"
+        fallback = SimpleNamespace(cap_ms=300, act=self.fallback)
+        with patch.dict(os.environ, {"POGO_MANGO_FORMAT": ""}):
+            engine = MangoEngine(self.data, os.environ["POGO_MANGO"], fallback, self.log, seed=7)
+        self.assertEqual(engine.format, "mega_great_league")
+        self.assertIsInstance(engine.planner.prior, TeamListPrior)
+        self.assertTrue(engine.planner.prior.teams)
+        self.assertTrue(all(team.source == "pvpoke" for team in engine.planner.prior.teams))
+        view = self.view("clefable")
+        self.assertIn(engine.act(view), view.legal())
+        self.assertFalse(self.fallback_calls)
+        self.assertEqual(self.engine.format, "great_league")
 
     def test_species_missing_from_old_pokedex_can_search_and_shield(self):
         from mango_pomdp.gamedata import load

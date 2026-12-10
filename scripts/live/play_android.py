@@ -175,6 +175,7 @@ PAID_FLOOR = _os.environ.get("POGO_PAID_FLOOR") == "1"
 # reach by the count's top. Until 2026-12-01 any health under 35% did it (the owner: "waste all of our energy into a low
 # health low energy pokemon"): over 162 ranked battles 43% of 461 such throws were in no danger and gave up 1 to 3
 # points each, the rest gained 5 to 6 (docs/status.md). POGO_LOW_THROW=any is the old rule.
+MANGO_RULES = _os.environ.get("POGO_MANGO_RULES") == "1"
 LOW_THROW_ANY = _os.environ.get("POGO_LOW_THROW") == "any"
 DANGER_TURNS = 4
 # POGO_DANGER=wide (off; the owner to decide, 2026-12-04): could_faint counts their energy with the usual margin, adds the
@@ -1039,6 +1040,7 @@ class Player:
         if teams:  # their bench imagined from the real teams that hold the ones seen (pogo.engine.imagine)
             self.engine._teams, self.engine._team_builds = teams, builds
         self.mango = _os.environ.get("POGO_MANGO")
+        self.throw_rules = not self.mango or MANGO_RULES
         if self.mango:
             if self.lab:
                 raise ValueError("Choose one of POGO_LAB and POGO_MANGO")
@@ -1990,6 +1992,7 @@ class Player:
                     or abs(e - self.reading_base) >= 0.5 * self.team[self.active].fast.energy_gain):
                 self.reading_new_at, self.reading_base = when, e
             self.energy_read = (e, when)
+            self.energy_read_slot = self.active
             self.last_reading_t = when - (self.t0 or when)  # battle time of the last reading
             self.note_fill(e, when)
             if e < self._floors().get(self.active, 0.0) - 3:
@@ -2005,6 +2008,7 @@ class Player:
             prev, self._names_raw = self._names_raw, (tuple(names), when)
             if prev is not None and prev[0] == tuple(names) and when - prev[1] < 0.25:
                 self.names_seen = (tuple(names), when)
+                self.names_seen_slot = self.active
                 self.note_paid(names, costs)
 
     def _floors(self) -> dict:
@@ -2539,7 +2543,7 @@ class Player:
                     self.engine_calls += 1
                     if self.decision == FAST:
                         self.precompute(view)
-                    if self.decision != FAST or ready is not None or search_charges:  # view as the engine saw it (their energy
+                    if self.decision != FAST or ready is not None or search_charges or getattr(self, "mango", None):  # view as the engine saw it (their energy
                         # with the margin); also on answers searched ahead, to check them (scripts/live/engine_view.py)
                         try:
                             seen = view_record(view)
@@ -2678,7 +2682,7 @@ class Player:
                 self.better_charge = (self.active, view.foe.build.species_id, stronger)
                 self.decision, self.armed = FAST, None
             elif ((self.decision == FAST or self.armed is not None) and hp_share < 0.35 and affordable
-                  and (LOW_THROW_ANY or self.could_faint(view, hp_share))
+                  and getattr(self, "throw_rules", True) and (LOW_THROW_ANY or self.could_faint(view, hp_share))
                   and not self.farm_down(view, mon, have, t, self.hardest(view, mon, affordable))):
                 k = mon.charged.index(self.hardest(view, mon, affordable))
                 self.decision = CHARGED[0] + k
@@ -2689,7 +2693,7 @@ class Player:
                     self._tbf_logged = t  # once a second while their move plays out and the throw waits
                     self.log("throw_before_fainting", t, move=mon.charged[k].id, hp=hp_share, view=view_record(view))
             elif ((self.decision == FAST or self.armed is not None) and affordable and view.me.shields == 0
-                  and self.tracker.foe is not None
+                  and getattr(self, "throw_rules", True) and self.tracker.foe is not None
                   and not self.farm_down(view, mon, have, t, self.hardest(view, mon, affordable))):
                 # The owner, 2026-11-08 (Stunfisk held Discharge and Mud Bomb with no shields left, took Kabutops's
                 # Water Pulse, and fainted with both): with no shield to block it, when they can throw a charged
@@ -2767,6 +2771,9 @@ class Player:
                 sure = True
             if k in urgent_paid:
                 sure = True
+            if (getattr(self, "mango", None) and rgb is not None and (not sure or have < cost)
+                    and self.charge_paid_on_frame(rgb, k, cost)):
+                have, sure = max(have, cost), True
             if self.armed is not None:
                 # armed: on the buttons' word only (the count runs ahead of them), the moment the button lights
                 read = self.energy()
@@ -3466,6 +3473,11 @@ class Player:
         kept = (me.energy, foe.mon.energy, foe.lo, foe.hi) if foe is not None else (me.energy,)
         try:
             bounds = self.paid_bounds()
+            if getattr(self, "mango", None):
+                have = self.energy()
+                if have is not None:
+                    me.energy = int(have)
+                me.energy = max(me.energy, self.paid_floor_now())
             if bounds is not None:
                 me.energy = max(me.energy, bounds[0])
             if foe is not None and not self.offline_charge_search():
@@ -3519,7 +3531,7 @@ class Player:
         soon = min(100.0, have + gain)
         if not any(have < m.energy <= soon for m in mon.charged):
             return
-        due = self.low_throw_ahead(t, view, mon, have, soon)
+        due = self.low_throw_ahead(t, view, mon, have, soon) if getattr(self, "throw_rules", True) else None
         if due is not None:
             # The low-health throw (never faint with a charged move in hand) goes the moment the fast move under way
             # pays for it, whatever the engine would say: asked, it said 'fast' at 93 low-health looks of 2026-12-02 to
@@ -3640,12 +3652,31 @@ class Player:
         return [k for k, (label, rim) in enumerate(zip(labels, rims)) if label is True and rim >= 100]
 
     def charge_paid_on_frame(self, rgb, k: int, cost: int) -> bool:
+        """Confirm payment without tapping through a hidden button or an unreadable flash."""
+        if rgb is None or not screen.header_visible(rgb) or screen.button_rim(rgb, k) < 10:
+            return False
         if k in self.visibly_paid(rgb):
             return True
-        if not screen.header_visible(rgb) or screen.button_rim(rgb, k) < 10:
-            return False
         energy = screen.my_energy(rgb, [m.energy for m in self.team[self.active].charged])
-        return energy is not None and energy >= cost
+        if energy is not None:
+            return energy >= cost
+        if (screen.button_rim(rgb, 1 - k) < 10 or self.switching is not None
+                or self.queued is not None or self.pending_mine is not None):
+            return False
+        # Fresh, debounced evidence can bridge a flash. A throw or a change
+        # of active Pokémon invalidates the previous fill.
+        reading = self.energy_read
+        recent = (reading is not None and self.active == getattr(self, "energy_read_slot", None)
+                  and time.time() - reading[1] < 0.6 and reading[1] > getattr(self, "spent_at", 0.0)
+                  and reading[0] >= cost)
+        bounds = self.paid_bounds() if self.active == getattr(self, "names_seen_slot", None) else None
+        return recent or (bounds is not None and bounds[0] >= cost) or self.paid_floor_now() >= cost
+
+    def note_unconfirmed_throw(self, t: float, k: int, move, target) -> None:
+        key = (self.active, k, target)
+        if key != getattr(self, "unconfirmed_throw", None):
+            self.unconfirmed_throw = key
+            self.log("throw_cancelled", t, move=move.id, why="energy unconfirmed on current frame")
 
     def recover_urgent_throw(self, t: float, rgb) -> bool:
         """An emergency throw interrupted by a faint can be chosen against the incoming target."""
@@ -3880,10 +3911,10 @@ class Player:
                 return
             self.last_mon_count_at = None
         rgb = self.phone.frame()[0]
-        if count_only and not self.charge_paid_on_frame(rgb, k, move.energy):
-            self.log("throw_cancelled", t, move=move.id, why="energy unconfirmed on current frame")
-            return
         target = self.names.species or self.foe_seen_species
+        if count_only and not self.charge_paid_on_frame(rgb, k, move.energy):
+            self.note_unconfirmed_throw(t, k, move, target)
+            return
         foe = self.tracker.foe
         if self.charge_attacker_unsafe(rgb):
             self.log("throw_cancelled", t, move=move.id, why="attacker faint or HP bar gone")
@@ -3953,8 +3984,11 @@ class Player:
             k = build.charged.index(move)
             count_only = False
         if count_only and not self.charge_paid_on_frame(now_rgb, k, move.energy):
-            self.log("throw_cancelled", t, move=move.id, why="energy unconfirmed on current frame")
+            self.note_unconfirmed_throw(t, k, move, target)
             return
+        if getattr(self, "unconfirmed_throw", None) == (self.active, k, target):
+            self.log("throw_energy_confirmed", t, move=move.id)
+        self.unconfirmed_throw = None
         point = controls.CHARGED_BUTTONS[k]
         self.queued = None  # only an actual new tap supersedes a pending one
         self.urgent_throw_recovery = None
@@ -4492,7 +4526,13 @@ class Player:
         self.tracker.my_fainted()
         view = self.view()
         slot = bench[0] if bench else None
+        decision_view = {}
         if view is not None:
+            if getattr(self, "mango", None):
+                try:
+                    decision_view["view"] = view_record(view)
+                except Exception as error:  # noqa: BLE001
+                    decision_view["view"] = {"error": str(error)}
             try:
                 slot = self.engine.replace(view)
                 self.engine_calls += 1
@@ -4506,7 +4546,7 @@ class Player:
                 and not getattr(self, "mango", None)):
             slot = self.settled_replacement(t, view, slot, bench)
         point = controls.REPLACE_ONE if len(bench) == 1 else controls.REPLACE_TWO[bench.index(slot)]
-        self.log("replace", t, to=self.team[slot].name, bench=[self.team[j].name for j in bench])
+        self.log("replace", t, to=self.team[slot].name, bench=[self.team[j].name for j in bench], **decision_view)
         self.touch(point, f"send in {self.team[slot].name}")
         self.replace_point, self.replace_tapped = point, time.time()
         # No switch until the header shows who came in: a tap can choose for us (2026-11-22: a charged-move retap
@@ -4619,6 +4659,7 @@ def main() -> None:
     if a.live and engine_settings(live_engine_spec()).get("charge_plans"):
         ap.error("charge plans are available for offline evaluation only")
     gd = GameData(league=a.cp)  # the engine's opponents and the guessed movesets are the league's
+    gd.league_name = a.league or ""
     team = load_team(gd, Path(a.team))
     stamp = time.strftime("%Y%m%d-%H%M%S")
     log = Log(ROOT / "runs" / "live" / f"{stamp}.jsonl")

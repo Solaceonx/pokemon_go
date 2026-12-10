@@ -8,14 +8,29 @@ supports the 1500 CP format, including the Mega Great League battles used in the
 
 ## Changes for the next trial
 
-Before the next phone session, make the changes in [IMPROVEMENTS.md](IMPROVEMENTS.md). It says what the
-2026-12-09 trial showed and gives the code for each change. Five changes are ready to make: one of them
-replaces the setup below with a ManGo checkout that needs no patches. Two more wait on simulations. Until
-the changes are made, the setup below reproduces the trial.
+[IMPROVEMENTS.md](IMPROVEMENTS.md) records Henry's earlier phone trial and the rationale for the
+first five changes. The phone adapter still uses the trial's search settings while the timed
+comparisons run.
 
 ## Set up the engine checkout
 
-The phone trial used ManGo commit `ded61980cfaa7133e132e74fa3d213a35b4284c9` with
+Use a clean ManGo checkout. The revision below includes the scoped data override and the updated league
+tables needed by the adapter.
+
+```sh
+git clone https://github.com/Jovenstriker/mango-pomdp.git ../mango-pomdp-phone
+git -C ../mango-pomdp-phone checkout --detach 504a38d
+export POGO_MANGO="$(cd ../mango-pomdp-phone && pwd)"
+unset POGO_LAB
+```
+
+The runner selects ManGo's Mega data when it reads a Mega league. Set `POGO_MANGO_FORMAT` to a file
+stem in ManGo's `data/` directory to select it explicitly, for example `mega_great_league` when
+replaying a Mega recording. `POGO_MANGO_RULES=1` restores the three low-health throw overrides.
+
+## Reproduce the December 9 trial
+
+The trial ran this repository at `6c000403`. It used ManGo commit `ded61980cfaa7133e132e74fa3d213a35b4284c9` with
 the two patches below. Run these commands from the root of this repository. Use a
 fresh ManGo checkout so an existing development branch is left alone.
 

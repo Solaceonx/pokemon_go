@@ -5,6 +5,7 @@ import sys
 import time
 import types
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,9 +36,11 @@ class CountOnlyThrow(unittest.TestCase):
     def test_unpaid_frame_leaves_fast_taps_running(self):
         p = player()
         p.phone = NS(frame=lambda: (None, 0))
+        p.active, p.names = 0, NS(species="rillaboom")
         p.tapping = True
         p.charge_paid_on_frame = lambda *_: False
-        p.throw(1.0, 1, GD.moves["MYSTICAL_FIRE"], count_only=True)
+        for t in (1.0, 1.03, 1.07):
+            p.throw(t, 1, GD.moves["MYSTICAL_FIRE"], count_only=True)
         self.assertTrue(p.tapping)
         self.assertEqual(p.logged, ["throw_cancelled"])
 
@@ -49,6 +52,71 @@ class CountOnlyThrow(unittest.TestCase):
         p.throw(1.1, 1, GD.moves["MYSTICAL_FIRE"])
         self.assertTrue(p.tapping)
         self.assertEqual(p.logged, ["throw_cancelled"])
+
+
+class ChargePayment(unittest.TestCase):
+    def setUp(self):
+        self.p = p = player()
+        p.active = p.energy_read_slot = 0
+        p.team = [NS(charged=[GD.moves["EARTH_POWER"], GD.moves["DRUM_BEATING"]])]
+        p.switching = p.queued = p.pending_mine = None
+        p.energy_read = (36, time.time() - 0.4)
+        p.paid_floor_now = lambda: 0
+        p.visibly_paid = lambda _: []
+
+    def paid(self, rims=(28, 125), current=None):
+        with (patch.object(pa.screen, "header_visible", return_value=True),
+              patch.object(pa.screen, "button_rim", side_effect=lambda _, k: rims[k]),
+              patch.object(pa.screen, "my_energy", return_value=current)):
+            return self.p.charge_paid_on_frame(object(), 1, 35)
+
+    def test_recent_debounced_fill_survives_flashing_drawn_button(self):
+        self.assertTrue(self.paid())
+
+    def test_hidden_button_rejects_even_confirmed_energy(self):
+        self.assertFalse(self.paid(rims=(28, 0)))
+
+    def test_current_underpayment_overrides_cached_energy(self):
+        self.assertFalse(self.paid(current=31))
+
+    def test_a_switch_or_charge_invalidates_previous_fill(self):
+        self.p.energy_read_slot = 1
+        self.assertFalse(self.paid())
+        self.p.energy_read_slot = 0
+        self.p.spent_at = time.time()
+        self.assertFalse(self.paid())
+
+    def test_old_fill_needs_fresh_evidence(self):
+        self.p.energy_read = (36, time.time() - 1)
+        self.assertFalse(self.paid())
+        self.assertTrue(self.paid(current=35))
+
+
+class MangoEnergy(unittest.TestCase):
+    def test_mango_sees_button_energy_and_restores_the_tracker(self):
+        p = player()
+        p.mango = "checkout"
+        p.tracker = NS(me=NS(mon=NS(energy=47)), foe=None)
+        p.paid_bounds = lambda: None
+        p.paid_floor_now = lambda: 0
+        p.energy = lambda: 31.8
+        with p.engine_sees():
+            self.assertEqual(p.tracker.me.mon.energy, 31)
+        self.assertEqual(p.tracker.me.mon.energy, 47)
+
+        p.paid_floor_now = lambda: 35
+        with p.engine_sees():
+            self.assertEqual(p.tracker.me.mon.energy, 35)
+        self.assertEqual(p.tracker.me.mon.energy, 47)
+
+    def test_native_engine_keeps_the_tracker_energy(self):
+        p = player()
+        p.mango = None
+        p.tracker = NS(me=NS(mon=NS(energy=47)), foe=None)
+        p.paid_bounds = lambda: None
+        p.energy = lambda: 31.8
+        with p.engine_sees():
+            self.assertEqual(p.tracker.me.mon.energy, 47)
 
 
 class HeldSwitch(unittest.TestCase):

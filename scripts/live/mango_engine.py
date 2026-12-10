@@ -2,6 +2,7 @@
 from dataclasses import replace
 from copy import copy
 import math
+import os
 from pathlib import Path
 import sys
 import time
@@ -242,7 +243,9 @@ class MangoEngine:
         self.view_type = ScreenView
         self.live_data = live_data
         self.species_type = gamedata.Species
-        self.data = gamedata.GameData(checkout / "data" / "great_league.json")
+        league = (getattr(live_data, "league_name", "") or "").lower()
+        self.format = os.environ.get("POGO_MANGO_FORMAT") or ("mega_great_league" if "mega" in league else "great_league")
+        self.data = gamedata.GameData(checkout / "data" / f"{self.format}.json")
         forms = gamedata.GameData(checkout / "data" / "mega_great_league.json")
         for sid, form in forms.species.items():
             if form.ability and sid in self.data.species:
@@ -260,9 +263,11 @@ class MangoEngine:
             for k, m in live_data.moves.items() if not m.percent_hp
         })
         prior = TeamPrior(self.data, structured=False)
-        teams = [team for team in self.data.teams if unsupported_forms.isdisjoint(team.species)]
+        teams = [team for team in self.data.teams
+                 if team.source == "pvpoke" and unsupported_forms.isdisjoint(team.species)]
         if teams:
-            prior = TeamListPrior(self.data, teams, fallback=prior, listed_share=0.8)
+            fallback_prior = TeamPrior(self.data, top_n=len(self.data.ranked))
+            prior = TeamListPrior(self.data, teams, fallback=fallback_prior, listed_share=0.15)
         self.planner = _planner_type(RealTime)(
             self.data, prior, particles=48, rollouts=96, depth=4, z_switch=2, styles=("mirror",),
             mirror_eps=0.2, all_decisions=True, switch_at="zero-turn", seed=seed,
