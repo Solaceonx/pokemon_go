@@ -1,24 +1,33 @@
 # ManGo on the phone: changes for the next trial
 
 This file lists changes to the ManGo adapter ([mango_engine.py](../../scripts/live/mango_engine.py)) and to
-[play_android.py](../../scripts/live/play_android.py) that should make ManGo win more on the phone. It is based
-on the 2026-12-09 trial (23 ranked Mega Great League battles on this branch at `6c00040`), a replay of its logs
-through ManGo, and simulations in ManGo's battle simulator. Written 2026-12-10.
+[play_android.py](../../scripts/live/play_android.py) that should make ManGo win more on the phone. Changes 1 to
+8 come from the 2026-12-09 trial (23 ranked Mega Great League battles, run on this branch's `2eb6286` with changes
+that were not committed), a replay of its logs through ManGo, and simulations in ManGo's battle simulator. They
+were written 2026-12-10. Changes 9 to 11 come from the 2026-12-10 ranked run (50 battles, 25 won; logs on
+`mango-ranked-logs-2026-12-10`) and were added 2026-12-11.
 
 | # | Change | Status |
 |---|---|---|
 | 1 | Use a ManGo checkout with no patches | ready, code below |
 | 2 | Load the league's own data, with PvPoke's top teams as ManGo's team list | ready, optional (no effect measured) |
-| 3 | Give ManGo the energy reading the taps use | ready, code below |
+| 3 | Give ManGo the energy reading the taps use | ready, code below; make change 9 with it |
 | 4 | Turn the low-health throw rules off when ManGo plays | ready, code below |
 | 5 | Log ManGo's view at every decision | ready, code below |
 | 6 | ManGo's standard search settings instead of the adapter's | tested: no change, keep the adapter's |
 | 7 | Keep or drop the adapter's own switch and shield bars | tested: no change, keep them |
 | 8 | Throws refused for "energy unconfirmed on current frame" | tap layer, for you to look at |
+| 9 | Fix change 3 so the look-ahead asks ManGo about the energy ahead | ready, in the patch; most important of 9 to 11 |
+| 10 | The low-health guard reads the red sliver of our health bar | ready, in the patch; small |
+| 11 | The matchup guard logs which test held a throw, and holds an unread name 1 s at most | ready, in the patch; small |
+| — | `save_the_low_one`, `bad_lead`, `farm_down`, the last-Pokémon shield, the charge-timing wait | tested: no change needed |
 
-Changes 1 to 5 were made and tested on a local copy of this branch at `6c00040` (see "Checking the changes" at
-the end). Nothing in this file has been played on the phone yet. Changes 3 and 4 matter most: in simulation,
-the energy error cost 15 points and the throw rules 10.
+Changes 1 to 5 were made and tested on a local copy of this branch at `6c00040` (see "Checking changes 1 to 5"
+at the end). Changes 3 and 4 matter most: in simulation, the energy error cost 15 points and the throw rules 10.
+The 2026-12-10 run had changes 1, 4 and 5 (its logs show the throw rules off and a view at every decision), and
+most likely change 3. Changes 9 to 11 are in
+[bridge-fixes-2026-12-10.patch](bridge-fixes-2026-12-10.patch) (see "The 2026-12-10 run" below). They haven't
+been played on the phone yet.
 
 Make the changes on this branch, not on `main`. The adapter replaces all of ManGo's moves with this repository's
 `data/gamemaster.json`. This branch's copy matches PvPoke's game master of 2026-12-09 on every move, including
@@ -93,7 +102,8 @@ unset POGO_LAB
 ```
 
 Move the current instructions (ManGo `ded6198` with the two patches) under a heading such as "Reproducing the
-2026-12-09 trial", and say there that the trial ran this repository at `6c00040`.
+2026-12-09 trial", and say there that the trial ran this repository at `2eb6286`, with changes that were not
+committed.
 
 ### 2. The league's own data and team list
 
@@ -163,6 +173,10 @@ In `play_android.py`, `engine_sees()`, inside the `try:` just after `bounds = se
 ```
 
 The margin `engine_sees` adds to the opponent's energy is left as it is.
+
+**Make change 9 with this one.** As written above, change 3 also overwrites the energy that `look_ahead` sets
+before it asks ManGo whether to throw once the fast move under way has paid. ManGo is then asked about the
+energy as it is, answers "fast", and no throw is armed. On 2026-12-10 this happened at every look ahead.
 
 ### 4. Turn the low-health throw rules off for ManGo
 
@@ -300,7 +314,197 @@ Stone Edge, Moonblast). Two ways to cut the delay:
 - allow the throw when an earlier frame confirmed it was paid for, or when `paid_floor_now()` covers it;
 - cap how long a refused throw can wait.
 
-## Checking the changes
+On 2026-12-10 this refusal was the first thing in the way of 8 throws that never went out, mostly after ours had
+fainted.
+
+## The 2026-12-10 run
+
+ManGo played 50 ranked battles and won 25, with changes 1, 4 and 5 and most likely change 3. The low-health throw
+rules were off, but other parts of the live player still stood between ManGo's answers and the taps. This section
+counts every time that happened, measures each in ManGo's simulator, and gives the three fixes the numbers support.
+All three are in [bridge-fixes-2026-12-10.patch](bridge-fixes-2026-12-10.patch), with tests.
+
+The simulations are as in "Tested in simulation" above: 192 battles, the same for every version. The baseline is
+the adapter's settings with ManGo's own choices and no overrides, at 47.9%. Each override was rebuilt from
+`play_android.py` as it is on this branch, with how often it fired taken from the 2026-12-10 logs. In every
+version, the battles where the override never fired came out the same as the baseline.
+
+### What stopped ManGo's throws
+
+ManGo asked for a charged move 404 times. Here a request is one ask, or the same ask repeated on looks no more
+than 1.5 s apart, for the same Pokémon. 262 throws went out and 142 didn't. Of those 142, by the first thing
+logged in the way:
+
+| What stopped it | Never thrown |
+|---|---|
+| Tapped, but their charged move came first (`throw_beaten`) | 44 |
+| `charge_timing_wait` | 25 |
+| `throw_cancelled`, "charge matchup changed on screen" | 18 |
+| Nothing logged | 13 |
+| `throw_cancelled`, "attacker faint or HP bar gone" | 10 |
+| `throw_cancelled`, "energy unconfirmed on current frame" (change 8) | 8 |
+| `farm_down` | 3 |
+| `hold_for_better` | 1 |
+| Other checks, working as meant: `throw_waits` 6, "button not drawn" 4, "active changed" 4, "target bar and buttons disappeared" 3, `throw_fainted` 2, "fresh paid button or target lost" 1 | 20 |
+
+From the first ask to the throw starting took a median of 1.79 s with nothing in the way, and 2.51 s after a
+refusal or a wait.
+
+Three parts of the live player did not work as meant:
+
+- **The look-ahead never armed a throw.** As a result, many throws went one fast move late. See change 9.
+- **The low-health guard refused Pokémon still in.** Of the 34 low-health refusals, 23 came after ours had
+  fainted, which is the guard doing its job. The other 11 refused a Pokémon still in: it hit or was hit
+  afterwards. That is 11 of the 48 throws asked for under 10% health. See change 10.
+- **The matchup guard held throws with nothing changed.** In 85 of its 87 refusals the same two Pokémon were out
+  and no switch was seen. See change 11.
+
+### 9. Fix change 3 so the look-ahead asks about the energy ahead
+
+A tap made during a fast move is the game's next action. So a fast tap after the hit that pays for a charged move
+puts another fast move before the throw. `look_ahead` is there to stop that: it asks the engine whether it would
+throw once the fast move under way has paid. If the answer is yes, it arms the throw: no more fast taps, and the
+charged tap as soon as the button lights. On 2026-12-10 it never armed one:
+
+| | 2026-12-09 | 2026-12-10 |
+|---|---|---|
+| Throws armed on ManGo's answer | 53 | 0 |
+| Looks ahead where ManGo said "fast" | 65 | 733 |
+| Looks ahead whose search picked up the decision before's (the energy as it was) | 2 of 40 | 219 of 219 |
+| Throws with a fast move of ours started in the second before the charged tap | 45 of 139 (32%) | 146 of 322 (45%) |
+| Their charged move came first, after such a throw | 12 of 45 (27%) | 35 of 146 (24%) |
+| Their charged move came first, after any other throw | 9 of 94 (10%) | 21 of 176 (12%) |
+
+On 2026-12-09, 6 of the 30 armed throws had a fast move first (20%), against 39 of the 109 that weren't armed
+(36%).
+
+ManGo keeps a search under a key that includes our energy. On 2026-12-10, every look ahead picked up the search
+of the decision just before it, so ManGo was asked about the energy as it was, not the energy ahead. Change 3, as
+written in this file, does exactly this: `engine_sees` sets ManGo's energy to the buttons' reading, overwriting
+the `int(soon)` that `look_ahead` set.
+
+For example, in `20261210-132859` at 7.95 s, Clefable had 45 energy and Moonblast costs 50. The look ahead set
+54, but ManGo's search went on from the 37 rounds of the decision before, and ManGo said "fast".
+
+The fix sets the energy ahead again inside `engine_sees`:
+
+```diff
+         try:
+             with self.engine_sees():
++                # engine_sees gives ManGo the buttons' reading (change 3): asked ahead, it is the energy the move under
++                # way brings (2026-12-10: asked about the reading, ManGo said 'fast' and no throw was armed in 898 looks)
++                me.energy = int(soon)
+                 if self.offline_charge_search() and getattr(self.engine, "charge_window_search", False):
+```
+
+**Simulated cost.** Sending 30% of throws one fast move late cost 8.9 ± 7.5 points: 39.1%, over 192 battles. The
+30% comes from the 96 of 319 throws on 2026-12-10 where a fast move of ours started between the start of ManGo's
+search and the charged tap. This is the only effect on the throw path that measured above noise. The fix's own
+gain wasn't simulated. It brings the look-ahead back to how it ran on 2026-12-09.
+
+### 10. The low-health guard reads the red sliver of our bar
+
+`charge_attacker_unsafe` refuses a throw when ours is under 10% health and our bar is missing from
+`screen.bars()`. But `bars()` needs the bar's light borders, which the thin red sliver at low health hides.
+`bars_held()` read the sliver at those moments, at 0.03 to 0.09. The fix adds a check that reads the bar the same
+way, without giving out or keeping a reading.
+
+In `pogo/android_screen.py`, after `bars_held`:
+
+```python
+def bar_seen(a: np.ndarray, side: str) -> bool:
+    """Whether a side's health bar is on this frame, a thin red sliver at low health included: bars() with all its
+    checks, or bar_near() where bars_held() last found it. Unlike bars_held(), nothing is given out or kept."""
+    if side in bar_places(a):
+        return True
+    hint = _HINTS.get(side)
+    return hint is not None and bar_near(a, hint[1], hint[2]) is not None
+```
+
+In `charge_attacker_unsafe`:
+
+```diff
+         return (ours.hp < 0.10 * ours.build.hp and screen.header_visible(rgb)
+-                and "mine" not in screen.bars(rgb))
++                and not screen.bar_seen(rgb, "mine"))
+```
+
+**Simulated cost** of the guard as on 2026-12-10, refusing 11 of 48 low-health throws for 2 s: 0.5 ± 1.8 points.
+That is small, but the fix is cheap and those refusals were wrong.
+
+### 11. The matchup guard: say which test fired, and cap the unread name
+
+The guard held 24 of 399 throw requests, for 0.5 to 5.3 s each, with the same two Pokémon out. The worst case was
+`20261210-154136`: 19 s of Rillaboom against Clefable with no throw. The log doesn't say which of
+`charge_target_uncertain`'s tests fired. The likely one is `names.known(rgb)`. It turns false whenever the pixels
+behind their name label change, and here it has no time cap; `switch_tap_safe` caps the same check at 1.5 s.
+
+The patch makes two changes:
+
+- **It logs which test fired.** `charge_target_uncertain` returns which test held the throw, or `None`. The
+  `throw_cancelled` event for "charge matchup changed on screen" gets a `test` field: "our side", "their name
+  reads another", "their name unread", "their types unseen" or "their types differ". Every caller only tests the
+  result for truth, so nothing else changes.
+- **It caps the unread name.** An unread name holds a throw for `CHARGE_NAME_HOLD_S` at most: 1.0 s, set with
+  `POGO_CHARGE_NAME_HOLD_S`. The type icons and "their name reads another" still hold a throw for as long as they
+  disagree.
+
+If the `test` field shows that something other than "their name unread" fires, the cap won't help, and that test
+is the one to look at.
+
+**Simulated cost** of the guard as on 2026-12-10, holding 6% of throws for as long as one of the 24 lasted:
+1.6 ± 3.7 points.
+
+### Tested in simulation: no change needed
+
+| Version | Win | vs the baseline | Battles where it fired |
+|---|---|---|---|
+| Baseline (no overrides) | 47.9% | | |
+| `charge_timing_wait` | 47.4% | −0.5 ± 4.9 | 115 |
+| `save_the_low_one` | 46.9% | −1.0 ± 1.4 | 25 |
+| `bad_lead` | 46.9% | −1.0 ± 5.0 | 56 |
+| `farm_down` | 48.4% | +0.5 ± 1.0 | 3 |
+| The last Pokémon always shields | 47.4% | −0.5 ± 1.0 | 5 |
+| `charge_timing_wait`, the matchup guard and the late throws together | 41.7% | −6.2 ± 6.2 | 171 |
+
+- **`charge_timing_wait`** was the first thing in the way of 25 throws that never went out, and in 23 of those
+  their move came first. Even so, it cost nothing measurable in simulation. ManGo times its own throws, so the
+  wait could be turned off for ManGo, but the numbers don't call for it.
+- **`save_the_low_one` and `bad_lead`** score each one-on-one as `pogo.agents.duel` does.
+- **The three throw-path effects together** cost about what the late throws cost alone: the gap between −6.2 and
+  −8.9 is noise.
+
+### Seen in the logs, not simulated
+
+The switch retaps keep the old target. In `20261210-160618`, the opening switch to Rillaboom was retapped 8
+times from 6.0 s. ManGo changed its answer to Clefable at 6.4 s, but the retaps stayed on Rillaboom. The switch
+was then logged as not taken and tried again, still to Rillaboom, which came in at 9.8 s. Either retap ManGo's
+current answer, or drop the old switch when ManGo's answer changes before the switch is seen.
+
+### Checking changes 9 to 11
+
+The patch applies with `git apply -3 handoff/mango/bridge-fixes-2026-12-10.patch`. It applies to this branch at
+`633a9ac`, and to a copy with changes 3, 4 and 5 as written in this file. It adds
+`tests/test_mango_bridge_fixes.py`, with 9 tests:
+
+- the look ahead shows ManGo the energy ahead: 46, not 37;
+- `bar_seen` reads a red sliver without borders, misses an empty bar, and changes no kept state;
+- the guard lets a low Pokémon with a sliver throw;
+- `charge_target_uncertain` returns its reasons and lets an unread name go after the cap.
+
+With change 3 in place and change 9 left out, the look-ahead test fails, showing ManGo 37.
+
+Run each test module in its own process. With the patch, 103 modules pass; without it, the 102 others do. The
+same 9 fail either way: they need `cv2` or `rapidocr`, which weren't installed, or they raise a `KeyError` on this
+branch as it is.
+
+On the phone, two things should change:
+
+- `armed` events should come back. There were 53 in the 23 battles of 2026-12-09, and none in the 50 of
+  2026-12-10.
+- Each `throw_cancelled` "charge matchup changed on screen" event should carry a `test` field.
+
+## Checking changes 1 to 5
 
 On a local copy of this branch at `6c00040`, with changes 1 to 5 and the test, and `POGO_MANGO` set to
 mango-pomdp `504a38d`:
