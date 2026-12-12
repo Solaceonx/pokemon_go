@@ -253,7 +253,8 @@ def bars(a: np.ndarray) -> dict:
     return {side: v[0] for side, v in bar_places(a).items()}
 
 
-def bar_near(a: np.ndarray, y_at: int, x_at: int, y_slack: int = 40, x_slack: int = 3) -> float | None:
+def bar_near(a: np.ndarray, y_at: int, x_at: int, y_slack: int = 40, x_slack: int = 3,
+             strip: bool = False) -> float | None:
     """A health bar's share where one was just read (its top row and the left end of its fill, on the 540 x 1200
     frame), without the checks bars() needs to find one anywhere: its light borders, which a word over the bar
     ("NOT VERY EFFECTIVE...", "BLOCKED!") or a thin red sliver at low health hides. The dark, see-through part after
@@ -268,7 +269,7 @@ def bar_near(a: np.ndarray, y_at: int, x_at: int, y_slack: int = 40, x_slack: in
     runs = []
     for y in range(lo, hi, 2):
         row = a[y].astype(int)
-        m = _fill_mask(row)
+        m = _fill_mask(row) | _damage_mask(row) if strip else _fill_mask(row)  # strip: the orange a hit leaves counts
         if m[x_lo - 1] or not m[x_lo:x_hi].any():
             continue  # no fill starting in the window (fill already running before it is not the bar's start)
         x0 = x_lo + int(np.argmax(m[x_lo:x_hi]))
@@ -348,6 +349,18 @@ def bars_held(a: np.ndarray, t: float, keep_s: float = 10.0) -> dict:
     for side, share in out.items():
         _ACCEPTED[side] = (share, t)
     return out
+
+def bar_seen(a: np.ndarray, side: str) -> bool:
+    """Whether a side's health bar is on this frame, a thin red sliver at low health included: bars() with all its
+    checks, or bar_near() where bars_held() last found it. Unlike bars_held(), nothing is given out or kept."""
+    if side in bar_places(a):
+        return True
+    hint = _HINTS.get(side)
+    # strip=True: just after a hit at low health the whole sliver left can be the orange strip (2026-12-11, 180117 and
+    # 180445: Clefable's bar was on screen, all orange, with a paid move held 0.5 to 1 s by charge_attacker_unsafe
+    # until it fainted unthrown)
+    return hint is not None and bar_near(a, hint[1], hint[2], strip=True) is not None
+
 
 CUE = (0.18, 0.17, 0.82, 0.30)  # x0, y0, x1, y1: the box "Get Ready!" (our move) or "Attack incoming!" (theirs)
 

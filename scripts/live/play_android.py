@@ -101,6 +101,9 @@ ENERGY_DROP_TOL = 10.0
 # Task 57: a charged tap waits up to this long for its button to be drawn (0: tap at once, as before); a name under a
 # button says "paid" only with the button lit to this rim (button_rim: empty 10 to 60, lit 80 and more)
 DRAWN_HOLD_S = float(_os.environ.get("POGO_DRAWN_HOLD_S", "1.0"))
+# How long an unread name label of theirs (names.known false) holds a throw, as switch_tap_safe's 1.5 s: on 2026-12-10,
+# 85 of the 87 throws held as "charge matchup changed on screen" had the same two Pokemon out, for 0.5 to 5.3 s
+CHARGE_NAME_HOLD_S = float(_os.environ.get("POGO_CHARGE_NAME_HOLD_S", "1.0"))
 PAID_NAME_RIM = 30.0
 # Ours under this share of its health: a lit, named button counts as paid for (Player.visibly_paid)
 URGENT_PAID_HP = float(_os.environ.get("POGO_URGENT_PAID_HP", "0.35"))
@@ -3015,6 +3018,10 @@ class Player:
         if (not wait or turns > 4 or energy + wait * fast.energy_gain > 100
                 or self.incoming_damage(view, turns) >= hp):
             return False
+        # Never when one of their fast moves knocks ours out, whenever it lands: the hit's timing is a guess (2026-12-11,
+        # 180445: Clefable on 7% held Moonblast for a window, foe_busy 3, and Skeledirge's next Incinerate came first)
+        if damage(foe, opposing, us) >= hp:
+            return False
         # One window, and none when a rule wants the throw before we faint or before theirs: worked out afresh on each
         # look, a window no look landed in gave the next one (2026-12-01, 083420: Body Slam paid for at 121.9 s and put
         # off "two fast moves, one, two, one" to 126 s, when Trailblaze came first; theirs first in 3 of 5 such waits).
@@ -3544,6 +3551,9 @@ class Player:
         me.energy, self.engine.cap_ms = int(soon), min(cap, 150)
         try:
             with self.engine_sees():
+                # engine_sees gives ManGo the buttons' reading (change 3): asked ahead, it is the energy the move under
+                # way brings (2026-12-10: asked about the reading, ManGo said 'fast' and no throw was armed in 898 looks)
+                me.energy = int(soon)
                 if self.offline_charge_search() and getattr(self.engine, "charge_window_search", False):
                     hit_at = getattr(self, "my_hit_at", None)
                     elapsed = int((t - hit_at) / LOOK) if hit_at is not None and t >= hit_at else 0
@@ -3875,24 +3885,32 @@ class Player:
         if self.charge_owner_changed(rgb):
             return True
         ours = self.tracker.me.team[self.active]
+        # bar_seen, not bars(): bars() needs the bar's light borders, which a thin red sliver at low health hides
+        # (2026-12-10: 11 of 48 throws asked for under 10% health were held with ours still in)
         return (ours.hp < 0.10 * ours.build.hp and screen.header_visible(rgb)
-                and "mine" not in screen.bars(rgb))
+                and not screen.bar_seen(rgb, "mine"))
 
-    def charge_target_uncertain(self, rgb, target, *, require_types: bool = False) -> bool:
-        """Check the current HUD while the name reader catches up with a switch."""
+    def charge_target_uncertain(self, rgb, target, *, require_types: bool = False) -> str | None:
+        """Check the current HUD while the name reader catches up with a switch: which test holds the throw, or None."""
         if rgb is None or not screen.header_visible(rgb):
-            return False
+            return None
         if target is not None and self.names.species not in (None, target):
-            return True
+            return "their name reads another"
         if getattr(self.names, "read_sig", None) is not None and not self.names.known(rgb):
-            return True
+            # not read yet: held CHARGE_NAME_HOLD_S at most, as switch_tap_safe (the type icons below still hold it)
+            if getattr(self, "_charge_name_unknown_since", None) is None:
+                self._charge_name_unknown_since = time.time()
+            if time.time() - self._charge_name_unknown_since <= CHARGE_NAME_HOLD_S:
+                return "their name unread"
+        else:
+            self._charge_name_unknown_since = None
         if target is None:
-            return False
+            return None
         types = set(screen.header_types(rgb, "theirs"))
         if not types:
-            return require_types
+            return "their types unseen" if require_types else None
         expected = self.gd.species.get(target, {}).get("types")
-        return expected is not None and not types <= set(expected)
+        return "their types differ" if expected is not None and not types <= set(expected) else None
 
     def throw(self, t: float, k: int, move, count_only: bool = False, stick: bool = False,
               verify_paid: bool = False) -> None:
@@ -3971,8 +3989,11 @@ class Player:
             # decided on the one that has gone: the next look (at once, see foe_name_new) decides on the one out
             self.log("throw_cancelled", t, move=move.id, why="their Pokémon changed", now=self.names.species)
             return
-        if self.charge_attacker_unsafe(now_rgb) or self.charge_target_uncertain(now_rgb, target):
-            self.log("throw_cancelled", t, move=move.id, why="charge matchup changed on screen")
+        unsafe = self.charge_attacker_unsafe(now_rgb)
+        uncertain = None if unsafe else self.charge_target_uncertain(now_rgb, target)
+        if unsafe or uncertain:
+            self.log("throw_cancelled", t, move=move.id, why="charge matchup changed on screen",
+                     test="our side" if unsafe else uncertain)
             return
         if verify_paid or (near_end and self.tracker.me.mon.hp < 0.10 * self.tracker.me.mon.build.hp):
             paid = self.visibly_paid(now_rgb)

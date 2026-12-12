@@ -44,6 +44,16 @@ class ChargeJudgment(unittest.TestCase):
         bot.their_hits = [t - 5]
         self.assertFalse(bot.wait_for_charge_timing(t, view, move, 55))
 
+    def test_no_window_when_one_fast_move_knocks_us_out(self):  # 20261211-180445: Clefable on 7% held Moonblast
+        bot, view, t = self.position(0)
+        mon = view.me.mon
+        move = mon.build.charged[0]
+        bot.their_hits = [t - .1]
+        one_hit = pa.damage(view.foe, view.foe.build.fast, mon) / mon.build.hp
+        bot.hp_now = Mock(return_value=one_hit * 0.9)
+        view.foe_busy = 3  # their next hit guessed past the window: the old test let it wait
+        self.assertFalse(bot.wait_for_charge_timing(t, view, move, 55))
+
     def waits(self, **attrs):
         bot, view, t = self.position(0)
         mon = view.me.mon
