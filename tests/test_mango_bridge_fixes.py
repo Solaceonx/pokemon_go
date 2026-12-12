@@ -115,6 +115,20 @@ class BarSeen(unittest.TestCase):
         screen.bar_seen(frame(0.5), "mine")
         self.assertEqual((screen._ACCEPTED, screen._HINTS), (accepted, hints))
 
+    def test_count_catching_up_with_a_known_faint(self):  # 20261211-191628: Vigoroth's faint counted after Clefable came in
+        p = player(hp_share=0.5)
+        p.my_left_seen = 2
+        for i in (1, 2):
+            p.tracker.me.team[i].hp = 0  # Vigoroth and Melmetal known down: Clefable, the last, is out
+        orig = (screen.left, screen.header_types)
+        screen.left, screen.header_types = (lambda a, s: 1), (lambda a, s: [])
+        try:
+            self.assertFalse(p.charge_owner_changed(frame(0.5)))
+            p.tracker.me.team[1].hp = 50  # Vigoroth not known down: the count falling is the one out fainting
+            self.assertTrue(p.charge_owner_changed(frame(0.5)))
+        finally:
+            screen.left, screen.header_types = orig
+
     def test_guard_lets_a_low_one_throw(self):
         p = player(hp_share=0.05)
         p.my_left_seen = 3

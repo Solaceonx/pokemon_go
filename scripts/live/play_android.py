@@ -3874,7 +3874,11 @@ class Player:
         if rgb is None or not screen.header_visible(rgb):
             return False
         left = screen.left(rgb, "mine")
-        if 0 < left < getattr(self, "my_left_seen", left):
+        # A count under ours still alive: one known to have fainted already (the count can fall a second or two after
+        # the next one is in) is not this one (2026-12-11, 191628: Clefable, the last, held a paid Mystical Fire while
+        # the header caught up with Vigoroth's faint, and fainted with it)
+        alive = sum(m.hp > 0 for m in self.tracker.me.team)
+        if 0 < left < getattr(self, "my_left_seen", left) and left < alive:
             return True
         types = set(screen.header_types(rgb, "mine"))
         if types <= set(self.team[self.active].types):
