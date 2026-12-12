@@ -98,6 +98,11 @@ class BarSeen(unittest.TestCase):
         self.assertNotIn("mine", screen.bars(a))
         self.assertTrue(screen.bar_seen(a, "mine"))
 
+    def test_empty_outline_where_the_bar_was(self):  # 20261211-185904: Vigoroth's bar at a health or two, no fill
+        a = frame(0.0)
+        self.assertNotIn("mine", screen.bars(a))
+        self.assertTrue(screen.bar_seen(a, "mine"))
+
     def test_gone_bar(self):
         self.assertFalse(screen.bar_seen(frame(0.0, RED, borders=False), "mine"))
 

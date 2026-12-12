@@ -359,7 +359,30 @@ def bar_seen(a: np.ndarray, side: str) -> bool:
     # strip=True: just after a hit at low health the whole sliver left can be the orange strip (2026-12-11, 180117 and
     # 180445: Clefable's bar was on screen, all orange, with a paid move held 0.5 to 1 s by charge_attacker_unsafe
     # until it fainted unthrown)
-    return hint is not None and bar_near(a, hint[1], hint[2], strip=True) is not None
+    return hint is not None and (bar_near(a, hint[1], hint[2], strip=True) is not None
+                                 or bar_outline_at(a, hint[1], hint[2]))
+
+
+def bar_outline_at(a: np.ndarray, y_at: int, x_at: int, y_slack: int = 20) -> bool:
+    """The bar's empty outline where a bar was just read (top row of its fill and the fill's left end, on the 540 x
+    1200 frame): the light left and right ends with the see-through inside between them, whatever fill is left. At a
+    health or two the fill can be a pixel of dark orange or nothing (2026-12-11, 185904: Vigoroth's bar on 138.4 s, a
+    (215, 144, 63) pixel, held a paid Brick Break as if it had fainted)."""
+    sx, sy = _scale(a)
+    full = BAR_INSIDE * sx
+    for y in range(int((y_at - y_slack) * sy), int((y_at + y_slack) * sy) + 1):
+        rows = a[max(0, y):max(0, y) + max(3, int(6 * sy))].astype(int)
+        if len(rows) < 3:
+            continue
+        left = rows[:, max(0, int((x_at - 4) * sx)):int((x_at - 1) * sx) + 1]
+        inside = rows[:, int(x_at * sx + 12 * sx):int(x_at * sx + full - 12 * sx)]
+        right = rows[:, int(x_at * sx + full + 1 * sx):int(x_at * sx + full + 10 * sx)]
+        if not left.size or not inside.size or not right.size:
+            continue
+        if ((left.min(2).max(1) > 200).all() and (right.min(2).max(1) > 180).all()
+                and (inside.max(2) < 170).mean() > 0.85):
+            return True
+    return False
 
 
 CUE = (0.18, 0.17, 0.82, 0.30)  # x0, y0, x1, y1: the box "Get Ready!" (our move) or "Attack incoming!" (theirs)
